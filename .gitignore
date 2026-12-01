@@ -1,0 +1,22 @@
+# Entornos y caches de Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Pesos de modelos (se descargan aparte; ver README)
+models/**/*.safetensors
+models/**/*.ckpt
+models/**/*.bin
+models/**/*.onnx
+
+# Salidas generadas por el conversor
+salida/
+*.glb
+*.ply
+*.obj
+
+# Sistema operativo
+Thumbs.db
+desktop.ini

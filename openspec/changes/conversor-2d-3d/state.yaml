@@ -1,0 +1,28 @@
+# Estado del DAG SDD para el cambio conversor-2d-3d (recuperación tras compactación)
+change: conversor-2d-3d
+artifact_store: openspec
+updated: 2026-11-30
+
+phases:
+  explore: done
+  proposal: done
+  spec: done
+  design: done
+  tasks: done
+  apply: pending
+  verify: pending
+  archive: pending
+
+artifacts:
+  explore: openspec/changes/conversor-2d-3d/exploration.md
+  proposal: openspec/changes/conversor-2d-3d/proposal.md
+  spec: openspec/changes/conversor-2d-3d/specs/   # 7 dominios: entrada-imagen, profundidad, malla-relieve, objeto-360, interfaz-web, cli, calidad
+
+  design: openspec/changes/conversor-2d-3d/design.md
+  tasks: openspec/changes/conversor-2d-3d/tasks.md
+
+next: [apply]   # antes, la fase 0 de tasks.md (decisiones del usuario)
+
+notes:
+  - Engram MCP no disponible en esta sesión; el estado vive solo en archivos.
+  - Sin GPU NVIDIA local (Intel Iris Xe, i7-1165G7, 15,4 GB RAM); modo 360° en Google Colab.
