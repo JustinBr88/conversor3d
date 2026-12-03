@@ -1,21 +1,23 @@
 # openspec/config.yaml — conversor3d (proyecto semestral de "Tópicos")
-# Generado por sdd-init (modo openspec) el 2026-11-30.
+# Generado por sdd-init (modo openspec) el 2026-11-30. Contexto actualizado al alcance v2 el 2026-12-01.
 schema: spec-driven
 language: es
 
 context: |
-  Proyecto: conversor3d — imagen 2D → 3D. Modo "relieve 2.5D" (CPU, Depth Anything V2 Small) y modo "objeto 360°" (GPU CUDA, TripoSR) + estudio de ingeniería inversa del modelo con REA (MCP).
-  Stack: Python 3.12 (pyproject: >=3.11,<3.13), uv + hatchling, PyTorch, transformers + safetensors, NumPy, Pillow, trimesh, Gradio (Model3D); TripoSR + torchmcubes solo en modo 360°.
-  Arquitectura: paquete conversor3d/ por responsabilidad (preprocesamiento, profundidad, malla, objeto360, cli) + app.py (Gradio); núcleo puro (NumPy) separado de E/S, modelo y UI.
-  Modelos locales en models/ (solo lectura); funciona sin internet tras instalar; solo licencias permisivas.
-  Testing: pytest en tests/; las pruebas automáticas NO cargan el modelo.
+  Proyecto: conversor3d — convierte el objeto principal de una foto en un modelo 3D completo y utilizable (Blender, motores de juego, web/AR; NO impresión 3D: sin malla cerrada ni STL) con TripoSR + post-proceso propio, más un estudio de ingeniería inversa de TripoSR con REA (MCP). Alcance v2 desde el 2026-12-01; el relieve 2.5D con Depth Anything V2 quedó descartado (versión anterior en el commit 2b1e5c2).
+  Pipeline: entrada (JPG/PNG/WebP, lado largo ≤ 4096 px) → aislar objeto (alfa existente o rembg, foreground_ratio 0,85, fondo gris 0,5) → TripoSR (triplanos → marching cubes 256) → post-proceso (limpieza, decimación cuadrática a N triángulos [20.000 por defecto], UV con xatlas + horneado de textura [1024 px], normalización: Y arriba, base en y = 0, centrado en X/Z, dimensión mayor 1,0 m) → exportación .glb + .obj/.mtl/.png (escritura atómica) → Gradio Model3D + CLI.
+  Decisiones [por defecto], cambiables por el usuario: motor TripoSR (D1), un objeto por foto (D3), local en CPU + Google Colab con GPU (D4; la PC no tiene GPU NVIDIA: Intel Iris Xe, i7-1165G7, 15,4 GB de RAM).
+  Stack: Python 3.12 (pyproject: >=3.11,<3.13), uv + hatchling, PyTorch (CPU local / CUDA en Colab), TripoSR (paquete tsr, commit fijado) + omegaconf, einops, transformers, torchmcubes; rembg + onnxruntime; xatlas; moderngl (horneado); trimesh + decimación cuadrática (librería a confirmar); NumPy; Pillow; Gradio (Model3D); pytest.
+  Arquitectura: paquete conversor3d/ por responsabilidad (entrada, segmentacion, reconstruccion [adaptador Protocol de TripoSR + dispositivo], postproceso, textura, exportacion, pipeline, cli) + app.py (Gradio); pipeline.py lo comparten cli.py y app.py; post-proceso y exportación puros y testeables sin el modelo.
+  Modelos locales en models/ (lo existente es de solo lectura; se agregan carpetas con los pesos de TripoSR y el modelo de rembg); funciona sin internet tras instalar; solo licencias permisivas (Apache-2.0, MIT, BSD-3-Clause, MIT-CMU).
+  Testing: pytest en tests/ con mallas sintéticas; las pruebas automáticas NO cargan el modelo.
   Estilo: sin linter/formatter configurado todavía; artefactos SDD y docs en español técnico.
-  Estado inicial: sin código; no es repositorio git; pyproject.toml es un borrador.
+  Estado: repositorio git (rama main); sin código de aplicación; pyproject.toml todavía describe el alcance anterior y se actualiza en apply.
 
 rules:
   general:
     - Redactar todos los artefactos SDD en español técnico y claro
-    - No modificar models/ (pesos y configs del modelo son de solo lectura)
+    - No modificar ni borrar lo que ya está en models/ (pesos y configs de solo lectura); sí se pueden agregar carpetas nuevas de pesos (p. ej. models/triposr/ y el modelo de rembg)
     - Marcar explícitamente como "sin verificar" cualquier dato externo no confirmado (p. ej. flags y dependencias de TripoSR)
   proposal:
     - Incluir plan de rollback para cambios riesgosos
@@ -25,9 +27,9 @@ rules:
     - Palabras clave RFC 2119 (MUST, SHALL, SHOULD, MAY) en mayúsculas
     - Mantener trazabilidad con los IDs RF-xx / RNF-xx definidos en la propuesta
   design:
-    - Incluir diagramas de secuencia para los flujos complejos (pipeline relieve y pipeline 360°)
+    - Incluir diagramas de secuencia para los flujos complejos (pipeline completo: aislamiento → reconstrucción → post-proceso → exportación)
     - Documentar decisiones de arquitectura con justificación y alternativas descartadas
-    - Separar lógica pura (preprocesamiento, geometría) de E/S y del modelo para poder testearla sin pesos
+    - Separar lógica pura (post-proceso, geometría) de E/S y del modelo para poder testearla sin pesos
   tasks:
     - Agrupar por fase (infraestructura, implementación, pruebas, documentación)
     - Numeración jerárquica (1.1, 1.2, ...)
@@ -37,7 +39,7 @@ rules:
     test_command: "uv run pytest"
     guidelines:
       - Seguir los patrones del código existente y el layout de paquetes definido
-      - Funciones puras y tipadas para preprocesamiento y geometría
+      - Funciones puras y tipadas para post-proceso y geometría
       - No descargar modelos en tiempo de ejecución (rutas locales en models/)
   verify:
     test_command: "uv run pytest"

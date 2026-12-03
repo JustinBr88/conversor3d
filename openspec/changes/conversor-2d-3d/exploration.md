@@ -1,61 +1,68 @@
-# Exploración y registro de decisiones: conversor-2d-3d
+# Exploración y registro de decisiones: conversor-2d-3d (v2, objetos 3D utilizables)
 
-> **Origen**: decisiones ya tomadas por el usuario y análisis REA hechos antes de esta fase. No se vuelven a preguntar.
-> Este archivo existe para que spec, design y tasks tengan el detalle completo que no entra en `proposal.md` (límite de 400 palabras). Fecha de registro: 2026-11-30.
+> **Cambio de alcance (2026-12-01, decisión del usuario):** el objetivo deja de ser un relieve 2.5D. El programa debe convertir el objeto de una foto en un **modelo 3D completo y utilizable** (Blender, motores de juego, web/AR). **No** se apunta a impresión 3D: no se exige malla cerrada (watertight) ni formato STL.
+> La versión anterior (relieve 2.5D con Depth Anything + modo 360° opcional) queda en el commit `2b1e5c2`.
+> Los valores marcados **[por defecto]** los fijó el orquestador con su recomendación porque el usuario prefirió no responder preguntas; el usuario puede cambiarlos.
 
-## 1. Contexto
+## 1. Decisiones
 
-- Proyecto semestral de la materia "Tópicos", aprobado por el profesor.
-- Objetivo: conversor de imagen 2D → 3D con dos modos, más un estudio de ingeniería inversa (REA, herramienta MCP) del modelo de profundidad usado.
-- Estado inicial: sin código. Existen `pyproject.toml` (borrador de dependencias) y `models/depth-anything-v2-small/{config.json, preprocessor_config.json, README.md, model.safetensors}`. No es repositorio git.
+| # | Decisión | Valor | Motivo |
+|---|----------|-------|--------|
+| D1 | Motor de reconstrucción | **TripoSR** [por defecto] | Licencia MIT (cumple RNF-06); corre en CPU sin GPU; ya trae horneado de textura con UV |
+| D2 | Alternativa documentada | SF3D (Stable Fast 3D) | Mejor resultado "listo para usar", pero licencia Stability AI Community (no permisiva) y acceso restringido en Hugging Face. Queda fuera del alcance; se menciona como mejora futura |
+| D3 | Objetos por foto | **Uno** (el objeto principal) [por defecto] | Es el caso que TripoSR resuelve de fábrica. Varios objetos por foto (segmentación por instancias) queda como mejora futura |
+| D4 | Dónde corre | **Local en CPU + Google Colab con GPU** [por defecto] | La PC no tiene GPU NVIDIA (Intel Iris Xe, i7-1165G7, 15,4 GB de RAM). TripoSR cae a CPU solo; Colab da velocidad para pruebas y demo |
+| D5 | Qué es "utilizable" | Malla simplificada + UV + textura horneada + escala/orientación normalizadas + `.glb` válido | Ver §4 |
+| D6 | Licencias (RNF-06) | Apache-2.0, MIT, BSD-3-Clause, MIT-CMU | Decisión del usuario del 2026-11-30, se mantiene |
+| D7 | Depth Anything V2 Small | Sale del pipeline | Su análisis con REA queda como ejercicio preliminar documentado |
 
-## 2. Modo A — Relieve 2.5D (CPU)
+## 2. Datos verificados (fuentes oficiales, leídas el 2026-12-01)
 
-### Modelo
+### TripoSR ([repo](https://github.com/VAST-AI-Research/TripoSR), [run.py](https://github.com/VAST-AI-Research/TripoSR/blob/main/run.py), [pesos](https://huggingface.co/stabilityai/TripoSR))
 
-| Dato | Valor |
-|------|-------|
-| Modelo | Depth Anything V2 Small, formato transformers (`DepthAnythingForDepthEstimation`) |
-| Licencia | Apache-2.0 (según la model card local) |
-| Pesos | `models/depth-anything-v2-small/model.safetensors` |
-| Tamaño | 99.173.660 bytes |
-| Tensores / parámetros | 287 tensores F32 / 24.785.089 parámetros |
-| SHA-256 | `3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70` |
-| Salida | Disparidad relativa (mayor = más cerca), sin escala métrica |
+- Licencia MIT (código y pesos).
+- `run.py`: `--device` por defecto `cuda:0`; "If no CUDA-compatible device is found, will fallback to 'cpu'" (`if not torch.cuda.is_available(): device = "cpu"`).
+- Flags y valores por defecto: `--chunk-size 8192` (menor = menos VRAM, más lento), `--mc-resolution 256` (grilla de marching cubes), `--no-remove-bg`, `--foreground-ratio 0.85`, `--model-save-format obj|glb` (por defecto `obj`), `--bake-texture` (atlas de textura en vez de colores por vértice), `--texture-resolution 2048`, `--render`.
+- Carga: `TSR.from_pretrained(path, config_name="config.yaml", weight_name="model.ckpt")`; acepta id de Hugging Face o ruta local.
+- Pesos: `model.ckpt` de **1.677.246.742 bytes** (checkpoint de PyTorch, formato pickle) + `config.yaml`.
+- Quitar fondo: `rembg.new_session()` + `remove_background` + `resize_foreground(ratio)`; después compone sobre fondo gris 0,5.
+- Horneado: `extract_mesh(..., has_vertex_color=not bake)`, luego `bake_texture(mesh, model, scene_code, resolución)` devuelve `vmapping`, `indices`, `uvs`, `colors`; exporta con `xatlas.export` + `texture.png`.
+- `requirements.txt`: `omegaconf==2.3.0`, `Pillow==10.1.0`, `einops==0.7.0`, `torchmcubes` (desde git), `transformers==4.35.0`, `trimesh==4.0.5`, `rembg`, `huggingface-hub`, `imageio[ffmpeg]`, `gradio`, `xatlas==0.0.9`, `moderngl==5.10.0`.
+- README: ~6 GB de VRAM con opciones por defecto; < 0,5 s en una A100.
 
-### Flujo
+### Stable Fast 3D ([repo](https://github.com/Stability-AI/stable-fast-3d), [pesos](https://huggingface.co/stabilityai/stable-fast-3d))
 
-1. Cargar imagen (JPG/PNG/WebP; el resto se rechaza con mensaje claro).
-2. Preprocesamiento propio que replica `DPTImageProcessor` según `preprocessor_config.json`:
-   - mantener relación de aspecto, tamaño objetivo 518, lados múltiplos de 14, remuestreo bicúbico (`resample: 3`);
-   - reescalar ×1/255; normalizar con mean `[0.485, 0.456, 0.406]` y std `[0.229, 0.224, 0.225]`; sin padding.
-3. Inferencia → disparidad relativa → interpolación al tamaño original.
-4. PNG de profundidad en escala de grises, mismo tamaño que la entrada.
-5. Malla:
-   - normalizar disparidad a [0, 1]; `z = intensidad × disparidad`;
-   - grilla de vértices submuestreada para que el lado largo ≤ `resolución` (por defecto 256);
-   - 2 triángulos por celda;
-   - descartar triángulos cuyo salto de profundidad (max − min de sus vértices) supere `umbral de corte`;
-   - UV a partir de coordenadas de píxel; foto a resolución completa como textura (`trimesh` `TextureVisuals`).
-6. Exportar `.glb` (texturizado), `.ply` y PNG de profundidad.
+- Basado en TripoSR; malla con UV, textura sin iluminación, parámetros de material, remallado `none|triangle|quad` con número objetivo de vértices; salida `.glb`.
+- ~6 GB de VRAM; backend CPU automático si no hay GPU; Windows "experimental" (requiere Visual Studio 2022).
+- Pesos `model.safetensors` de 4.024.289.892 bytes; acceso restringido (hay que aceptar términos y usar token).
+- Licencia: STABILITY AI COMMUNITY LICENSE AGREEMENT (gratis para investigación, uso no comercial y organizaciones con ingresos anuales < USD 1.000.000). **No** entra en el criterio RNF-06.
 
-### Nota técnica a confirmar (test de paridad)
+### Descartados
 
-En la implementación de transformers, `keep_aspect_ratio` de DPT "escala lo mínimo posible": elige el factor de escala más cercano a 1 entre alto y ancho. Consecuencia esperada: al **reducir** una imagen grande, el **lado corto** queda en ≈518 (no el largo); al **ampliar** una imagen chica, el lado largo queda en ≈518. Luego cada lado se redondea al múltiplo de 14 más cercano. No se pudo verificar contra el código instalado (transformers no está instalado aún): DEBE confirmarse con un test de paridad contra `DPTImageProcessor` usando el `preprocessor_config.json` local (no requiere cargar el modelo, compatible con RNF-05).
+- **TRELLIS** ([repo](https://github.com/microsoft/TRELLIS)): MIT, pero exige GPU NVIDIA de al menos 16 GB y está probado solo en Linux.
+- **Hunyuan3D-2 / 2mini** ([repo](https://github.com/Tencent-Hunyuan/Hunyuan3D-2)): 6 GB de VRAM solo para la forma y 16 GB con textura; licencia sin verificar.
 
-## 3. Modo B — Objeto 360° (GPU)
+## 3. Pipeline
 
-- Modelo: TripoSR (código y pesos MIT; Stability AI + Tripo AI; feed-forward, basado en LRM).
-- Según su README: ~6 GB de VRAM con opciones por defecto; < 0,5 s en una A100. Salida con colores por vértice por defecto, o textura horneada con `--bake-texture` / `--texture-resolution`.
-- Pipeline: quitar fondo → reconstrucción → marching cubes (`torchmcubes`) → exportar `.glb` / `.obj`.
-- `torchmcubes` en Windows: su build CUDA puede fallar; corrección indicada en el README: reinstalar desde `git+https://github.com/tatsy/torchmcubes.git`.
-- Sin GPU CUDA: el modo se deshabilita con mensaje claro; respaldo: Google Colab con GPU.
-- **Sin verificar** (GitHub devolvió 503): `requirements.txt` de TripoSR; flags de `run.py` (p. ej. `--mc-resolution`, `--foreground-ratio`); uso de `rembg`; soporte de CPU; nombre, tamaño y formato del archivo de pesos.
+1. **Entrada**: JPG/PNG/WebP; lado largo > 4096 px se reduce a 4096 con aviso; otros formatos se rechazan.
+2. **Aislar el objeto**: si la imagen ya trae alfa útil, se usa; si no, `rembg` quita el fondo. Se recorta y escala el objeto al 85 % del cuadro (`foreground_ratio`) y se compone sobre gris 0,5. La UI muestra este recorte antes de reconstruir.
+3. **Reconstrucción**: TripoSR produce el código de escena (triplanos) → marching cubes a resolución 256 → malla densa.
+4. **Post-proceso "utilizable"** (código propio, testeable sin el modelo):
+   1. Limpieza: quitar componentes sueltos pequeños y caras degeneradas.
+   2. Simplificación por decimación cuadrática a un **objetivo de triángulos** (por defecto 20.000; rango 1.000–100.000).
+   3. UV con `xatlas` y **horneado de textura** desde los triplanos sobre la malla ya simplificada (por defecto 1024 px; rango 512–2048).
+   4. Normalización: eje Y arriba, frente hacia +Z, centrado en X/Z, base apoyada en y = 0, dimensión mayor = 1,0 m (configurable). La rotación que hace falta sobre la salida de TripoSR está **sin verificar**.
+5. **Exportación**: `.glb` (principal, textura embebida) y `.obj` + `.mtl` + `texture.png`. Escritura atómica (carpeta temporal + `os.replace`).
+6. **Salida**: visor 3D interactivo (Gradio `Model3D`) + descargas; CLI equivalente.
 
-## 4. Interfaces
+## 4. Criterio de "utilizable"
 
-- **Web (Gradio)**: subir imagen, selector de modo, parámetros, visor `Model3D` (rotar, zoom), descargas.
-- **CLI**: `conversor3d <imagen> --modo relieve|objeto --salida <dir>` con `--intensidad`, `--resolucion`, `--umbral-bordes`. Punto de entrada ya declarado en `pyproject.toml`: `conversor3d = "conversor3d.cli:main"`.
+- Malla triangular con UV y una textura PNG (no solo colores por vértice).
+- Cantidad de triángulos acotada al objetivo (± 10 %).
+- Escala y orientación normalizadas (§3.4), en metros (unidad de glTF).
+- El `.glb` pasa el glTF Validator sin errores y se importa en Blender sin advertencias de geometría.
+- Sin componentes flotantes pequeños ni caras degeneradas.
+- No se exige malla cerrada ni STL (no es para imprimir).
 
 ## 5. Requisitos
 
@@ -63,90 +70,80 @@ En la implementación de transformers, `keep_aspect_ratio` de DPT "escala lo mí
 
 | ID | Requisito | Criterio de aceptación |
 |----|-----------|------------------------|
-| RF-01 | Cargar imagen JPG/PNG/WebP | Otros formatos se rechazan con mensaje claro |
-| RF-02 | Estimar mapa de profundidad | PNG en escala de grises del mismo tamaño que la entrada |
-| RF-03 | Malla de relieve 2.5D con la foto como textura | El `.glb` abre en el visor y en Blender |
-| RF-04 | Cortar bordes estirados con umbral ajustable | No quedan triángulos que unan fondo y primer plano por encima del umbral |
-| RF-05 | Ajustar intensidad del relieve y resolución de la malla | Disponible en UI y CLI |
-| RF-06 | Modo 360°: quitar fondo, reconstruir con TripoSR, exportar malla completa | Se obtiene `.glb`/`.obj` |
-| RF-07 | Visor 3D interactivo en la web | Rotar y hacer zoom |
-| RF-08 | Descargas | `.glb`, `.ply`/`.obj` y PNG de profundidad |
-| RF-09 | CLI equivalente a la UI | Mismos modos y parámetros |
-| RF-10 | Detectar GPU | Sin GPU CUDA el modo 360° se deshabilita con aviso |
+| RF-01 | Cargar imagen | Acepta JPG, PNG y WebP; el resto se rechaza con mensaje claro; > 4096 px se reduce con aviso |
+| RF-02 | Aislar el objeto principal | Quita el fondo (o usa el alfa existente) y muestra el recorte antes de reconstruir |
+| RF-03 | Reconstruir el objeto completo | TripoSR genera una malla 3D de 360° del objeto |
+| RF-04 | Simplificar la malla | El resultado tiene el número objetivo de triángulos ± 10 % |
+| RF-05 | Texturizar con UV | El modelo lleva UV y una textura horneada de la resolución elegida |
+| RF-06 | Normalizar escala y orientación | Y arriba, base en y = 0, centrado en X/Z, dimensión mayor = valor elegido |
+| RF-07 | Exportar | `.glb` con textura embebida y `.obj` + `.mtl` + `.png` |
+| RF-08 | Ver y descargar | La web muestra el modelo (rotar, zoom) y permite descargar los archivos |
+| RF-09 | CLI | `conversor3d foto.jpg --salida out/` produce los mismos archivos que la web |
+| RF-10 | Elegir dispositivo | Usa GPU CUDA si hay; si no, CPU con aviso de que tarda más |
 
 ### No funcionales
 
 | ID | Requisito |
 |----|-----------|
-| RNF-01 | Funciona sin internet después de instalar (modelos locales) |
-| RNF-02 | Modo relieve en CPU: meta < 10 s por imagen de 1024 px (a medir en pruebas) |
-| RNF-03 | Modo 360°: ≤ 6 GB de VRAM con opciones por defecto |
+| RNF-01 | Funciona sin internet después de instalar: pesos de TripoSR y del modelo de `rembg` precargados en `models/` |
+| RNF-02 | Tiempo por imagen: medir en CPU (i7-1165G7) y en GPU (Colab); metas iniciales < 5 min en CPU y < 30 s en GPU, a validar |
+| RNF-03 | Memoria: ≤ 6 GB de VRAM en GPU; RAM en CPU a medir (la PC tiene 15,4 GB) |
 | RNF-04 | Entorno reproducible con uv (`pyproject.toml` + `uv.lock`) |
-| RNF-05 | Pruebas automáticas con pytest para preprocesamiento y geometría, sin cargar el modelo |
-| RNF-06 | Solo componentes con licencia permisiva (Apache-2.0, MIT, BSD-3-Clause, MIT-CMU) |
+| RNF-05 | Pruebas con pytest del post-proceso y la exportación usando mallas sintéticas, sin cargar el modelo |
+| RNF-06 | Licencias permisivas: Apache-2.0, MIT, BSD-3-Clause o MIT-CMU |
+| RNF-07 | Compatibilidad: el `.glb` pasa el glTF Validator sin errores y abre en Blender |
 
 ## 6. Stack
 
-Python 3.12 (el borrador permite `>=3.11,<3.13`); uv; PyTorch (CPU; CUDA para el modo B); transformers + safetensors; NumPy; Pillow; trimesh; Gradio (`Model3D`); pytest; repo oficial de TripoSR + torchmcubes; REA (plugin MCP) para inspeccionar el safetensors.
+Python 3.12; uv; PyTorch (CPU local; CUDA en Colab); TripoSR (paquete `tsr` del repo oficial, commit fijado) con `omegaconf`, `einops`, `transformers`, `torchmcubes`; `rembg` (+ `onnxruntime`); `xatlas`; `moderngl` (horneado); `trimesh` (+ decimación cuadrática, p. ej. `fast-simplification`, a confirmar); NumPy; Pillow; Gradio (`Model3D`); pytest; REA para el análisis del modelo.
 
 Layout planificado:
 
 ```
 conversor3d/
-  preprocesamiento.py   # resize/normalización tipo DPT (puro, NumPy/Pillow)
-  profundidad.py        # carga local del modelo e inferencia
-  malla.py              # grilla, corte de bordes, UV, exportación
-  objeto360.py          # TripoSR + detección de GPU
-  cli.py                # entrada de línea de comandos
-app.py                  # interfaz Gradio
+  entrada.py          # validar y cargar imagen
+  segmentacion.py     # quitar fondo, recorte, foreground ratio
+  reconstruccion.py   # adaptador de TripoSR (Protocol) + dispositivo
+  postproceso.py      # limpieza, decimación, normalización (puro, testeable)
+  textura.py          # UV + horneado
+  exportacion.py      # glb / obj, escritura atómica
+  pipeline.py         # orquesta todo; lo usan cli.py y app.py
+  cli.py
+app.py                # Gradio
 tests/  docs/  models/
 ```
 
-## 7. Hallazgos REA (`inspect_model_artifact` sobre el safetensors)
+## 7. REA
 
-- **Backbone DINOv2 ViT-S/14** (≈22,06 M parámetros, 89 %): patch embedding conv 384×3×14×14; position embeddings 1×1370×384 (1 CLS + 37×37 parches para 518 px); 12 capas de encoder (hidden 384, MLP 1536, LayerScale).
-- **Neck DPT** (≈2,70 M): reassemble desde las capas 3/6/9/12 proyectando a 48/96/192/384 canales, con resize ×4 (ConvTranspose 4×4), ×2 (ConvTranspose 2×2), ×1, ×0,5 (conv 3×3); luego 4 etapas de fusión a 64 canales.
-- **Head** (≈27,7 K): conv 64→32, 32→32, 32→1.
-- Coincide con `config.json` local (`neck_hidden_sizes` 48/96/192/384, `reassemble_factors` 4/2/1/0,5, `fusion_hidden_size` 64, `head_hidden_size` 32, `out_indices` 3/6/9/12).
-- **Límites de REA**: lee solo declaraciones (sin valores de pesos ni ejecución); soporta GGUF/safetensors, no `.ckpt` pickle.
+- Ejercicio preliminar hecho: arquitectura de Depth Anything V2 Small desde su `.safetensors` (documentado en el documento de entrega, sección «Análisis con REA»). Queda como antecedente de la metodología.
+- Objetivo nuevo: estudiar la arquitectura de TripoSR. Su `model.ckpt` es pickle y REA solo lee GGUF/safetensors: se convierte el `state_dict` a `.safetensors` (cargando solo desde la fuente oficial, preferentemente con `weights_only=True`) y se inspecciona con REA.
 
 ## 8. Plan y estimaciones
 
 | # | Etapa | Estimación |
 |---|-------|-----------|
-| 1 | Análisis REA | Hecho |
-| 2 | Entorno uv | 0,5–1 h |
-| 3 | Relieve: profundidad | 1–2 h |
-| 4 | Relieve: malla y exportación | 2–3 h |
+| 1 | Entorno: uv, TripoSR (`tsr`), `torchmcubes` en Windows/CPU, pesos locales | 0,5–1 día |
+| 2 | Entrada y aislamiento del objeto | 1–2 h |
+| 3 | Reconstrucción con TripoSR (CPU y Colab) | 2–4 h |
+| 4 | Post-proceso utilizable: limpieza, decimación, UV, horneado, normalización, exportación | 1 día |
 | 5 | Interfaz Gradio + CLI | 1–2 h |
-| 6 | Modo 360° con TripoSR | 2–4 días |
-| 7 | Pruebas y medición | 2–3 h |
-| 8 | Documentación y demo | 2–4 h |
-|   | **Total** | ≈ 4–6 días de trabajo |
+| 6 | Pruebas y mediciones (tiempo, memoria, glTF Validator, Blender) | 0,5 día |
+| 7 | Análisis con REA de TripoSR | 2–4 h |
+| 8 | Notebook de Colab, documentación y demo | 0,5 día |
+|   | **Total** | ≈ 4–6 días |
 
-## 9. Riesgos conocidos
+## 9. Riesgos
 
-- Sin GPU NVIDIA local → **CONFIRMADO en sdd-init** (2026-11-30): la máquina de desarrollo tiene solo Intel Iris Xe (sin `nvidia-smi`); CPU Intel Core i7-1165G7 (4 núcleos / 8 hilos), 15,4 GB de RAM. El modo 360° se desarrollará, probará y demostrará en Google Colab con GPU; localmente solo se verá deshabilitado (RF-10). RNF-02 se mide en esta CPU.
-- Build CUDA de `torchmcubes` en Windows.
-- Profundidad relativa (no métrica).
-- Bordes estirados entre fondo y primer plano.
-- Instalación pesada de PyTorch.
-- Detalles de TripoSR sin verificar.
+- `torchmcubes` se instala desde git y compila: en Windows necesita las herramientas de compilación de C++. Alternativa: marching cubes de `scikit-image` (BSD) o PyMCubes, adaptando la extracción.
+- TripoSR fija versiones viejas (`transformers==4.35.0`, `trimesh==4.0.5`, `Pillow==10.1.0`): pueden chocar con versiones nuevas; hay que probar compatibilidad o fijarlas.
+- `moderngl` necesita un contexto OpenGL para hornear: en la PC usa la Intel Iris Xe; en Colab puede requerir EGL (sin verificar).
+- Tiempo en CPU desconocido: si es muy alto, bajar `mc-resolution` o la resolución de textura por defecto.
+- Pesos pickle (`model.ckpt`): cargar solo desde la fuente oficial.
+- `rembg` descarga su modelo la primera vez: precargarlo para cumplir RNF-01. Licencias de `rembg`, `xatlas`, `moderngl` y la librería de decimación: sin verificar.
+- Calidad: la parte de atrás del objeto es inventada por el modelo; objetos finos o transparentes salen mal.
 
-## 10. Observaciones detectadas durante sdd-init (para design/tasks)
+## 10. Mejoras futuras (fuera de alcance)
 
-- `pyproject.toml` declara `readme = "README.md"`, que todavía no existe en la raíz: hatchling falla al construir el paquete si falta, así que `uv sync` (que instala el proyecto en modo editable) fallaría. Crear `README.md` en la etapa de entorno.
-- El borrador no incluye dependencias del modo 360° ni configuración de índice de PyTorch: en Windows, los wheels de `torch` en PyPI son solo CPU; para CUDA hace falta el índice de PyTorch (en uv: `[[tool.uv.index]]` + `[tool.uv.sources]`) y conviene aislar el modo 360° en un extra o grupo opcional para no forzar la instalación pesada en el modo relieve.
-- RNF-06 nombra solo Apache-2.0 y MIT, pero componentes del stack usan otras licencias permisivas (PyTorch y NumPy: BSD-3-Clause; Pillow: MIT-CMU). Conviene redactar el criterio como "licencias permisivas (Apache-2.0, MIT, BSD, MIT-CMU)" — decisión del usuario. **Resuelto (2026-11-30): el usuario aceptó ampliarlo.**
-- RNF-01 (offline) puede chocar con descargas en tiempo de ejecución del modo 360° (sin verificar): pesos de TripoSR si se cargan por id de Hugging Face, y pesos de U²-Net si se usa `rembg` (los descarga en el primer uso). Mitigación: precargarlos en `models/` y usar rutas locales.
-- Si los pesos de TripoSR resultan ser `.ckpt` pickle, REA no puede inspeccionarlos y cargarlos implica deserializar pickle: usar solo la fuente oficial.
-- El formato PLY no embebe la imagen de textura: definir en diseño si el `.ply` lleva colores por vértice.
-
-## 11. Preguntas abiertas para spec/design
-
-1. Valor por defecto del `umbral de corte` (en unidades de disparidad normalizada [0, 1]).
-2. Escala XY de la malla (p. ej. lado largo = 1) y orientación de ejes (glTF es Y-up), para que `intensidad` sea comparable entre imágenes.
-3. Profundidad PNG en 8 o 16 bits.
-4. Tratamiento del canal alfa (PNG/WebP con transparencia) en el modo relieve.
-5. Tamaño máximo de imagen de entrada.
-6. Forma del respaldo en Colab (notebook en `docs/` u otro).
+- Varios objetos por foto (segmentación por instancias, p. ej. SAM).
+- Motor alternativo SF3D si se acepta su licencia.
+- Exportar FBX o USDZ.

@@ -1,64 +1,71 @@
 # Especificación: cli
 
-> Cambio `conversor-2d-3d` · dominio nuevo (spec completa; no hay spec principal previa).
-> Trazabilidad: RF-01, RF-05, RF-08, RF-09, RF-10 · Palabras clave RFC 2119 en mayúsculas.
+> Cambio `conversor-2d-3d` (v2) · spec completa (sin spec principal previa).
+> Trazabilidad: RF-09, RF-10 · Palabras clave RFC 2119 en mayúsculas.
 
 ## Propósito
 
-Comando `conversor3d` (punto de entrada `conversor3d.cli:main`) equivalente a la interfaz web: mismos modos y parámetros, apto para scripts.
+Comando `conversor3d` equivalente a la interfaz web, apto para scripts y para Colab.
 
 ## Requisitos
 
-### Requisito: Sintaxis y valores por defecto (RF-05, RF-09)
+### Requisito: Sintaxis (RF-09)
 
-El comando MUST ser `conversor3d <imagen> [--modo relieve|objeto] [--salida <dir>] [--intensidad F] [--resolucion N] [--umbral-bordes F]`, con defectos `relieve`, 0.3, 256 y 0.08 (iguales a la web) y los dominios válidos de `malla-relieve`. El directorio de `--salida` MUST crearse si no existe; su valor por defecto lo define design y MUST mostrarse en `--help`. Al terminar con éxito MUST imprimir las rutas de los archivos generados.
+`conversor3d <imagen> [--salida DIR] [--triangulos N] [--textura PX] [--dimension-max M] [--mc-resolucion N]`
+
+| Opción | Por defecto | Valores válidos |
+|--------|-------------|-----------------|
+| `--salida` | `salida/` (se crea al exportar) | ruta |
+| `--triangulos` | 20000 | 1000–100000 |
+| `--textura` | 1024 | 512, 1024, 2048 |
+| `--dimension-max` | 1.0 | 0.01–100 (m) |
+| `--mc-resolucion` | 256 | 64–512 (avanzada; no está en la web) |
+
+Al terminar con éxito, MUST imprimir en stdout las rutas de los archivos y un resumen (triángulos, dimensiones, dispositivo, tiempo). `--help` MUST listar opciones, valores por defecto y rangos.
 
 #### Escenario: Conversión por defecto
-- **Dado** una imagen `foto.jpg` válida
-- **Cuando** se ejecuta `conversor3d foto.jpg --salida out`
-- **Entonces** el código de salida es 0
-- **Y** `out/` contiene `.glb`, `.ply` y PNG de profundidad, y se imprimen sus rutas
+- **Dado** una `foto.jpg` válida
+- **Cuando** se ejecuta `conversor3d foto.jpg --salida out/`
+- **Entonces** el código de salida es 0, `out/` contiene `foto.glb`, `foto.obj`, `foto.mtl` y `foto_textura.png`, y se imprimen sus rutas
 
-#### Escenario: Ayuda
-- **Dado** el paquete instalado
-- **Cuando** se ejecuta `conversor3d --help`
-- **Entonces** se listan modos, parámetros, valores por defecto y dominios válidos
+### Requisito: Paridad con la web (RF-09)
 
-### Requisito: Equivalencia con la web (RF-09)
+Con la misma imagen, parámetros y dispositivo, la CLI y la web MUST producir los mismos archivos: mismos nombres, igual cantidad de triángulos, posiciones iguales (tolerancia 1e-6) y textura idéntica píxel a píxel.
 
-Para la misma imagen y los mismos parámetros, la CLI y la web MUST producir la misma malla de relieve.
-
-#### Escenario: Paridad CLI/web
-- **Dado** la misma imagen, `intensidad` 0.4, `resolución` 128 y `umbral` 0.1
+#### Escenario: Paridad con doble de prueba
+- **Dado** un reconstructor de prueba determinista y la misma imagen
 - **Cuando** se convierte por la CLI y por la función que usa la web
-- **Entonces** las mallas tienen igual número de vértices y caras, y posiciones iguales (tolerancia 1e-6)
+- **Entonces** los resultados coinciden según lo anterior
 
-### Requisito: Errores con código de salida (RF-01, RF-10)
+### Requisito: Avisos no fatales (RF-10)
 
-Ante un error, la CLI MUST escribir un mensaje claro en stderr (sin traza por defecto), terminar con código distinto de 0 y no dejar archivos parciales.
+Los avisos (CPU sin GPU, reducción a 4096 px, objetivo mayor que la malla, varios objetos) MUST escribirse en stderr sin cambiar el código de salida 0.
 
-| Caso | El mensaje MUST indicar |
-|------|-------------------------|
-| Imagen inexistente | la ruta no encontrada |
-| Formato no admitido | los formatos JPG, PNG o WebP |
-| Parámetro fuera de dominio (`--umbral-bordes 1.5`, `--resolucion 1`, `--intensidad -1`) | el dominio válido |
-| `--modo objeto` sin GPU CUDA o sin extra | la causa y la alternativa `docs/colab_objeto360.ipynb` |
+#### Escenario: Sin GPU
+- **Dado** la PC sin CUDA
+- **Cuando** se ejecuta `conversor3d foto.jpg`
+- **Entonces** stderr muestra el aviso de CPU y el código de salida es 0
+
+### Requisito: Errores con código de salida (RF-09)
+
+Ante un error, la CLI MUST escribir un mensaje claro en stderr sin traza (MAY mostrarla con `--depurar`), terminar con código 2 si es un error de argumentos y 1 en otro caso, y no dejar archivos parciales.
+
+| Caso | Código | El mensaje MUST indicar |
+|------|--------|-------------------------|
+| Opción fuera de rango (`--triangulos 500`, `--textura 300`, `--dimension-max 0`, `--mc-resolucion 16`) | 2 | el rango válido |
+| Imagen inexistente | 1 | la ruta |
+| Formato no admitido o archivo corrupto | 1 | "JPG, PNG o WebP" |
+| Sin objeto en la foto | 1 | "no se encontró un objeto en la foto" |
+| Pesos faltantes | 1 | la ruta esperada en `models/` |
+| Memoria insuficiente | 1 | la causa y las sugerencias |
+| Salida no escribible | 1 | la ruta |
 
 #### Escenario: Formato no admitido
-- **Dado** un archivo `dibujo.bmp`
+- **Dado** un `dibujo.bmp`
 - **Cuando** se ejecuta `conversor3d dibujo.bmp`
-- **Entonces** el código de salida es distinto de 0 y stderr nombra los formatos admitidos
+- **Entonces** el código es 1, stderr nombra los formatos admitidos y no se crea ningún archivo
 
-#### Escenario: Modo objeto sin GPU
-- **Dado** la máquina de desarrollo sin GPU NVIDIA
-- **Cuando** se ejecuta `conversor3d foto.jpg --modo objeto`
-- **Entonces** el código de salida es distinto de 0 y el mensaje sugiere el notebook de Colab
-
-### Requisito: Avisos no fatales (RF-01, RF-09)
-
-Los avisos (p. ej. reducción a 4096 px) MUST escribirse en stderr sin alterar el código de salida 0.
-
-#### Escenario: Imagen muy grande
-- **Dado** una imagen de 8000×6000
-- **Cuando** se convierte en modo relieve
-- **Entonces** stderr informa la reducción a 4096×3072 y el código de salida es 0
+#### Escenario: Rango inválido
+- **Dado** una `foto.jpg` válida
+- **Cuando** se ejecuta `conversor3d foto.jpg --triangulos 500`
+- **Entonces** el código es 2, stderr indica el rango 1000–100000 y no se carga ningún modelo

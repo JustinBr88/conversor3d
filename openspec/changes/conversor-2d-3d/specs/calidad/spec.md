@@ -1,56 +1,65 @@
 # Especificación: calidad
 
-> Cambio `conversor-2d-3d` · dominio nuevo (spec completa; no hay spec principal previa).
-> Trazabilidad: RNF-01, RNF-02, RNF-04, RNF-05, RNF-06 (RNF-03 vive en `objeto-360`) · Palabras clave RFC 2119 en mayúsculas.
+> Cambio `conversor-2d-3d` (v2) · spec completa (sin spec principal previa).
+> Trazabilidad: RNF-01, RNF-04, RNF-05, RNF-06, RNF-07 (RNF-02 y RNF-03 viven en `reconstruccion-3d`) · Palabras clave RFC 2119 en mayúsculas.
 
 ## Propósito
 
-Requisitos no funcionales transversales: operación sin internet, rendimiento en CPU, reproducibilidad, pruebas automáticas y licencias.
+Requisitos transversales: operación sin internet, entorno reproducible, pruebas sin modelo, licencias y compatibilidad del `.glb`.
 
 ## Requisitos
 
 ### Requisito: Operación sin internet (RNF-01)
 
-Tras la instalación, el modo relieve MUST funcionar de punta a punta (web y CLI) sin conexión, cargando modelos solo desde `models/`, y MUST NOT intentar descargas en tiempo de ejecución.
+Tras instalar, la CLI y la web MUST funcionar de punta a punta sin conexión, cargando los pesos de TripoSR y el modelo de `rembg` solo desde `models/` (solo lectura), y MUST NOT intentar descargas ni enviar telemetría. La web MUST servirse en `localhost` y MUST NOT crear un enlace público. Que el visor `Model3D` no use recursos remotos está **sin verificar**.
 
-#### Escenario: Corrida offline por CLI
-- **Dado** el entorno instalado y la red deshabilitada
-- **Cuando** se ejecuta `conversor3d foto.jpg --salida out`
-- **Entonces** termina con código 0 y genera `.glb`, `.ply` y PNG de profundidad, sin errores de red
+#### Escenario: CLI sin red
+- **Dado** el entorno instalado, `models/` completo y la red deshabilitada
+- **Cuando** se ejecuta `conversor3d foto.jpg --salida out/`
+- **Entonces** termina con código 0 y genera los cuatro archivos, sin errores de red
 
-### Requisito: Tiempo en CPU (RNF-02)
-
-En el Intel Core i7-1165G7 (4 núcleos / 8 hilos, 15,4 GB RAM, sin GPU NVIDIA), el modo relieve SHOULD tardar < 10 s por imagen de 1024 px de lado largo con parámetros por defecto, medido desde la imagen cargada hasta los archivos exportados con el modelo ya cargado. La medición MUST registrarse en `docs/` con hardware, fecha, tiempo en frío (incluye carga del modelo) y en caliente. Si no se alcanza la meta, MUST documentarse y MAY ajustarse la resolución por defecto.
-
-#### Escenario: Medición registrada
-- **Dado** una imagen de 1024×768 y el modelo ya cargado en el i7-1165G7
-- **Cuando** se mide la mediana de 5 conversiones en modo relieve
-- **Entonces** queda registrada con hardware y fecha, indicando si cumple < 10 s
+#### Escenario: Web sin red
+- **Dado** el equipo sin conexión
+- **Cuando** se inicia `app.py` y se convierte una foto
+- **Entonces** la interfaz carga en `localhost`, la conversión termina y no aparece ningún enlace `*.gradio.live`
 
 ### Requisito: Entorno reproducible (RNF-04)
 
-El entorno MUST instalarse con uv desde `pyproject.toml` + `uv.lock` (con `README.md` presente, requerido por hatchling). La instalación base MUST NOT incluir las dependencias del modo 360°, que van en un extra opcional con PyTorch CUDA.
+El entorno MUST instalarse con uv desde `pyproject.toml` + `uv.lock` en Python 3.12, con TripoSR fijado a un commit. El notebook de Colab (en `docs/`) MUST instalar el mismo proyecto, con PyTorch CUDA.
 
 #### Escenario: Instalación limpia
 - **Dado** una copia limpia del proyecto con `uv.lock`
 - **Cuando** se ejecuta `uv sync`
 - **Entonces** termina sin errores y `uv run conversor3d --help` funciona
-- **Y** TripoSR y `torchmcubes` no están instalados
 
 ### Requisito: Pruebas sin modelo (RNF-05)
 
-`uv run pytest` MUST cubrir carga y validación de imagen, preprocesamiento, normalización, geometría, corte de bordes, alfa, exportación, detección de GPU y paridad CLI/web, sin cargar los pesos del modelo. El test de paridad contra `DPTImageProcessor` (ver `profundidad`) MUST formar parte de la suite; puede leer `preprocessor_config.json` pero no `model.safetensors`.
+`uv run pytest` MUST cubrir validación de entrada, máscara y encuadre, limpieza, decimación, UV y horneado con campo de color sintético, normalización, exportación y escritura atómica, elección de dispositivo, errores de la CLI y paridad CLI/web, con imágenes y mallas sintéticas y dobles de prueba. MUST NOT cargar los pesos de TripoSR ni el modelo de `rembg`. Las pruebas de integración con pesos MUST marcarse y excluirse de la corrida por defecto.
 
 #### Escenario: Suite sin pesos
-- **Dado** un entorno donde cargar los pesos del modelo falla si se invoca
+- **Dado** un entorno sin pesos en `models/`, donde cargarlos falla si se invoca
 - **Cuando** se ejecuta `uv run pytest`
-- **Entonces** todas las pruebas pasan, incluida la paridad DPT, y ninguna invoca la carga de pesos
+- **Entonces** todas las pruebas pasan y ninguna carga pesos
 
 ### Requisito: Licencias permisivas (RNF-06)
 
-Todo componente (código, dependencias directas y pesos de modelos) MUST tener licencia permisiva y MUST listarse con su licencia en `docs/`; MUST NOT haber componentes copyleft (GPL/AGPL) ni de uso no comercial. Criterio vigente (decisión del usuario, 2026-11-30): Apache-2.0, MIT, BSD-3-Clause (PyTorch, NumPy) o MIT-CMU (Pillow). Licencias de las dependencias de TripoSR y de `rembg`/U²-Net: **sin verificar**.
+Todo componente (código, dependencias directas y pesos) MUST tener licencia Apache-2.0, MIT, BSD-3-Clause o MIT-CMU (D6) y MUST listarse con su licencia en `docs/`. TripoSR (código y pesos) es MIT. Las licencias de `rembg` y su modelo, `xatlas`, `moderngl` y la librería de decimación están **sin verificar**; si alguna queda fuera del criterio, MUST reemplazarse o consultarse al usuario antes de implementarla.
 
 #### Escenario: Inventario de licencias
 - **Dado** el inventario de dependencias directas y modelos
 - **Cuando** se revisa
-- **Entonces** cada componente figura con su licencia y ninguno es copyleft ni no comercial
+- **Entonces** cada componente figura con su licencia y todas están en la lista permitida
+
+### Requisito: Compatibilidad del glb (RNF-07)
+
+Para cada foto de un conjunto de referencia (al menos 3), el `.glb` MUST pasar el glTF Validator de Khronos con 0 errores e importarse en Blender sin advertencias de geometría, con la textura visible, el objeto de pie y la dimensión mayor elegida. Los resultados MUST registrarse en `docs/` con fecha y versiones de las herramientas. La validación SHOULD automatizarse en pytest cuando el validador esté instalado.
+
+#### Escenario: glTF Validator
+- **Dado** los `.glb` del conjunto de referencia
+- **Cuando** se validan con el glTF Validator
+- **Entonces** el informe tiene 0 errores
+
+#### Escenario: Importación en Blender
+- **Dado** uno de esos `.glb` generado con dimensión mayor 1,0 m
+- **Cuando** se importa en Blender
+- **Entonces** aparece de pie sobre el suelo, texturizado y con dimensión mayor 1,0 m

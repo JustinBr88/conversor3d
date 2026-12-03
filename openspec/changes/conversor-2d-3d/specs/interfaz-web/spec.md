@@ -1,71 +1,65 @@
 # Especificación: interfaz-web
 
-> Cambio `conversor-2d-3d` · dominio nuevo (spec completa; no hay spec principal previa).
-> Trazabilidad: RF-01, RF-05, RF-07, RF-08, RF-10, RNF-01 · Palabras clave RFC 2119 en mayúsculas.
+> Cambio `conversor-2d-3d` (v2) · spec completa (sin spec principal previa).
+> Trazabilidad: RF-08, RF-10 (y RF-02: muestra del recorte) · Palabras clave RFC 2119 en mayúsculas.
 
 ## Propósito
 
-Interfaz Gradio local (`app.py`) para convertir imágenes, ver el resultado en 3D y descargar los archivos.
+Interfaz Gradio local (`app.py`) para convertir una foto, revisar el recorte, ver el modelo en 3D y descargarlo. Usa la misma función de conversión que la CLI.
 
 ## Requisitos
 
-### Requisito: Controles de conversión (RF-05)
+### Requisito: Controles (RF-08)
 
-La interfaz MUST ofrecer carga de imagen, selector de modo (`relieve` / `objeto 360°`), `intensidad` (defecto 0.3), `resolución` (defecto 256) y `umbral de corte` (defecto 0.08), con los dominios válidos de `malla-relieve`, y una acción para convertir.
+La interfaz MUST ofrecer carga de imagen, triángulos objetivo (por defecto 20 000), resolución de textura (512, 1024 o 2048; por defecto 1024), dimensión mayor en metros (por defecto 1,0) y una acción "Convertir", con los rangos de `postproceso-utilizable`. MUST NOT exponer la resolución de marching cubes ni `foreground_ratio`.
 
 #### Escenario: Valores por defecto
 - **Dado** la interfaz recién abierta
 - **Cuando** se inspeccionan los controles
-- **Entonces** el modo es `relieve` y los parámetros valen 0.3, 256 y 0.08
+- **Entonces** valen 20 000 triángulos, 1024 px y 1,0 m
 
-#### Escenario: Parámetros ajustados
-- **Dado** un PNG cargado, `intensidad` 0.5 y `umbral` 0.2
-- **Cuando** se convierte en modo relieve
-- **Entonces** la malla mostrada y descargada corresponde a esos parámetros
+### Requisito: Recorte antes de reconstruir (RF-02, RF-08)
 
-### Requisito: Visor 3D (RF-07)
+Durante una conversión, la interfaz MUST mostrar la imagen preparada (objeto recortado sobre gris) antes de que empiece la reconstrucción, y SHOULD indicar la etapa en curso. No se exige confirmación del usuario para continuar.
 
-El resultado MUST mostrarse en un visor `Model3D` que permita rotar y hacer zoom.
+#### Escenario: Vista del recorte
+- **Dado** una foto válida
+- **Cuando** se pulsa "Convertir"
+- **Entonces** el recorte aparece antes que el modelo 3D
 
-#### Escenario: Ver el resultado
-- **Dado** una conversión de relieve exitosa
-- **Cuando** termina el procesamiento
-- **Entonces** el `.glb` aparece en el visor y se puede rotar y acercar con el mouse
+### Requisito: Visor y descargas (RF-08)
 
-### Requisito: Descargas (RF-08)
+Al terminar, el `.glb` MUST mostrarse en un visor `Model3D` que permita rotar y hacer zoom, y MUST ofrecerse la descarga de los cuatro archivos de `exportacion`. La interfaz SHOULD mostrar un resumen: triángulos, dimensiones en metros, dispositivo y tiempo.
 
-La interfaz MUST ofrecer la descarga de `.glb`, `.ply` y PNG de profundidad en modo relieve, y de `.glb` y `.obj` en modo 360°. MAY mostrar una vista previa del mapa de profundidad.
+#### Escenario: Resultado
+- **Dado** una conversión exitosa de `taza.jpg`
+- **Cuando** termina
+- **Entonces** el modelo se ve en el visor, se puede rotar y acercar, y se descargan `taza.glb`, `taza.obj`, `taza.mtl` y `taza_textura.png`
 
-#### Escenario: Descargar archivos de relieve
-- **Dado** una conversión de relieve exitosa
-- **Cuando** se usan las descargas
-- **Entonces** se obtienen el `.glb`, el `.ply` y el PNG de profundidad de 16 bits
+### Requisito: Dispositivo (RF-10)
 
-### Requisito: Errores y avisos legibles (RF-01, RF-10)
+La interfaz MUST indicar el dispositivo en uso. Sin CUDA, MUST mostrar el aviso de CPU (`reconstruccion-3d`) y permitir convertir igual.
 
-Errores (formato no admitido, parámetro fuera de dominio, malla vacía, modelo ausente) y avisos (reducción a 4096 px, modo 360° no disponible) MUST mostrarse como mensajes legibles, sin traza de excepción, y la interfaz MUST seguir operativa. Sin GPU CUDA, el modo 360° MUST aparecer deshabilitado o, si se selecciona, MUST impedir la ejecución y mostrar el aviso con la alternativa de Colab.
+#### Escenario: PC sin GPU
+- **Dado** la PC con Intel Iris Xe
+- **Cuando** se abre la interfaz y se convierte una foto
+- **Entonces** se ve el aviso de CPU y la conversión termina
 
-#### Escenario: Formato no admitido
-- **Dado** que se sube un `.bmp`
-- **Cuando** se intenta convertir
-- **Entonces** se muestra el mensaje de formatos admitidos y se puede subir otra imagen
+### Requisito: Errores y avisos legibles (RF-08, RF-10)
 
-#### Escenario: 360° sin GPU
-- **Dado** la máquina de desarrollo sin GPU NVIDIA
-- **Cuando** se intenta usar el modo 360°
-- **Entonces** no se ejecuta y se muestra el aviso con referencia a `docs/colab_objeto360.ipynb`
+Los errores (formato no admitido, sin objeto, parámetro fuera de rango, pesos faltantes, memoria insuficiente, reconstrucción vacía) y los avisos (reducción a 4096 px, CPU, objetivo mayor que la malla, varios objetos) MUST mostrarse como mensajes legibles, sin traza, y la interfaz MUST seguir operativa. Si faltan pesos, la app MUST arrancar igual y mostrar el error con la ruta esperada. Las conversiones SHOULD procesarse de a una (cola).
+
+#### Escenario: Sin objeto
+- **Dado** que se sube un PNG totalmente transparente
+- **Cuando** se pulsa "Convertir"
+- **Entonces** se muestra "no se encontró un objeto en la foto" y se puede subir otra imagen
 
 #### Escenario: Imagen muy grande
-- **Dado** que se sube una imagen de 6000×4000
-- **Cuando** se convierte en modo relieve
-- **Entonces** se muestra el aviso de reducción a 4096×2731 y la conversión termina
+- **Dado** una foto de 6000×4000
+- **Cuando** se convierte
+- **Entonces** se muestra el aviso "6000×4000 → 4096×2731" y la conversión termina
 
-### Requisito: Ejecución local (RNF-01)
-
-La interfaz MUST servirse en `localhost` por defecto, MUST NOT crear un enlace público y MUST funcionar sin internet (sin recursos remotos obligatorios).
-
-#### Escenario: Arranque sin red
-- **Dado** el equipo sin conexión
-- **Cuando** se inicia `app.py` y se convierte una imagen en modo relieve
-- **Entonces** la interfaz carga en `localhost` y la conversión termina
-- **Y** no se genera ningún enlace público `*.gradio.live`
+#### Escenario: Pesos faltantes al arrancar
+- **Dado** `models/` sin los pesos de TripoSR
+- **Cuando** se inicia `app.py`
+- **Entonces** la interfaz carga y muestra el error con la ruta esperada, sin traza
