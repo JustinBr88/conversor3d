@@ -1,0 +1,47 @@
+# CI (tarea 1.4, issue #5): instala el entorno fijado en uv.lock y corre la suite.
+# El id del job, `pytest`, es el check obligatorio de la protección de main (tarea 1.5):
+# si cambia, el check deja de coincidir y hay que actualizar la protección.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # Un push nuevo a un PR cancela la corrida anterior del mismo PR; las de main corren todas.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # setup-uv ya no publica una etiqueta de versión mayor (@v10): se fija por SHA, como indica su README.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          # Guarda solo lo que uv construye desde el sdist (antlr4-python3-runtime). Las ruedas de PyPI,
+          # torch y CUDA incluidas, se bajan en cada corrida: es más rápido que restaurar varios GB de caché.
+          prune-cache: true
+
+      # La versión de Python sale de .python-version (3.12).
+      - name: Instalar el entorno
+        run: uv sync --locked
+
+      # Torch de PyPI en Linux trae las bibliotecas CUDA: este paso deja a la vista cuánto disco ocupa.
+      - name: Tamaño del entorno
+        run: |
+          du -sh "$(uv cache dir)" .venv || true
+          df -h / || true
+
+      - name: Pruebas
+        run: uv run pytest
