@@ -114,10 +114,23 @@ def test_cada_error_sobrevive_a_pickle(error, clase, mensaje):
     assert str(copia) == copia.mensaje == mensaje
 
 
-@pytest.mark.parametrize(("error", "clase", "mensaje"), CASOS_ERROR, ids=IDS_ERROR)
-def test_los_mensajes_de_error_empiezan_en_minuscula(error, clase, mensaje):
+PLANTILLAS_DE_ERROR = [
+    nombre
+    for nombre in dir(errores)
+    if nombre.startswith(("PLANTILLA_", "MENSAJE_")) and "AVISO" not in nombre
+]
+
+
+@pytest.mark.parametrize("constante", PLANTILLAS_DE_ERROR)
+def test_las_plantillas_de_error_empiezan_en_minuscula(constante):
     # Cada puerta les antepone algo ("error: " en la CLI); la web pone la mayúscula.
-    assert error.mensaje[0].islower()
+    # Las que empiezan con "{nombre}: " siguen en minúscula después del nombre.
+    texto = getattr(errores, constante).removeprefix("{nombre}: ")
+    assert texto[0].islower() or texto.startswith("{")
+
+
+def test_hay_once_plantillas_de_error():
+    assert len(PLANTILLAS_DE_ERROR) == 11
 
 
 def test_la_jerarquia_es_la_del_modelo_de_datos():

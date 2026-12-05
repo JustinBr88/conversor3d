@@ -63,12 +63,21 @@ RANGOS: Final[Mapping[str, Intervalo | tuple[int, ...]]] = MappingProxyType(
         "mc_resolucion": Intervalo(64, 512),  # intervalo cerrado
     }
 )
-"""Valores válidos de cada campo de ``Parametros``, en el orden en que se validan."""
+"""Valores válidos de cada campo de ``Parametros``, en el orden en que se validan.
+
+Un intervalo se distingue de un conjunto con ``isinstance(rango, Intervalo)``, nunca
+con ``isinstance(rango, tuple)``: ``Intervalo`` también es una tupla.
+"""
 
 
 def _numero(valor: float) -> str:
-    """Escribe un número con punto decimal y sin separador de miles (B18): 100.0 → "100"."""
-    return str(valor) if isinstance(valor, int) else format(valor, "g")
+    """Escribe un número con punto decimal y sin separador de miles (B18).
+
+    100.0 → "100"; 0.01 → "0.01"; 100000 → "100000" (sin notación científica).
+    """
+    if isinstance(valor, int):
+        return str(valor)
+    return str(int(valor)) if valor.is_integer() else repr(valor)
 
 
 def texto_rango(campo: str) -> str:

@@ -308,9 +308,10 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
     (y por lo tanto anyio y el cliente MCP en memoria) crea su ``socketpair`` con
     una conexión a 127.0.0.1.
 
-    Límite: un bucle de asyncio con Proactor (Windows) que conecta a una IP literal
-    no pasa por ``socket.connect``. Por nombre, sí falla, porque pasa por
-    ``getaddrinfo``.
+    Límites conocidos: un bucle de asyncio con Proactor (Windows) que conecta a una IP
+    literal no pasa por ``socket.connect`` (por nombre sí falla, porque pasa por
+    ``getaddrinfo``), y tampoco se vigilan los sockets creados con ``_socket.socket``
+    directamente.
     """
     getaddrinfo = socket.getaddrinfo
     gethostbyname = socket.gethostbyname
@@ -345,6 +346,8 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
         return connect_ex(self, direccion)
 
     def sendto_local(self, datos, *args):
+        if not args:  # llamada mal formada: que la rechace el socket real
+            return sendto(self, datos)
         direccion = args[-1]  # sendto(datos, direccion) o sendto(datos, flags, direccion)
         if not _destino_local(direccion):
             raise _bloquear(direccion)
