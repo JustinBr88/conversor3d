@@ -13,9 +13,15 @@ models/**/*.onnx
 
 # Salidas generadas por el conversor
 salida/
+out/
 *.glb
 *.ply
 *.obj
+*.mtl
+*_textura.png
+
+# Carpetas temporales de la publicación atómica (design §6.1)
+.conversor3d-*/
 
 # Sistema operativo
 Thumbs.db

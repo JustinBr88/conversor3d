@@ -124,3 +124,23 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - El Director pidió el merge ("mergeala"). La regla del repo dice que el merge lo hace él; esta vez lo ejecutó el Orquestador a pedido suyo, y en GitHub figura con su cuenta.
   - Aprobó crear los issues y armar este PR.
   - Quedan abiertas 0.6 (lista de los 16 temas) y 0.7 (b), las descargas, que se piden de a una en la fase 3.
+
+## 2026-12-05 · Desarrollador (tarea 1.3, entorno uv)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `sdd-apply` (modo `openspec`), lanzado como subagente por el Orquestador. Usó uv 0.11.32 y el CPython 3.12.13 que uv ya tenía instalado.
+- **Pedido**: tarea 1.3, issue [#4](https://github.com/JustinBr88/conversor3d/issues/4): `pyproject.toml` según design §6.4 (sin el vendor de TripoSR), lock y entorno, sin commit. El Director aprobó las descargas de PyPI de `uv lock` y `uv sync`, y nada más.
+- **Producido**:
+  - `pyproject.toml` v2: dependencias y cotas de design §6.4, extra `[mcp]`, grupo `dev`, los scripts `conversor3d` y `conversor3d-mcp`, hatchling solo con `conversor3d` (3.2 suma el vendor) y pytest con los marcadores `integracion` (excluido por defecto) y `validador`;
+  - `uv.lock` (123 paquetes), `.python-version` (`3.12`), `README.md` mínimo y `conversor3d/__init__.py` con `__version__ = "0.2.0"`, igual que en `pyproject.toml`;
+  - `tests/test_humo.py`: la versión coincide con la instalada, e importar el paquete no carga torch, gradio, mcp, rembg ni transformers (en un proceso aparte);
+  - `.gitignore` con `out/`, `*.mtl`, `*_textura.png` y `.conversor3d-*/`;
+  - esqueletos de `docs/compatibilidad.md` (1.3, 1.6, 3.6, 6.3, 7.5, 8.3, 9.3 y 9.4) y `docs/mediciones.md` (3.5, 4.3, 6.3, 9.1 y 9.2), con una sección por tarea y su issue. La sección de la 1.3 ya tiene las versiones fijadas.
+- **Verificación**: `uv sync --locked --extra mcp` pasa; `uv run python -c "import conversor3d, numpy, scipy, skimage, xatlas, fast_simplification, gradio"` funciona; `uv run pytest` da 2 pruebas en verde. No se corrió `uv build`.
+- **Hallazgos**:
+  - Gradio 6.17.3 y `mcp` 2.3.0 resolvieron juntos: no hizo falta el plan B. Al importar `mcp` se confirmó lo verificado en design §6.11: `MCPServer` en `mcp.server.mcpserver` y sin `mcp.server.fastmcp`.
+  - torch 2.15.0 de PyPI es solo CPU en Windows (`+cpu`). En Linux arrastra `triton` y las bibliotecas CUDA 13: ≈ 2,8 GiB de ruedas, un riesgo para el CI de la 1.4.
+  - `import gradio` tarda ≈ 31 s en esta PC con `PYTHONDONTWRITEBYTECODE=1`, y ≈ 18 s con caché de bytecode.
+  - `antlr4-python3-runtime` 4.9.3, que llega por omegaconf, solo publica sdist: uv lo construye al instalar.
+  - El extra `horneado-gl` no se agregó: lo suma la 4.4 solo si se activa.
+- **Revisión del Orquestador**: repitió `uv lock --check`, `uv sync --locked`, el import de "Hecho" (más torch y mcp) y `uv run pytest`, con el mismo resultado.
+- **Corrección humana**: ninguna. El Director aprobó el commit y el PR.
