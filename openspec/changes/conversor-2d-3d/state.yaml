@@ -1,14 +1,16 @@
 # Estado del DAG SDD para el cambio conversor-2d-3d (recuperación tras compactación)
 change: conversor-2d-3d
 artifact_store: openspec
-updated: 2026-11-30
+updated: 2026-12-05
 
+# Alcance v2 (2026-12-01): foto → modelo 3D completo y utilizable (TripoSR + post-proceso propio).
+# La v1 (relieve 2.5D + 360°) quedó en el commit 2b1e5c2; el replanteo está en fd3226c.
 phases:
-  explore: done
-  proposal: done
-  spec: done
-  design: done
-  tasks: done
+  explore: done        # v2
+  proposal: done       # v2
+  spec: done           # v2
+  design: done         # v2 cerrado el 2026-12-04: modelo de datos, API, servidor MCP, interfaz y diagrama de arquitectura
+  tasks: done          # v2 reescrito el 2026-12-05: 53 tareas en las fases 1–10 (5 opcionales) + 8 decisiones del Director en la fase 0
   apply: pending
   verify: pending
   archive: pending
@@ -16,13 +18,19 @@ phases:
 artifacts:
   explore: openspec/changes/conversor-2d-3d/exploration.md
   proposal: openspec/changes/conversor-2d-3d/proposal.md
-  spec: openspec/changes/conversor-2d-3d/specs/   # 7 dominios: entrada-imagen, profundidad, malla-relieve, objeto-360, interfaz-web, cli, calidad
-
+  spec: openspec/changes/conversor-2d-3d/specs/   # 8 dominios: entrada-imagen, reconstruccion-3d, postproceso-utilizable, exportacion, interfaz-web, cli, calidad, servidor-mcp (41 requisitos, 58 escenarios)
   design: openspec/changes/conversor-2d-3d/design.md
   tasks: openspec/changes/conversor-2d-3d/tasks.md
 
-next: [apply]   # antes, la fase 0 de tasks.md (decisiones del usuario)
+next: [apply]
 
 notes:
-  - Engram MCP no disponible en esta sesión; el estado vive solo en archivos.
-  - Sin GPU NVIDIA local (Intel Iris Xe, i7-1165G7, 15,4 GB RAM); modo 360° en Google Colab.
+  - 'Engram MCP no disponible; el estado vive solo en archivos.'
+  - 'Sin GPU NVIDIA local (Intel Iris Xe, i7-1165G7, 15,4 GB RAM); TripoSR corre en CPU local y en Google Colab con GPU.'
+  - 'Decisiones por defecto cambiables por el usuario: D1 TripoSR, D3 un objeto por foto, D4 CPU local + Colab.'
+  - '2026-12-03, decisiones del usuario: D8 servidor MCP opcional (RF-11, spec servidor-mcp); commits de agente con trailers "Agente: <rol>" + Co-Authored-By (CLAUDE.md del repo).'
+  - 'Desde el 2026-12-03 todo va por ramas y PR; rama actual docs/sdd-v2-diseno-y-tareas.'
+  - '2026-12-04: repo público https://github.com/JustinBr88/conversor3d (main = fd3226c; etiquetas agente/humano; main protegida: solo por PR, incluye admins).'
+  - '2026-12-04, design.md cerrado (Arquitecto): modelo de datos (§2), API (§3), diagrama de arquitectura en Mermaid (§1.1), servidor MCP (§6.11; SDK mcp 2.3 usa MCPServer, no FastMCP, verificado en su documentación) e interfaz alineada con la maqueta y tokens.css (§6.7, verificaciones V1–V10 para apply). Pendientes del Director: C1, C3, cuenco con gr.File (A13) y restringir rutas del servidor MCP (§12).'
+  - '2026-12-05, tasks.md v2 cerrado (Planificador): fases 0–10, 53 tareas = 53 issues y PR (32 [demo], 16 [entrega], 5 [opcional]: 4.4, 5.3 y la fase 8 del MCP), ≈ 76 h + 8 h opcionales, hitos H1–H7, demo el 14-dic y entrega el 16-dic antes de las 12:00. Antes de apply, el Director resuelve la fase 0 (0.1 C1, 0.2 C3, 0.3 A13, 0.4 rutas MCP, 0.5 C2 solo si xatlas no es determinista, 0.6 lista de los 16 temas de laboratorio, 0.7 aprobación del plan, issues y descargas, 0.8 compuerta del MCP el 10-dic). openspec/config.yaml (context) alineado con design v2: sin moderngl ni torchmcubes en el camino principal y con las tres puertas sobre pipeline.py.'
+  - '2026-12-05, el Director aceptó las recomendadas de la fase 0: 0.1 C1, 0.2 C3, 0.3 A13 (gr.File + copia propia), 0.4 rutas MCP sin restringir y documentadas, 0.5 C2 (solo si 1.6 la activa) y 0.8 compuerta del MCP el 10-dic. Siguen abiertas 0.6 (lista de los 16 temas) y 0.7 (merge del PR #1, issues y descargas).'

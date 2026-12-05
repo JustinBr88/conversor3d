@@ -15,6 +15,7 @@
 | D5 | Qué es "utilizable" | Malla simplificada + UV + textura horneada + escala/orientación normalizadas + `.glb` válido | Ver §4 |
 | D6 | Licencias (RNF-06) | Apache-2.0, MIT, BSD-3-Clause, MIT-CMU | Decisión del usuario del 2026-11-30, se mantiene |
 | D7 | Depth Anything V2 Small | Sale del pipeline | Su análisis con REA queda como ejercicio preliminar documentado |
+| D8 | Servidor MCP | **Opcional** (RF-11): transporte stdio, SDK oficial `mcp` (MIT) | Decisión del usuario del 2026-12-03: poder conectar el conversor a otras IA. Además aplica el tema MCP de la guía del curso |
 
 ## 2. Datos verificados (fuentes oficiales, leídas el 2026-12-01)
 
@@ -80,6 +81,7 @@
 | RF-08 | Ver y descargar | La web muestra el modelo (rotar, zoom) y permite descargar los archivos |
 | RF-09 | CLI | `conversor3d foto.jpg --salida out/` produce los mismos archivos que la web |
 | RF-10 | Elegir dispositivo | Usa GPU CUDA si hay; si no, CPU con aviso de que tarda más |
+| RF-11 | Servidor MCP (opcional, MAY) | Una IA conectada por MCP convierte una foto con la herramienta `convertir_imagen` y recibe las rutas de los archivos (spec `servidor-mcp`) |
 
 ### No funcionales
 
@@ -95,7 +97,7 @@
 
 ## 6. Stack
 
-Python 3.12; uv; PyTorch (CPU local; CUDA en Colab); TripoSR (paquete `tsr` del repo oficial, commit fijado) con `omegaconf`, `einops`, `transformers`, `torchmcubes`; `rembg` (+ `onnxruntime`); `xatlas`; `moderngl` (horneado); `trimesh` (+ decimación cuadrática, p. ej. `fast-simplification`, a confirmar); NumPy; Pillow; Gradio (`Model3D`); pytest; REA para el análisis del modelo.
+Python 3.12; uv; PyTorch (CPU local; CUDA en Colab); TripoSR (paquete `tsr` del repo oficial, commit fijado) con `omegaconf`, `einops`, `transformers`, `torchmcubes`; `rembg` (+ `onnxruntime`); `xatlas`; `moderngl` (horneado); `trimesh` (+ decimación cuadrática, p. ej. `fast-simplification`, a confirmar); NumPy; Pillow; Gradio (`Model3D`); pytest; REA para el análisis del modelo. Opcional: SDK `mcp` para el servidor MCP (MIT, v2.3.0, Python ≥ 3.10; verificado el 2026-12-03 en GitHub y PyPI).
 
 Layout planificado:
 
@@ -107,8 +109,9 @@ conversor3d/
   postproceso.py      # limpieza, decimación, normalización (puro, testeable)
   textura.py          # UV + horneado
   exportacion.py      # glb / obj, escritura atómica
-  pipeline.py         # orquesta todo; lo usan cli.py y app.py
+  pipeline.py         # orquesta todo; lo usan cli.py, app.py y mcp_server.py
   cli.py
+  mcp_server.py       # opcional (extra [mcp]): servidor MCP por stdio
 app.py                # Gradio
 tests/  docs/  models/
 ```
@@ -130,6 +133,7 @@ tests/  docs/  models/
 | 6 | Pruebas y mediciones (tiempo, memoria, glTF Validator, Blender) | 0,5 día |
 | 7 | Análisis con REA de TripoSR | 2–4 h |
 | 8 | Notebook de Colab, documentación y demo | 0,5 día |
+| 9 | Servidor MCP (opcional) | 1–2 h |
 |   | **Total** | ≈ 4–6 días |
 
 ## 9. Riesgos

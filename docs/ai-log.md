@@ -1,0 +1,102 @@
+# AI Development Log
+
+Registro de cada sesión de agente que dejó un commit o un artefacto (regla del `CLAUDE.md` del repo).
+
+- **Rol**: uno de la tabla de roles del `CLAUDE.md`.
+- **Herramienta y modelo**: con qué se hizo.
+- **Corrección humana**: qué decidió o corrigió el Director (Justin Barrios).
+
+Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el historial: los artefactos SDD v1 están en `2b1e5c2` y el replanteo v2 en `fd3226c`.
+
+---
+
+## 2026-12-03 · Orquestador y Analista
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5.
+- **Pedido**:
+  - definir cómo distinguir commits humanos y de agente;
+  - sumar un servidor MCP opcional para usar el conversor desde otras IA.
+- **Producido**:
+  - `CLAUDE.md` del repo con roles, convención de commits (trailers `Agente:` y `Co-Authored-By`), ramas, PR y este log;
+  - spec `servidor-mcp` (8 requisitos), D8 y RF-11 en `exploration.md` y `proposal.md`;
+  - `state.yaml` al día.
+- **Corrección humana**: el Director eligió la opción "Trailer de agente" y pidió que el MCP fuera opcional.
+
+## 2026-12-04 · Orquestador
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con `gh`.
+- **Pedido**: publicar el repositorio y proteger `main`.
+- **Producido**:
+  - repo público https://github.com/JustinBr88/conversor3d con `main` en `fd3226c`;
+  - etiquetas `agente` y `humano`;
+  - protección de `main`: solo por PR, también para admins, sin force push ni borrado, conversaciones resueltas.
+- **Corrección humana**: el Director aprobó cada paso: repo público, crearlo y proteger `main`.
+
+## 2026-12-04 · Arquitecto (diseño de interfaz) y Revisor
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5.
+  - Skills: `unique-web-design`, Hallmark (rediseño completo y `sloplint`), y `design:design-critique` + `design:accessibility-review` del plugin `design`.
+  - Revisión final en dos subagentes de contexto fresco.
+- **Pedido**:
+  - un estilo "moderno pero elegante, como una pared de porcelana o cuarzo", con un toque único;
+  - después, pasarlo por Hallmark e Impecable para que no parezca genérico.
+- **Producido**:
+  - maqueta navegable `docs/diseno/interfaz/index.html` con sus cinco estados;
+  - tokens `docs/diseno/interfaz/tokens.css` y `base.css`;
+  - guía `docs/diseno/estilo-porcelana-cuarzo.md` con el paso a Gradio;
+  - `.claude/launch.json`, para servir la maqueta en local.
+  - El linter de Hallmark pasó de 99 FAIL y 41 REFLEX a 0.
+- **Revisiones** (Revisor, subagentes de contexto fresco):
+  - **Revisión final de Hallmark: 8 hallazgos, 7 resueltos.**
+    - Se resolvieron estos:
+      - etapa en grande mientras convierte;
+      - error en el lugar del título;
+      - azulejos inactivos en bizcocho;
+      - vetas direccionales con zonas calmas;
+      - junta de 6 px;
+      - sin barrido en el hover;
+      - escala a la izquierda en el teléfono.
+    - El agente no aceptó volver a "≈ 3 min en CPU", porque es una cifra sin medir (RNF-02).
+  - **Crítica de diseño y accesibilidad: 12 hallazgos, 10 resueltos y 2 en parte.**
+    - Se resolvieron estos:
+      - foco que no se pierde al convertir;
+      - giro de menos de 5 s;
+      - botones del visor;
+      - estado de cada etapa en texto;
+      - contraste de 3:1 en controles;
+      - validación de la dimensión;
+      - `.glb` esmaltado en `listo`.
+    - Quedaron en parte la rueda en `listo` y que solo el cuenco reciba la foto soltada: así se comportan `gr.Model3D` y `gr.Image`.
+  - Verificado en el navegador a 1440 × 900 (la pared mide 900 px), 820 px y 375 px, en los cinco estados, sin scroll horizontal ni errores de consola.
+
+## 2026-12-05 · Orquestador, Arquitecto y Planificador
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. El Orquestador coordinó a dos subagentes en secuencia, porque las tareas dependen del diseño:
+  - Arquitecto con `sdd-design`;
+  - Planificador con `sdd-tasks`.
+  
+  Las APIs se verificaron con Context7, sobre la documentación oficial del SDK `mcp` y de Gradio.
+- **Pedido**: el Director preguntó si ya se podía empezar a desarrollar. Antes había que cerrar el diseño y reescribir las tareas para la v2, y pidió hacerlo.
+- **Producido**:
+  - **`design.md` v2 cerrado:**
+    - modelo de datos (§2) y API (§3) como secciones propias;
+    - diseño del servidor MCP (§6.11);
+    - web alineada con la maqueta y `tokens.css`, con las verificaciones V1–V10;
+    - diagrama de arquitectura final en Mermaid (§1.1).
+  - **`tasks.md` reescrito:**
+    - 53 tareas en 10 fases, cada una pensada para un issue y un PR;
+    - 8 decisiones del Director en la Fase 0;
+    - calendario con hitos hasta la entrega del 16 de diciembre;
+    - cruce de cada entregable del profesor con sus tareas.
+  - `openspec/config.yaml` (`context`) y `state.yaml` alineados con la v2: `design` y `tasks` cerrados, `next: [apply]`.
+- **Hallazgos**:
+  - En `mcp` 2.x, `FastMCP` pasó a llamarse `MCPServer` (`mcp.server.mcpserver`) y el import viejo falla. El Orquestador lo verificó en la guía oficial de migración.
+  - `state.yaml` no parseaba como YAML por notas con `: ` sin comillas; se corrigió.
+  - En `docs/entregables/` hay dos archivos duplicados, idénticos byte a byte. No se borró nada: lo resuelve la tarea 10.1 con el Director.
+- **Corrección humana**:
+  - El Director aprobó los tres commits, uno por rol, y la apertura del PR [#1](https://github.com/JustinBr88/conversor3d/pull/1).
+  - En la Fase 0 aceptó las opciones recomendadas para 0.1 C1, 0.2 C3, 0.3 A13, 0.4 rutas MCP, 0.5 C2 y 0.8 compuerta del MCP.
+  - Siguen abiertas 0.6 (lista de los 16 temas) y 0.7 (merge, issues y descargas).
+- **Corrección humana**:
+  - El Director pidió usar Hallmark e Impecable después de ver la primera versión.
+  - Impecable no está instalado ni en el catálogo de plugins. En su lugar se usó el pase de crítica y accesibilidad del plugin `design`, sin descargar código de terceros.
