@@ -18,6 +18,7 @@
 - Entrada JPG/PNG/WebP (RF-01) → aislamiento con alfa o `rembg` y vista previa (RF-02) → reconstrucción TripoSR (RF-03).
 - Post-proceso propio: limpieza, decimación a N triángulos (RF-04), UV + horneado (RF-05), normalización de escala/orientación (RF-06).
 - Exportación atómica `.glb` y `.obj` + `.mtl` + `.png` (RF-07); web Gradio `Model3D` (RF-08); CLI (RF-09); CUDA o CPU con aviso (RF-10).
+- **Opcional** (D8, RF-11): servidor MCP por stdio con la herramienta `convertir_imagen` sobre el mismo `pipeline`, para conectar el conversor a otras IA (spec `servidor-mcp`).
 - pytest del post-proceso y la exportación con mallas sintéticas (RNF-05).
 - Docs: REA de TripoSR (`model.ckpt` → `.safetensors`), mediciones RNF-02/RNF-03, notebook de Colab.
 
@@ -28,7 +29,7 @@
 
 ## Enfoque
 
-- Paquete `conversor3d/` por responsabilidad (exploration §6): `entrada`, `segmentacion`, `reconstruccion` (adaptador `Protocol` + dispositivo), `postproceso` y `textura` (testeables sin pesos), `exportacion`, `pipeline` (compartido por `cli` y `app.py`).
+- Paquete `conversor3d/` por responsabilidad (exploration §6): `entrada`, `segmentacion`, `reconstruccion` (adaptador `Protocol` + dispositivo), `postproceso` y `textura` (testeables sin pesos), `exportacion`, `pipeline` (compartido por `cli`, `app.py` y el `mcp_server` opcional).
 - TripoSR (`tsr`) con commit fijado; pesos y modelo de `rembg` locales en `models/` (RNF-01).
 - "Utilizable" según exploration §4.
 
@@ -37,6 +38,7 @@
 | Área | Impacto | Descripción |
 |------|---------|-------------|
 | `conversor3d/*.py`, `app.py` | Nuevo | Pipeline, CLI y Gradio |
+| `conversor3d/mcp_server.py` | Nuevo (opcional) | Servidor MCP, extra `[mcp]` |
 | `tests/` | Nuevo | Post-proceso, normalización, exportación |
 | `docs/` | Nuevo | REA, mediciones, notebook |
 | `pyproject.toml`, `uv.lock` | Modificado/Nuevo (en apply) | Deps de TripoSR, `rembg`, `xatlas`, `moderngl` |
@@ -68,7 +70,7 @@
 
 ## Criterios de éxito
 
-- [ ] RF-01..RF-10 cumplen su criterio de aceptación (exploration §5).
+- [ ] RF-01..RF-10 cumplen su criterio de aceptación (exploration §5); RF-11 también, si se implementa.
 - [ ] Triángulos en objetivo ± 10 % (RF-04), UV + textura (RF-05), Y arriba y base en y = 0 (RF-06).
 - [ ] El `.glb` pasa el glTF Validator y abre en Blender sin advertencias (RF-07, RNF-07).
 - [ ] `uv run pytest` pasa sin cargar el modelo (RNF-05).
