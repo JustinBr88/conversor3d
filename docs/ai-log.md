@@ -93,7 +93,10 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - En `mcp` 2.x, `FastMCP` pasó a llamarse `MCPServer` (`mcp.server.mcpserver`) y el import viejo falla. El Orquestador lo verificó en la guía oficial de migración.
   - `state.yaml` no parseaba como YAML por notas con `: ` sin comillas; se corrigió.
   - En `docs/entregables/` hay dos archivos duplicados, idénticos byte a byte. No se borró nada: lo resuelve la tarea 10.1 con el Director.
-- **Corrección humana**: ninguna por ahora. Las decisiones de la Fase 0 quedan pendientes del Director.
+- **Corrección humana**:
+  - El Director aprobó los tres commits, uno por rol, y la apertura del PR [#1](https://github.com/JustinBr88/conversor3d/pull/1).
+  - En la Fase 0 aceptó las opciones recomendadas para 0.1 C1, 0.2 C3, 0.3 A13, 0.4 rutas MCP, 0.5 C2 y 0.8 compuerta del MCP.
+  - Siguen abiertas 0.6 (lista de los 16 temas) y 0.7 (merge, issues y descargas).
 - **Corrección humana**:
   - El Director pidió usar Hallmark e Impecable después de ver la primera versión.
   - Impecable no está instalado ni en el catálogo de plugins. En su lugar se usó el pase de crítica y accesibilidad del plugin `design`, sin descargar código de terceros.
