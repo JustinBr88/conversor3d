@@ -11,7 +11,7 @@ phases:
   spec: done           # v2
   design: done         # v2 cerrado el 2026-12-04: modelo de datos, API, servidor MCP, interfaz y diagrama de arquitectura
   tasks: done          # v2 reescrito el 2026-12-05: 53 tareas en las fases 1–10 (5 opcionales) + 8 decisiones del Director en la fase 0
-  apply: pending
+  apply: in_progress  # desde el 2026-12-05: tarea 1.1 (issues #2 a #54, plantillas y enlaces en tasks.md)
   verify: pending
   archive: pending
 
@@ -34,3 +34,4 @@ notes:
   - '2026-12-04, design.md cerrado (Arquitecto): modelo de datos (§2), API (§3), diagrama de arquitectura en Mermaid (§1.1), servidor MCP (§6.11; SDK mcp 2.3 usa MCPServer, no FastMCP, verificado en su documentación) e interfaz alineada con la maqueta y tokens.css (§6.7, verificaciones V1–V10 para apply). Pendientes del Director: C1, C3, cuenco con gr.File (A13) y restringir rutas del servidor MCP (§12).'
   - '2026-12-05, tasks.md v2 cerrado (Planificador): fases 0–10, 53 tareas = 53 issues y PR (32 [demo], 16 [entrega], 5 [opcional]: 4.4, 5.3 y la fase 8 del MCP), ≈ 76 h + 8 h opcionales, hitos H1–H7, demo el 14-dic y entrega el 16-dic antes de las 12:00. Antes de apply, el Director resuelve la fase 0 (0.1 C1, 0.2 C3, 0.3 A13, 0.4 rutas MCP, 0.5 C2 solo si xatlas no es determinista, 0.6 lista de los 16 temas de laboratorio, 0.7 aprobación del plan, issues y descargas, 0.8 compuerta del MCP el 10-dic). openspec/config.yaml (context) alineado con design v2: sin moderngl ni torchmcubes en el camino principal y con las tres puertas sobre pipeline.py.'
   - '2026-12-05, el Director aceptó las recomendadas de la fase 0: 0.1 C1, 0.2 C3, 0.3 A13 (gr.File + copia propia), 0.4 rutas MCP sin restringir y documentadas, 0.5 C2 (solo si 1.6 la activa) y 0.8 compuerta del MCP el 10-dic. Siguen abiertas 0.6 (lista de los 16 temas) y 0.7 (merge del PR #1, issues y descargas).'
+  - '2026-12-05, el Director aprobó 0.7 en parte: merge del PR #1 (af212ef) y (a) issues; el Orquestador creó las etiquetas demo, entrega, opcional y fase-1 a fase-10, los milestones "Demo 14-dic" y "Entrega 16-dic" y los issues #2 a #54 (tarea N.M en el orden de tasks.md). 0.7 (b), las descargas, se pide al llegar a 3.2, 3.3 y 5.3. Sigue abierta 0.6.'

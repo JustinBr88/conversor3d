@@ -68,6 +68,9 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
       - `.glb` esmaltado en `listo`.
     - Quedaron en parte la rueda en `listo` y que solo el cuenco reciba la foto soltada: así se comportan `gr.Model3D` y `gr.Image`.
   - Verificado en el navegador a 1440 × 900 (la pared mide 900 px), 820 px y 375 px, en los cinco estados, sin scroll horizontal ni errores de consola.
+- **Corrección humana**:
+  - El Director pidió usar Hallmark e Impecable después de ver la primera versión.
+  - Impecable no está instalado ni en el catálogo de plugins. En su lugar se usó el pase de crítica y accesibilidad del plugin `design`, sin descargar código de terceros.
 
 ## 2026-12-05 · Orquestador, Arquitecto y Planificador
 
@@ -97,6 +100,27 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - El Director aprobó los tres commits, uno por rol, y la apertura del PR [#1](https://github.com/JustinBr88/conversor3d/pull/1).
   - En la Fase 0 aceptó las opciones recomendadas para 0.1 C1, 0.2 C3, 0.3 A13, 0.4 rutas MCP, 0.5 C2 y 0.8 compuerta del MCP.
   - Siguen abiertas 0.6 (lista de los 16 temas) y 0.7 (merge, issues y descargas).
+
+## 2026-12-05 · Orquestador (merge, issues y plantillas)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con `gh` y un script de un solo uso que lee `tasks.md` (no queda en el repo).
+- **Pedido**: fusionar el PR #1 y crear los issues (tarea 1.1); después, armar el PR de la 1.1.
+- **Producido**:
+  - merge del PR [#1](https://github.com/JustinBr88/conversor3d/pull/1) en `main` (`af212ef`), con merge commit para conservar los trailers `Agente:`;
+  - etiquetas `demo`, `entrega`, `opcional` y `fase-1` a `fase-10`;
+  - milestones "Demo 14-dic" y "Entrega 16-dic";
+  - 53 issues, del [#2](https://github.com/JustinBr88/conversor3d/issues/2) (1.1) al [#54](https://github.com/JustinBr88/conversor3d/issues/54) (10.10), en el orden de `tasks.md`. Cada uno trae objetivo, archivos, hecho, requisitos, rol, dependencias enlazadas a sus issues, rama con su número y estimación;
+  - plantillas `.github/ISSUE_TEMPLATE/tarea.md` y `.github/pull_request_template.md`;
+  - `tasks.md` con el enlace a cada issue y el número en cada rama; `state.yaml` con `apply: in_progress`.
+- **Verificación**:
+  - un ensayo en seco generó los 53 cuerpos antes de tocar GitHub;
+  - el script frenaba si un issue no recibía el número previsto, para no dejar enlaces rotos;
+  - en GitHub: 32 `demo`, 16 `entrega` y 5 `opcional`, que coinciden con el resumen de `tasks.md`; ningún issue quedó sin milestone ni sin fase.
+- **Decisiones del Orquestador**, a revisión del Director:
+  - las 5 tareas `[opcional]` van al milestone "Demo 14-dic", porque cierran antes del congelamiento del 12-dic;
+  - los issues también llevan `agente` o `humano`; 3.1 y 10.10 son `humano`.
+- **Hallazgo**: la corrección humana de la sesión de diseño del 2026-12-04 había quedado dentro de la entrada anterior; se movió a su lugar.
 - **Corrección humana**:
-  - El Director pidió usar Hallmark e Impecable después de ver la primera versión.
-  - Impecable no está instalado ni en el catálogo de plugins. En su lugar se usó el pase de crítica y accesibilidad del plugin `design`, sin descargar código de terceros.
+  - El Director pidió el merge ("mergeala"). La regla del repo dice que el merge lo hace él; esta vez lo ejecutó el Orquestador a pedido suyo, y en GitHub figura con su cuenta.
+  - Aprobó crear los issues y armar este PR.
+  - Quedan abiertas 0.6 (lista de los 16 temas) y 0.7 (b), las descargas, que se piden de a una en la fase 3.
