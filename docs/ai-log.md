@@ -144,3 +144,19 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - El extra `horneado-gl` no se agregó: lo suma la 4.4 solo si se activa.
 - **Revisión del Orquestador**: repitió `uv lock --check`, `uv sync --locked`, el import de "Hecho" (más torch y mcp) y `uv run pytest`, con el mismo resultado.
 - **Corrección humana**: ninguna. El Director aprobó el commit y el PR.
+
+## 2026-12-05 · Desarrollador (tarea 1.4, CI)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con `gh`. Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.2, 1.6 y 2.1.
+- **Pedido**: tarea 1.4, issue [#5](https://github.com/JustinBr88/conversor3d/issues/5): CI en GitHub Actions con `setup-uv` (versión mayor vigente verificada), `uv sync --locked` y `uv run pytest`. El plan B (torch del índice `pytorch-cpu` solo en Linux) se aplicaba solo si el job tardaba o se quedaba sin disco.
+- **Producido**:
+  - `.github/workflows/ci.yml`: se dispara en `pull_request` y en `push` a `main`; el job `pytest` corre en `ubuntu-latest`, con `timeout-minutes: 20`, `permissions: contents: read` y `concurrency`, que cancela la corrida anterior del mismo PR;
+  - caché de uv con `enable-cache: true` y `prune-cache: true`, más un paso que muestra el tamaño de la caché, de `.venv` y del disco libre;
+  - PR [#57](https://github.com/JustinBr88/conversor3d/pull/57).
+- **Verificación**: el check `pytest` del PR quedó en verde en la primera corrida. El job tardó 36 s, de los cuales `uv sync --locked` (120 paquetes) llevó 28 s, y pytest dio 2 pruebas en verde. Corrió en Ubuntu 26.04 con uv 0.13.13 y CPython 3.12.16, que bajó uv.
+- **Hallazgos**:
+  - `astral-sh/setup-uv` ya no publica etiquetas de versión mayor: la vigente es la v10 (v10.4.2), pero `@v10` no existe y la última etiqueta mayor es `@v7`. Se fijó por SHA, como indica su README; `actions/checkout` v7.0.1, igual.
+  - Según `uv.lock`, en Linux x86_64 se bajan ≈ 3,03 GiB de ruedas comprimidas, de las cuales ≈ 2,78 GiB son torch, triton y CUDA. En el runner, la caché de uv ocupa 5,9 GB y `.venv` solo 17 MB, porque uv instala con enlaces duros. Quedan 81 GB libres: **no hizo falta el plan B**.
+  - Con `prune-cache`, la caché que se guarda pesa ≈ 0,4 MB: solo la rueda de `antlr4-python3-runtime`, que uv construye desde el sdist.
+  - En el CI, uv y Python no están fijados: el CI usa uv 0.13.13 y CPython 3.12.16, y esta PC, uv 0.11.32 y CPython 3.12.13. `uv sync --locked` aceptó el lock igual.
+- **Corrección humana**: ninguna. El Director autorizó el commit, el push y el PR de esta tarea.
