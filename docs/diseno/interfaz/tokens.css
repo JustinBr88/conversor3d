@@ -1,0 +1,103 @@
+/* conversor3d · tokens "Porcelana y cuarzo".
+   Fuente única de colores, tipos, medidas y movimiento de la interfaz.
+   La app Gradio toma estos mismos valores (docs/diseno/estilo-porcelana-cuarzo.md).
+   Contrastes WCAG medidos: ver la guía. */
+:root {
+  /* ── Escala compartida (Hallmark) ── */
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem; --text-4xl: 2.488rem; --text-5xl: 2.986rem; --text-6xl: 3.583rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-veta: 760ms; --dur-destello: 1150ms;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* ── Materiales ──
+     Porcelana: blanco frío y esmaltado (qingbai, "blanco azulado"), sin grano.
+     Bizcocho: la misma porcelana antes del esmalte, mate y tibia (botón inactivo).
+     Cuarzo: piedra tibia con vetas; solo en la losa del modelo.
+     Junta: la grilla de la pared. */
+  --porcelana: #F6F8FB;
+  --porcelana-honda: #ECEFF3;
+  --porcelana-brillo: oklch(99% 0.005 250);
+  --bizcocho: #E5E2DC;
+  --cuarzo: #F1EEE9;
+  --junta: #BFC6CF;
+
+  /* Tinta */
+  --grafito: #1F2329;
+  --grafito-2: #4D5259;
+  --grafito-3: #5F636A;
+  --borde-campo: #7C8189;   /* borde de campo: 3,4:1 sobre porcelana honda */
+
+  /* Marca: cobalto (porcelana azul y blanca) y oro (kintsugi) */
+  --cobalto: #23407A;
+  --cobalto-hondo: #182E59;
+  --cobalto-luz: #2E5096;
+  --oro: #9C7838;           /* gráfico: 3,5:1 sobre cuarzo */
+  --oro-texto: #7A5E2C;     /* texto: 5,2:1 sobre cuarzo */
+  --oro-halo: #C9A86A;      /* solo el halo de la etapa en curso */
+
+  /* Estados */
+  --aviso: #7A4E0E; --aviso-fondo: #F6ECD8;
+  --error: #8A2A2A; --error-fondo: #F7E7E4;
+  --celadon: #3F6B57;
+
+  /* ── Contrato de Hallmark ── */
+  --color-paper: var(--porcelana); --color-paper-2: var(--porcelana-honda); --color-paper-3: var(--cuarzo);
+  --color-ink: var(--grafito); --color-ink-2: var(--grafito-2); --color-muted: var(--grafito-3);
+  --color-rule: var(--junta);
+  --color-accent: var(--cobalto); --color-accent-ink: var(--porcelana); --color-focus: var(--cobalto);
+  --color-error: var(--error); --color-success: var(--celadon);
+
+  /* Tipos: solo fuentes del sistema (RNF-01, sin red). Sitka y Bahnschrift vienen con Windows. */
+  --font-display: "Sitka Heading", "Sitka Display", "Sitka Banner", Constantia, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-outlier: Bahnschrift, "DIN Alternate", "Segoe UI Variable Small", "Segoe UI", ui-sans-serif, system-ui, sans-serif;  /* solo cifras y medidas */
+  --tracking-display: -0.015em;
+
+  /* Medidas de la pared */
+  --junta-ancho: 6px;   /* junta de colocación: se lee como piezas, no como divisores */
+  --radius-card: 3px; --radius-campo: 10px; --radius-cuenco: 14px; --radius-pill: 999px; --rule-hair: 1px;
+  --alto-control: 44px; --alto-accion: 52px; --banda-veta: 120px;
+
+  /* ── Luz y sombra (todas derivan de los materiales) ── */
+  --esmalte: linear-gradient(170deg, color-mix(in srgb, var(--porcelana-brillo) 85%, transparent), transparent 55%);
+  --luz-cuarzo: radial-gradient(120% 80% at 12% 0%, color-mix(in srgb, var(--porcelana-brillo) 70%, transparent), transparent 58%);
+  --sombra-hundida: inset 0 2px 5px color-mix(in srgb, var(--grafito) 9%, transparent), inset 0 -1px 0 var(--porcelana-brillo);
+  --filete: inset 0 0 0 1px color-mix(in srgb, var(--cobalto) 65%, transparent), inset 0 0 0 6px var(--porcelana-honda), inset 0 0 0 7px color-mix(in srgb, var(--cobalto) 24%, transparent);   /* filete exterior: 3,6:1 sobre la porcelana honda */
+  --filete-vivo: inset 0 0 0 2px var(--cobalto), inset 0 0 0 6px var(--porcelana-honda), inset 0 0 0 7px color-mix(in srgb, var(--cobalto) 40%, transparent);
+  --sombra-copia: 0 6px 14px -10px color-mix(in srgb, var(--grafito) 55%, transparent);
+  --sombra-pieza: 0 10px 24px -16px color-mix(in srgb, var(--grafito) 50%, transparent);
+  --esmalte-cobalto: linear-gradient(180deg, var(--cobalto-luz) 0%, var(--cobalto) 55%, var(--cobalto-hondo) 100%);
+  --sombra-boton: inset 0 1px 0 color-mix(in srgb, var(--porcelana-brillo) 24%, transparent), inset 0 -2px 0 color-mix(in srgb, var(--grafito) 22%, transparent), 0 8px 16px -10px color-mix(in srgb, var(--cobalto-hondo) 70%, transparent);
+  --esmalte-cobalto-vivo: linear-gradient(180deg, color-mix(in srgb, var(--cobalto-luz) 85%, var(--porcelana-brillo)) 0%, var(--cobalto-luz) 55%, var(--cobalto) 100%);
+  --sombra-boton-activa: inset 0 2px 5px color-mix(in srgb, var(--grafito) 30%, transparent);
+  --sombra-bizcocho: inset 0 -1px 0 color-mix(in srgb, var(--grafito) 7%, transparent);
+  --barrido: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--porcelana-brillo) 28%, transparent) 50%, transparent 62%);
+  --destello: linear-gradient(105deg, transparent 34%, color-mix(in srgb, var(--porcelana-brillo) 62%, transparent) 50%, transparent 66%);
+  --perilla: radial-gradient(circle at 35% 30%, var(--porcelana-brillo) 0 18%, var(--porcelana-honda) 45%, var(--junta) 100%);
+  --sombra-perilla: 0 1px 2px color-mix(in srgb, var(--grafito) 28%, transparent), 0 0 0 1px var(--cobalto);   /* borde de la perilla: 9:1 */
+  --sombra-perilla-activa: 0 2px 6px color-mix(in srgb, var(--grafito) 25%, transparent), 0 0 0 1px var(--cobalto), 0 0 0 6px color-mix(in srgb, var(--cobalto) 14%, transparent);
+  --sombra-riel: inset 0 1px 2px color-mix(in srgb, var(--grafito) 16%, transparent), inset 0 0 0 1px var(--borde-campo);
+  --sombra-segmento: 0 1px 2px color-mix(in srgb, var(--grafito) 16%, transparent);
+  --grieta: color-mix(in srgb, var(--grafito-3) 50%, transparent);
+  --grieta-pendiente: color-mix(in srgb, var(--grafito) 50%, transparent);
+  --veta-cuarzo: #7D766B;
+  --grieta-fina: color-mix(in srgb, var(--grafito-3) 34%, transparent);
+  --borde-control: color-mix(in srgb, var(--cobalto) 22%, transparent);
+  --subrayado: color-mix(in srgb, var(--cobalto) 40%, transparent);
+  --velo-muestrario: color-mix(in srgb, var(--porcelana) 94%, transparent);
+  --sombra-muestrario: 0 0 0 1px color-mix(in srgb, var(--grafito-3) 25%, transparent), 0 8px 22px -14px color-mix(in srgb, var(--grafito) 45%, transparent);
+  --borde-error: color-mix(in srgb, var(--error) 30%, transparent);
+
+  /* ── Pieza de muestra (solo la maqueta: el jarrón, la foto y el recorte se dibujan con estos) ── */
+  --pieza-porcelana: #F7F5F0;
+  --pieza-cobalto: #264684;
+  --pieza-oro: #B29050;
+  --pieza-sombra: rgb(48 38 24 / 0.2);
+  --foto-pared-alta: #C9B9A3; --foto-pared-baja: #B8A58C;
+  --foto-mesa-alta: #7A5B40; --foto-mesa-baja: #5C4330;
+  --foto-luz: rgb(255 244 225 / 0.55); --foto-luz-fin: rgb(255 244 225 / 0);
+  --gris-triposr: #808080;   /* TripoSR compone el recorte sobre gris 0,5 exacto */
+}

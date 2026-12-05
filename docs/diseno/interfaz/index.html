@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Maqueta de la interfaz de conversor3d: subes una foto y sale un modelo 3D listo para Blender, motores de juego y la web.">
+<title>conversor3d: maqueta de la interfaz (porcelana y cuarzo)</title>
+<!--
+  Maqueta de la interfaz web de conversor3d (RF-08), estilo "Porcelana y cuarzo".
+  Guía: docs/diseno/estilo-porcelana-cuarzo.md. Tokens: tokens.css (la app Gradio usa los mismos).
+  Sin red: fuentes del sistema, vetas con feTurbulence y el jarrón de muestra dibujado por código.
+-->
+<script>document.documentElement.classList.add("js");</script>
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: custom · redesign: full
+ * paper: oklch(97.8% 0.005 258) · accent: oklch(38.2% 0.105 263) · display: Sitka Heading · body: Segoe UI Variable Text
+ * nav: kept, the wordmark slab and the environment slab · signature: kept, the kintsugi vein that fills with gold as the five stages finish · states: inicio, foto, convirtiendo, listo, error
+ * axes: light/roman-serif/cool · posture: wall of slabs · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: R, the glaze glint appears twice; both are state changes (photo loaded, model ready) and nothing moves at rest */
+/* Hallmark · waive 22 · --gris-triposr resolves to #808080 · TripoSR composes the cut-out on exact 50 % grey, so the sample cut-out shows that grey */
+/* Hallmark · dropped g · the grain filter of the old porcelain texture; glazed porcelain has no grain, so the slabs are flat */
+/* Hallmark · reworded "foto", "recorte" · the script now inserts both images into their slots with the same ids, so no img ships without a source (76) */
+/* Hallmark · waive 47c · two raised objects only, the glazed convert button and the recessed photo basin · the user asked for a porcelain and quartz wall and these two controls are that material; every slab stays flat */
+/* Hallmark · finish-review: subagent · 8 findings · 7 resolved, 1 answered: the CPU time figure stays out because RNF-02 is not measured yet */
+/* Hallmark · design and accessibility review: subagent · 12 findings · 10 resolved, 2 partial: the wheel still zooms in the ready state, as gr.Model3D does, and only the basin takes a dropped photo, as gr.Image does */
+@import url("./tokens.css");
+@import url("./base.css");
+
+html, body { background: var(--porcelana-honda); }
+body { line-height: 1.5; font-optical-sizing: auto; text-rendering: optimizeLegibility; }
+button, input { color: inherit; }
+
+.saltar {
+  position: absolute; left: var(--space-sm); top: var(--space-sm); z-index: var(--z-toast);
+  padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-campo);
+  background: var(--cobalto); color: var(--color-accent-ink); text-decoration: none;
+  transform: translateY(-200%); transition: transform var(--dur-short) var(--ease-out);
+}
+.saltar:focus { transform: none; }
+
+/* La pared: las losas se tocan y la junta es la grilla */
+.pared {
+  display: grid; gap: var(--junta-ancho); padding: var(--junta-ancho);
+  width: 100%; max-width: var(--container); margin-inline: auto; min-height: 100dvh;
+  background: var(--junta);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: auto minmax(200px, auto) 1fr auto;
+  grid-template-areas:
+    "marca   marca   marca   marca   marca   marca   marca   marca   entorno entorno entorno entorno"
+    "foto    foto    foto    foto    modelo  modelo  modelo  modelo  modelo  modelo  modelo  modelo"
+    "ajustes ajustes ajustes ajustes modelo  modelo  modelo  modelo  modelo  modelo  modelo  modelo"
+    "resumen resumen resumen resumen archivos archivos archivos archivos archivos archivos archivos archivos";
+}
+.losa {
+  position: relative; min-width: 0;
+  border-radius: var(--radius-card);
+  background-color: var(--porcelana); background-image: var(--esmalte);
+  padding: var(--space-md) var(--space-lg);
+}
+.titulo { font-size: var(--text-lg); font-weight: 400; line-height: 1.2; color: var(--grafito); }
+.titulo-fila { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.nota { font-size: var(--text-sm); color: var(--grafito-3); }
+
+/* Marca y entorno */
+.losa--marca { grid-area: marca; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-md); row-gap: var(--space-2xs); padding-block: var(--space-xs); }
+.marca-nombre { font-size: var(--text-2xl); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-display); color: var(--grafito); }
+.marca-lema { font-size: var(--text-sm); color: var(--grafito-2); }
+
+.losa--entorno { grid-area: entorno; display: flex; align-items: center; justify-content: flex-end; padding-block: var(--space-xs); }
+.ficha { display: flex; gap: var(--space-lg); margin: 0; }
+.ficha div { display: grid; gap: var(--space-3xs); }
+.ficha dt { font-size: var(--text-xs); color: var(--grafito-3); }
+.ficha dd { margin: 0; font-size: var(--text-sm); color: var(--grafito); white-space: nowrap; }
+.ficha .es-aviso { color: var(--aviso); }
+
+/* Foto: un cuenco hundido con doble filete de cobalto, como un plato azul y blanco */
+.losa--foto { grid-area: foto; display: flex; flex-direction: column; }
+.cuenco {
+  position: relative; flex: 1; min-height: 128px; width: 100%;
+  display: grid; place-items: center; text-align: center;
+  border: 0; border-radius: var(--radius-cuenco); cursor: pointer; overflow: hidden;
+  background: var(--porcelana-honda); box-shadow: var(--sombra-hundida), var(--filete);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+.cuenco:hover { box-shadow: var(--sombra-hundida), var(--filete-vivo); }
+.cuenco:active { box-shadow: var(--sombra-boton-activa), var(--filete-vivo); }
+.cuenco:disabled { cursor: not-allowed; opacity: 0.6; }
+.cuenco[data-arrastre="si"] { background: var(--porcelana); box-shadow: var(--sombra-hundida), var(--filete-vivo); }
+.pared[data-estado="error"] .cuenco { box-shadow: var(--sombra-hundida), var(--filete-vivo); }
+.cuenco-vacio { display: grid; gap: var(--space-2xs); padding: var(--space-md); }
+.cuenco-vacio strong { font-size: var(--text-lg); font-weight: 600; color: var(--cobalto); }
+.cuenco-vacio span { font-size: var(--text-sm); color: var(--grafito-2); }
+.cuenco-vacio small { margin-top: var(--space-2xs); font-size: var(--text-xs); color: var(--grafito-3); }
+.cuenco-foto {
+  position: absolute; inset: var(--space-sm) var(--space-md);
+  display: none; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: center; text-align: left;
+}
+[data-foto="si"] .cuenco-vacio { display: none; }
+[data-foto="si"] .cuenco-foto { display: grid; animation: aparecer var(--dur-short) var(--ease-out) both; }
+.copia { height: 100%; max-height: 200px; aspect-ratio: 3 / 4; border: var(--space-2xs) solid var(--porcelana-brillo); border-radius: var(--radius-card); box-shadow: var(--sombra-copia); }
+.cuenco-pie { display: grid; gap: var(--space-2xs); align-content: center; min-width: 0; }
+.cuenco-pie b { font-size: var(--text-md); font-weight: 600; color: var(--cobalto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cuenco-pie .medida { white-space: nowrap; font-family: var(--font-outlier); font-size: var(--text-sm); font-variant-numeric: tabular-nums; color: var(--grafito-2); }
+.cuenco-pie i { justify-self: start; white-space: nowrap; margin-top: var(--space-2xs); font-style: normal; font-size: var(--text-sm); font-weight: 600; color: var(--cobalto); text-decoration: underline 1px var(--subrayado); text-underline-offset: 0.22em; }
+.consejo { margin-top: var(--space-xs); font-size: var(--text-sm); line-height: 1.4; color: var(--grafito-3); }
+
+/* Ajustes */
+.losa--ajustes { grid-area: ajustes; display: flex; flex-direction: column; gap: var(--space-sm); }
+.losa--ajustes .titulo-fila { margin-bottom: 0; }
+.campo { display: grid; gap: var(--space-xs); min-width: 0; margin: 0; padding: 0; border: 0; }
+.campo-cabeza { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.campo label, .campo legend { padding: 0; font-size: var(--text-sm); font-weight: 600; color: var(--grafito); }
+.valor { font-family: var(--font-outlier); font-size: var(--text-xl); font-weight: 350; line-height: 1; font-variant-numeric: tabular-nums; color: var(--grafito); }
+.ayuda { font-size: var(--text-sm); line-height: 1.4; color: var(--grafito-3); }
+
+input[type="range"] { --pct: 19.19%; -webkit-appearance: none; appearance: none; width: 100%; height: 28px; margin: 0; background: transparent; cursor: pointer; }
+input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--radius-pill); background: linear-gradient(90deg, var(--cobalto) 0 var(--pct), var(--porcelana-honda) var(--pct) 100%); box-shadow: var(--sombra-riel); }
+input[type="range"]::-moz-range-track { height: 6px; border-radius: var(--radius-pill); background: var(--porcelana-honda); box-shadow: var(--sombra-riel); }
+input[type="range"]::-moz-range-progress { height: 6px; border-radius: var(--radius-pill); background: var(--cobalto); }
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 20px; height: 20px; border: 0; border-radius: 50%;
+  background: var(--perilla); box-shadow: var(--sombra-perilla);
+  transform: translateY(-7px); transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--perilla); box-shadow: var(--sombra-perilla); }
+input[type="range"]:hover::-webkit-slider-thumb { box-shadow: var(--sombra-perilla-activa); }
+input[type="range"]:active::-webkit-slider-thumb { transform: translateY(-7px) scale(1.1); box-shadow: var(--sombra-perilla-activa); }
+input[type="range"]:focus-visible { outline-offset: 4px; }
+input[type="range"]:disabled { cursor: not-allowed; opacity: 0.6; --pct: 0%; }
+input[type="range"]:disabled::-webkit-slider-runnable-track { background: var(--bizcocho); }
+
+.segmentos { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--space-2xs); border-radius: var(--radius-campo); background: var(--porcelana-honda); box-shadow: var(--sombra-hundida); }
+.segmentos::before {
+  content: ""; position: absolute; top: var(--space-2xs); bottom: var(--space-2xs); left: var(--space-2xs);
+  width: calc((100% - 2 * var(--space-2xs)) / 3); border-radius: var(--space-xs);
+  background-color: var(--porcelana); background-image: var(--esmalte); box-shadow: var(--sombra-segmento), inset 0 0 0 1px var(--cobalto);
+  transition: transform var(--dur-short) var(--ease-out);
+}
+.segmentos:has(#tx-1024:checked)::before { transform: translateX(100%); }
+.segmentos:has(#tx-2048:checked)::before { transform: translateX(200%); }
+.segmentos input { position: absolute; width: 0; height: 0; opacity: 0; }
+.segmentos label {
+  position: relative; z-index: var(--z-base); display: grid; place-items: center; min-height: 40px;
+  border-radius: var(--space-xs); cursor: pointer;
+  font-family: var(--font-outlier); font-size: var(--text-sm); font-weight: 400; font-variant-numeric: tabular-nums; color: var(--grafito-2);
+  transition: color var(--dur-short) var(--ease-out);
+}
+.segmentos label:hover { color: var(--cobalto); }
+.segmentos input:checked + label { color: var(--cobalto); font-weight: 600; }
+.segmentos input:focus-visible + label { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.segmentos input:disabled + label { cursor: not-allowed; color: var(--grafito-3); }
+.segmentos:has(input:disabled) { background: var(--bizcocho); }
+.segmentos:has(input:disabled)::before { box-shadow: var(--sombra-segmento); }
+
+.numero {
+  display: flex; align-items: center; gap: var(--space-xs); height: var(--alto-control); padding: 0 var(--space-sm);
+  border-radius: var(--radius-campo); background: var(--porcelana-honda);
+  box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-campo);
+}
+.numero:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.numero:has(input:disabled) { background: var(--bizcocho); color: var(--grafito-3); cursor: not-allowed; }
+.numero input { flex: 1; min-width: 0; border: 0; background: transparent; font-family: var(--font-outlier); font-size: var(--text-xl); font-weight: 350; font-variant-numeric: tabular-nums; }
+.numero input:focus-visible { outline: none; }
+.numero input:disabled { cursor: not-allowed; }
+.numero:has(input[aria-invalid="true"]) { box-shadow: var(--sombra-hundida), inset 0 0 0 2px var(--error); }
+.error-campo { font-size: var(--text-sm); font-weight: 600; color: var(--error); }
+.numero span { font-family: var(--font-outlier); font-size: var(--text-sm); color: var(--grafito-3); }
+
+/* Convertir: esmalte de cobalto. Sin foto es bizcocho, la porcelana antes del esmalte */
+.boton-convertir {
+  position: relative; overflow: hidden; margin-top: auto; width: 100%; min-height: var(--alto-accion); padding: 0 var(--space-md);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm);
+  border: 0; border-radius: var(--space-sm); cursor: pointer; white-space: nowrap;
+  color: var(--color-accent-ink); background: var(--esmalte-cobalto); box-shadow: var(--sombra-boton);
+  font-size: var(--text-md); font-weight: 600;
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+.boton-convertir::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--barrido); transform: translateX(-120%); }
+.boton-convertir:hover { background: var(--esmalte-cobalto-vivo); }
+.boton-convertir:active { transform: translateY(1px); box-shadow: var(--sombra-boton-activa); }
+.boton-convertir small { font-size: var(--text-sm); font-weight: 400; }
+.boton-convertir[aria-disabled="true"] { cursor: not-allowed; color: var(--grafito-2); background: var(--bizcocho); box-shadow: var(--sombra-bizcocho); }
+.boton-convertir[aria-disabled="true"]:active { transform: none; }
+.boton-convertir[aria-disabled="true"]::after { display: none; }
+.boton-convertir[aria-busy="true"] { cursor: progress; color: var(--color-accent-ink); background: var(--esmalte-cobalto); box-shadow: var(--sombra-boton-activa); }
+.boton-convertir[aria-busy="true"]:active { transform: none; }
+/* Con el modelo listo, lo siguiente es descargar: convertir de nuevo pasa a segundo plano hasta que cambie un ajuste */
+.boton-convertir[data-rol="secundario"] { color: var(--cobalto); background: var(--porcelana); box-shadow: inset 0 0 0 1px var(--cobalto); }
+.boton-convertir[data-rol="secundario"]:hover { background: var(--porcelana-brillo); }
+.boton-convertir[data-rol="secundario"]::after { display: none; }
+.pared[data-estado="foto"] .boton-convertir::after { animation: esmaltar 1000ms var(--ease-out) 150ms both; }
+
+/* Modelo: la losa de cuarzo */
+.losa--modelo { grid-area: modelo; overflow: hidden; padding: 0; min-height: 560px; background-color: var(--cuarzo); background-image: var(--luz-cuarzo); }
+.vetas-cuarzo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.veta-linea { fill: none; stroke: var(--veta-cuarzo); stroke-linecap: round; }
+.modelo-cabeza { position: absolute; z-index: 3; top: var(--space-md); left: var(--space-lg); right: var(--space-lg); display: flex; align-items: baseline; gap: var(--space-md); pointer-events: none; }
+.modelo-estado { margin-left: auto; font-size: var(--text-sm); color: var(--grafito-2); }
+
+.vacio { position: absolute; z-index: 2; left: 8%; top: 24%; max-width: 560px; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), visibility 0s; }
+.vacio-titulo { font-family: var(--font-display); font-size: clamp(var(--text-3xl), 4.2vw, var(--text-6xl)); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-display); color: var(--cobalto); }
+.vacio-titulo span { display: block; text-indent: 1.1em; }
+.vacio p:not(.vacio-titulo) { margin-top: var(--space-lg); max-width: 34ch; color: var(--grafito-2); }
+.js .pared:not([data-estado="inicio"]):not([data-estado="foto"]) .vacio { opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short); }
+
+/* Mientras convierte, el lugar del título lo ocupa la etapa en curso */
+.en-curso { position: absolute; z-index: 2; left: 8%; top: 24%; max-width: 560px; display: none; }
+.pared[data-estado="convirtiendo"] .en-curso { display: block; animation: aparecer var(--dur-short) var(--ease-out) both; }
+.en-curso-nombre { font-family: var(--font-display); font-size: clamp(var(--text-3xl), 4.2vw, var(--text-6xl)); font-weight: 400; line-height: 1.05; letter-spacing: var(--tracking-display); color: var(--cobalto); }
+.en-curso-paso { margin-top: var(--space-md); font-family: var(--font-outlier); font-size: var(--text-lg); font-variant-numeric: tabular-nums; color: var(--grafito-2); }
+
+.cinta {
+  position: absolute; z-index: 4; left: var(--space-lg); top: 60px; max-width: min(520px, calc(100% - 210px));
+  display: none; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-campo);
+  font-size: var(--text-sm); line-height: 1.45;
+  animation: aparecer var(--dur-short) var(--ease-out) both;
+}
+.cinta--aviso { background: var(--aviso-fondo); color: var(--aviso); }
+/* El error ocupa el lugar del título: lo que sigue es elegir otra foto */
+.cinta--error { left: 8%; top: 24%; max-width: 440px; padding: 0; font-size: var(--text-md); line-height: 1.5; color: var(--grafito-2); }
+.cinta--error strong { display: block; margin-bottom: var(--space-sm); font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 400; line-height: 1.1; color: var(--error); }
+.cinta button {
+  display: block; margin-top: var(--space-md); min-height: var(--alto-control); padding: 0 var(--space-md);
+  border: 0; border-radius: var(--space-xs); cursor: pointer;
+  background: var(--porcelana); color: var(--error); font-size: var(--text-sm); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--borde-error);
+}
+.cinta button:hover { background: var(--porcelana-brillo); }
+.cinta button:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-error); }
+.pared[data-estado="convirtiendo"] .cinta--aviso { display: block; }
+.pared[data-estado="error"] .cinta--error { display: block; }
+
+.medallon {
+  position: absolute; z-index: 3; top: 60px; right: var(--space-lg); width: 150px; margin: 0;
+  padding: var(--space-xs) var(--space-xs) var(--space-sm); border-radius: 6px;
+  background-color: var(--porcelana); background-image: var(--esmalte); box-shadow: var(--sombra-pieza);
+  transition: opacity var(--dur-short) var(--ease-out), transform 520ms var(--ease-out);
+}
+.js .medallon { opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity var(--dur-short) var(--ease-out), transform 520ms var(--ease-out), visibility 0s linear var(--dur-short); }
+.js .pared[data-recorte="si"] .medallon { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-short) var(--ease-out), transform 520ms var(--ease-out), visibility 0s; }
+.medallon-foto { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-card); }
+.medallon figcaption { margin-top: var(--space-xs); display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-xs); color: var(--grafito-3); }
+.medallon figcaption b { font-weight: 600; color: var(--cobalto); }
+
+.lienzo { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; cursor: grab; pointer-events: none; touch-action: pan-y; transition: opacity 600ms var(--ease-out); }
+.js .lienzo { opacity: 0; }
+.js .pared[data-estado="listo"] .lienzo { opacity: 1; }
+.pared[data-estado="listo"] .lienzo { pointer-events: auto; }
+.lienzo:active { cursor: grabbing; }
+.lienzo:focus-visible { outline-offset: -6px; }
+/* Controles de la vista: girar, acercar y volver sin arrastrar (WCAG 2.5.7). Pequeñas piezas de porcelana */
+.controles-visor { position: absolute; z-index: 3; top: 56px; left: var(--space-lg); display: flex; align-items: center; gap: var(--space-2xs); }
+.js .controles-visor { opacity: 0; visibility: hidden; transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short); }
+.js .pared[data-estado="listo"] .controles-visor { opacity: 1; visibility: visible; transition: opacity var(--dur-short) var(--ease-out) 400ms, visibility 0s; }
+.control-visor {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: var(--radius-campo); cursor: pointer; color: var(--cobalto);
+  background-color: var(--porcelana); background-image: var(--esmalte);
+  box-shadow: var(--sombra-segmento), inset 0 0 0 1px var(--borde-control);
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.control-visor:hover { color: var(--cobalto-luz); background-color: var(--porcelana-brillo); }
+.control-visor:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-control); }
+.control-visor svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pista { margin-left: var(--space-xs); max-width: 30ch; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-card); background: var(--velo-muestrario); line-height: 1.35; font-size: var(--text-sm); color: var(--grafito-2); }
+
+/* La veta de oro: la grieta ya está; el oro la va llenando (kintsugi) */
+.veta { position: absolute; z-index: 2; inset: auto 0 0 0; height: var(--banda-veta); pointer-events: none; }
+.veta svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.grieta { fill: none; stroke: var(--grieta-pendiente); stroke-width: 1.2; stroke-linecap: round; }
+.oro { fill: none; stroke: var(--oro); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dashoffset var(--dur-veta) var(--ease-out); }
+.rama { fill: none; stroke: var(--oro); stroke-width: 1.4; stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease-out) 250ms; }
+.rama-grieta { fill: none; stroke: var(--grieta-fina); stroke-width: 0.8; stroke-linecap: round; }
+.nodo { fill: var(--cuarzo); stroke: var(--grieta); stroke-width: 1.2; transition: fill var(--dur-short), stroke var(--dur-short); }
+.nodo-halo { fill: var(--oro-halo); transform-box: fill-box; transform-origin: center; transform: scale(0.4); transition: opacity var(--dur-short), transform 520ms var(--ease-out); }
+.js .nodo-halo { opacity: 0; }
+.nodo-g[data-e="hecha"] .nodo, .nodo-g[data-e="actual"] .nodo { fill: var(--oro); stroke: var(--oro); }
+.js .nodo-g[data-e="actual"] .nodo-halo { opacity: 0.28; transform: scale(1); animation: latido 1.6s ease-in-out infinite; }
+.nodo-g[data-e="error"] .nodo { fill: var(--error-fondo); stroke: var(--error); stroke-width: 1.6; }
+
+.etapas { position: absolute; z-index: 3; inset: auto 0 0 0; height: var(--banda-veta); margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.etapas li { position: absolute; top: 78px; left: calc(var(--x, 50) * 1%); transform: translateX(-50%); white-space: nowrap; font-size: var(--text-sm); color: var(--grafito-3); transition: color var(--dur-short); }
+.etapas li[data-e="hecha"] { color: var(--oro-texto); }
+.etapas li[data-e="actual"] { color: var(--cobalto); font-weight: 600; }
+.etapas li[data-e="error"] { color: var(--error); font-weight: 600; }
+
+.destello { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--destello); transform: translateX(-100%); }
+.pared[data-destello="si"] .destello { animation: destello var(--dur-destello) var(--ease-out) forwards; }
+
+/* Resumen */
+.losa--resumen { grid-area: resumen; }
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-lg); margin: 0; }
+.cifras div { display: grid; gap: var(--space-2xs); min-width: 0; }
+.cifras dt { font-size: var(--text-sm); color: var(--grafito-3); }
+.cifras dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-xl); font-weight: 350; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--grafito); }
+.cifras dd small { margin-left: var(--space-3xs); font-size: var(--text-sm); color: var(--grafito-3); }
+.cifras .dato-app { font-family: var(--font-body); font-size: var(--text-sm); color: var(--grafito-3); }
+.cifras dd[data-vacio]::before { content: ""; display: block; width: 2.5em; height: var(--rule-hair); margin-block: var(--space-sm); background: var(--borde-campo); }
+
+/* Archivos: la pared sigue adentro de la losa */
+.losa--archivos { grid-area: archivos; display: flex; flex-direction: column; }
+.azulejos {
+  flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--junta-ancho);
+  margin: 0 calc(var(--space-lg) * -1) calc(var(--space-md) * -1); padding-top: var(--junta-ancho); background: var(--junta);
+}
+.azulejo {
+  position: relative; display: grid; align-content: space-between; gap: var(--space-xs); min-height: 96px;
+  padding: var(--space-sm) var(--space-md); border: 0; text-align: left; cursor: pointer;
+  background-color: var(--porcelana); background-image: var(--esmalte);
+  transition: box-shadow var(--dur-micro) var(--ease-out);
+}
+.azulejo:active { box-shadow: var(--sombra-hundida); }
+.azulejo:focus-visible { outline-offset: -4px; }
+.azulejo[aria-disabled="true"] { cursor: not-allowed; background-color: var(--bizcocho); background-image: none; }
+.azulejo[aria-disabled="true"] .ext, .azulejo[aria-disabled="true"] .accion { color: var(--grafito-3); }
+.azulejo .ext { position: relative; justify-self: start; font-family: var(--font-outlier); font-size: var(--text-2xl); font-weight: 350; line-height: 1; color: var(--cobalto); }
+.azulejo .ext::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 1.5px; background: var(--oro); transform: scaleX(0); transform-origin: left; transition: transform 520ms var(--ease-out); }
+.azulejo:not([aria-disabled="true"]):hover .ext::after,
+.azulejo:not([aria-disabled="true"]):focus-visible .ext::after { transform: scaleX(1); }
+.azulejo .desc { font-size: var(--text-sm); line-height: 1.35; color: var(--grafito-2); }
+.azulejo .pie { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-xs); font-size: var(--text-xs); color: var(--grafito-3); }
+.azulejo .nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azulejo .accion { flex: none; font-weight: 600; color: var(--cobalto); }
+/* En listo se esmalta el .glb, el archivo que abren Blender, los motores y la web: es el paso siguiente */
+.pared[data-estado="listo"] .azulejo--principal { background-color: var(--cobalto); background-image: var(--esmalte-cobalto); color: var(--color-accent-ink); }
+.pared[data-estado="listo"] .azulejo--principal:hover { background-image: var(--esmalte-cobalto-vivo); }
+.pared[data-estado="listo"] .azulejo--principal :is(.ext, .desc, .pie, .accion) { color: var(--color-accent-ink); }
+.pared[data-estado="listo"] .azulejo--principal .ext::after { background: var(--oro-halo); }
+.pared[data-estado="listo"] .azulejo--principal:focus-visible { outline-color: var(--color-accent-ink); }
+.pared[data-estado="listo"] .azulejo { animation: aparecer 420ms var(--ease-out) both; animation-delay: calc(var(--j, 0) * 70ms + 300ms); }
+
+@keyframes aparecer { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+@keyframes esmaltar { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+@keyframes destello { 0% { opacity: 0; transform: translateX(-100%); } 18% { opacity: 1; } 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes latido { 0%, 100% { opacity: 0.16; } 50% { opacity: 0.36; } }
+
+/* Muestrario de estados (solo la maqueta) */
+.muestrario {
+  width: max-content; max-width: calc(100% - var(--space-md)); margin: var(--space-sm) auto var(--space-md);
+  display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-2xs) var(--space-2xs) var(--space-md);
+  border-radius: var(--radius-pill); background: var(--velo-muestrario); box-shadow: var(--sombra-muestrario);
+  font-size: var(--text-sm); color: var(--grafito-3);
+}
+.muestrario span { margin-right: var(--space-xs); white-space: nowrap; }
+.muestrario button { min-height: 36px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); cursor: pointer; background: transparent; color: var(--grafito-2); white-space: nowrap; }
+.muestrario button:hover { color: var(--cobalto); }
+.muestrario button:active { background: var(--porcelana-honda); }
+.muestrario button[aria-pressed="true"] { background: var(--cobalto); color: var(--color-accent-ink); }
+
+/* Respuesta a la pantalla */
+@media (max-width: 1180px) {
+  .pared {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: auto auto auto minmax(520px, auto) auto auto;
+    grid-template-areas:
+      "marca marca marca marca marca marca"
+      "entorno entorno entorno entorno entorno entorno"
+      "foto foto foto ajustes ajustes ajustes"
+      "modelo modelo modelo modelo modelo modelo"
+      "resumen resumen resumen resumen resumen resumen"
+      "archivos archivos archivos archivos archivos archivos";
+  }
+  .losa--entorno { justify-content: flex-start; }
+  .cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pared { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "marca" "entorno" "foto" "ajustes" "modelo" "resumen" "archivos"; }
+  .losa { padding: var(--space-md); }
+  .ficha { flex-wrap: wrap; gap: var(--space-sm) var(--space-lg); }
+  .losa--modelo { min-height: 470px; }
+  .vacio { left: var(--space-md); right: var(--space-md); top: 96px; }
+  .medallon { width: 104px; right: var(--space-md); }
+  .cinta { left: var(--space-md); max-width: calc(100% - 140px); }
+  .cinta--error, .en-curso { left: var(--space-md); right: var(--space-md); top: 96px; max-width: none; }
+  .en-curso { top: 216px; } /* debajo del aviso de CPU y del medallón */
+  .etapas li:not([data-e="actual"]):not([data-e="error"]) { opacity: 0; }
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .azulejos { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 calc(var(--space-md) * -1) calc(var(--space-md) * -1); }
+  .pista { display: none; }
+  .controles-visor { left: var(--space-md); }
+  .muestrario { overflow-x: auto; }
+  .muestrario span { display: none; }
+}
+</style>
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+
+<main id="principal" class="pared" data-estado="inicio" data-foto="no" data-recorte="no">
+
+  <header class="losa losa--marca">
+    <h1 class="marca-nombre">conversor3d</h1>
+    <p class="marca-lema">De una foto a un modelo 3D listo para Blender, motores de juego y la web.</p>
+  </header>
+
+  <section class="losa losa--entorno" aria-label="Entorno de ejecución">
+    <dl class="ficha">
+      <div><dt>Dispositivo</dt><dd class="es-aviso">CPU, sin GPU CUDA</dd></div>
+      <div><dt>Conexión</dt><dd>No hace falta</dd></div>
+      <div><dt>Motor</dt><dd>TripoSR, licencia MIT</dd></div>
+    </dl>
+  </section>
+
+  <section class="losa losa--foto" aria-labelledby="t-foto">
+    <div class="titulo-fila"><h2 class="titulo" id="t-foto">Foto</h2></div>
+    <button class="cuenco" id="cuenco" type="button" aria-describedby="consejo">
+      <span class="cuenco-vacio">
+        <strong>Suelta tu foto aquí</strong>
+        <span>o haz clic para elegirla</span>
+        <small>JPG, PNG o WebP. Si pasa de 4096 px, se reduce.</small>
+      </span>
+      <span class="cuenco-foto">
+        <span class="copia" id="copia" data-slot></span>
+        <span class="cuenco-pie">
+          <b id="foto-nombre">jarron.jpg</b>
+          <span class="medida">600 × 800 px</span>
+          <span class="medida" id="foto-peso">JPG</span>
+          <i>Cambiar foto</i>
+        </span>
+      </span>
+    </button>
+    <p class="consejo" id="consejo">Un objeto por foto, entero y que se distinga del fondo.</p>
+  </section>
+
+  <section class="losa losa--ajustes" aria-labelledby="t-ajustes">
+    <div class="titulo-fila"><h2 class="titulo" id="t-ajustes">Ajustes</h2></div>
+
+    <div class="campo">
+      <div class="campo-cabeza">
+        <label for="triangulos">Triángulos</label>
+        <output class="valor" id="v-triangulos" for="triangulos">20 000</output>
+      </div>
+      <input id="triangulos" type="range" min="1000" max="100000" step="1000" value="20000" aria-describedby="a-triangulos">
+      <p class="ayuda" id="a-triangulos">De 1 000 a 100 000. Menos triángulos, archivo más liviano.</p>
+    </div>
+
+    <fieldset class="campo">
+      <legend>Textura</legend>
+      <div class="segmentos">
+        <input type="radio" name="textura" id="tx-512" value="512"><label for="tx-512">512 px</label>
+        <input type="radio" name="textura" id="tx-1024" value="1024" checked><label for="tx-1024">1024 px</label>
+        <input type="radio" name="textura" id="tx-2048" value="2048"><label for="tx-2048">2048 px</label>
+      </div>
+    </fieldset>
+
+    <div class="campo">
+      <div class="campo-cabeza"><label for="dimension">Dimensión mayor</label></div>
+      <div class="numero"><input id="dimension" type="number" inputmode="decimal" min="0.01" max="100" step="0.01" value="1" aria-describedby="a-dimension"><span>m</span></div>
+      <p class="ayuda" id="a-dimension">Medida real del lado más largo, de 0,01 a 100 m.</p>
+      <p class="error-campo" id="e-dimension" hidden>Escribe un valor entre 0,01 y 100.</p>
+    </div>
+
+    <button class="boton-convertir" id="convertir" type="button" aria-disabled="true" aria-describedby="convertir-nota">
+      <span id="convertir-texto">Convertir</span>
+      <small id="convertir-nota">Primero elige una foto</small>
+    </button>
+  </section>
+
+  <section class="losa losa--modelo" aria-labelledby="t-modelo">
+    <svg class="vetas-cuarzo" aria-hidden="true" focusable="false">
+      <defs>
+        <!-- Cuarzo: nubes blancas, vetas largas en una dirección (líneas desplazadas por ruido) y motas escasas -->
+        <filter id="f-nubes" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0042" numOctaves="3" seed="5"/>
+          <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  .4 0 0 0 -.15"/>
+        </filter>
+        <filter id="f-vetas" filterUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.006" numOctaves="4" seed="23" result="ruido"/>
+          <feDisplacementMap in="SourceGraphic" in2="ruido" scale="90" xChannelSelector="R" yChannelSelector="G" result="vetas"/>
+          <feGaussianBlur in="vetas" stdDeviation="3.5" result="halo"/>
+          <feComponentTransfer in="halo" result="halo-suave"><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+          <feGaussianBlur in="vetas" stdDeviation=".35" result="fina"/>
+          <feMerge><feMergeNode in="halo-suave"/><feMergeNode in="fina"/></feMerge>
+        </filter>
+        <filter id="f-motas" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3"/>
+          <feColorMatrix values="0 0 0 0 .35  0 0 0 0 .32  0 0 0 0 .27  1.6 0 0 0 -1.12"/>
+        </filter>
+        <radialGradient id="g-calma-texto" cx=".29" cy=".4" r=".36">
+          <stop offset="0" stop-color="black" stop-opacity=".94"/>
+          <stop offset=".55" stop-color="black" stop-opacity=".8"/>
+          <stop offset="1" stop-color="black" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="g-calma-banda" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="black" stop-opacity="0"/>
+          <stop offset=".3" stop-color="black" stop-opacity=".9"/>
+        </linearGradient>
+        <mask id="m-calma" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <rect width="100%" height="100%" fill="white"/>
+          <rect width="100%" height="100%" fill="url(#g-calma-texto)"/>
+          <rect y="100%" width="100%" height="150" transform="translate(0 -150)" fill="url(#g-calma-banda)"/>
+        </mask>
+      </defs>
+      <rect width="100%" height="100%" filter="url(#f-nubes)"/>
+      <g mask="url(#m-calma)">
+        <g filter="url(#f-vetas)">
+          <line class="veta-linea" x1="-8%" y1="8%" x2="108%" y2="70%" stroke-width="1.3" opacity=".55"/>
+          <line class="veta-linea" x1="30%" y1="-6%" x2="108%" y2="34%" stroke-width=".8" opacity=".4"/>
+          <line class="veta-linea" x1="-8%" y1="52%" x2="70%" y2="106%" stroke-width="1" opacity=".42"/>
+          <line class="veta-linea" x1="55%" y1="40%" x2="86%" y2="58%" stroke-width=".6" opacity=".32"/>
+          <line class="veta-linea" x1="-8%" y1="30%" x2="108%" y2="96%" stroke-width="7" opacity=".05"/>
+        </g>
+      </g>
+      <rect width="100%" height="100%" filter="url(#f-motas)" opacity=".3"/>
+    </svg>
+
+    <div class="modelo-cabeza">
+      <h2 class="titulo" id="t-modelo">Modelo</h2>
+      <p class="modelo-estado" id="modelo-estado" aria-hidden="true"></p>
+    </div>
+
+    <div class="vacio" id="vacio">
+      <p class="vacio-titulo">Tu foto,<span>hecha pieza.</span></p>
+      <p>El modelo aparece aquí, de pie y a escala, listo para Blender, un motor de juego o la web.</p>
+    </div>
+
+    <div class="en-curso" aria-hidden="true"><p class="en-curso-nombre" id="en-curso-nombre">Recorte</p><p class="en-curso-paso" id="en-curso-paso">Etapa 1 de 5</p></div>
+
+    <div class="cinta cinta--aviso" role="status"><p><strong>Sin GPU CUDA:</strong> se usa CPU; la conversión puede tardar varios minutos.</p></div>
+    <div class="cinta cinta--error" role="alert"><p><strong>No se encontró un objeto en la foto.</strong> Prueba con una foto donde el objeto se vea entero y se distinga del fondo.</p><button type="button" id="otra-foto">Elegir otra foto</button></div>
+
+    <figure class="medallon">
+      <span class="medallon-foto" id="medallon-foto" data-slot></span>
+      <figcaption><b>Recorte</b><span>objeto al 85 %</span></figcaption>
+    </figure>
+
+    <canvas class="lienzo" id="lienzo" tabindex="-1" aria-hidden="true" role="img" aria-label="Vista 3D del modelo: jarrón de porcelana" aria-describedby="pista"></canvas>
+    <div class="controles-visor" role="group" aria-label="Controles de la vista 3D">
+      <button class="control-visor" type="button" data-control="izquierda" aria-label="Girar a la izquierda"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10A5.5 5.5 0 1 0 10 4.5H8"/><path d="M9.5 2.5l-2 2 2 2"/></svg></button>
+      <button class="control-visor" type="button" data-control="derecha" aria-label="Girar a la derecha"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M15.5 10A5.5 5.5 0 1 1 10 4.5h2"/><path d="M10.5 2.5l2 2-2 2"/></svg></button>
+      <button class="control-visor" type="button" data-control="acercar" aria-label="Acercar"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 5v10M5 10h10"/></svg></button>
+      <button class="control-visor" type="button" data-control="alejar" aria-label="Alejar"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10h10"/></svg></button>
+      <button class="control-visor" type="button" data-control="inicial" aria-label="Vista inicial"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg></button>
+      <p class="pista" id="pista">Arrastra o usa las flechas para girar. La rueda acerca.</p>
+    </div>
+
+    <div class="veta" aria-hidden="true"><svg id="veta-svg" focusable="false"></svg></div>
+    <ol class="etapas" id="etapas" aria-label="Etapas de la conversión">
+      <li style="--x:5">Recorte<span class="visually-hidden">: pendiente</span></li>
+      <li style="--x:27.5">Reconstrucción<span class="visually-hidden">: pendiente</span></li>
+      <li style="--x:50">Simplificación<span class="visually-hidden">: pendiente</span></li>
+      <li style="--x:72.5">Horneado de textura<span class="visually-hidden">: pendiente</span></li>
+      <li style="--x:95">Exportación<span class="visually-hidden">: pendiente</span></li>
+    </ol>
+    <div class="destello" aria-hidden="true"></div>
+  </section>
+
+  <section class="losa losa--resumen" aria-labelledby="t-resumen">
+    <div class="titulo-fila"><h2 class="titulo" id="t-resumen">Resumen</h2></div>
+    <dl class="cifras">
+      <div><dt>Triángulos</dt><dd id="r-triangulos" data-vacio><span class="visually-hidden">Sin dato</span></dd></div>
+      <div><dt>Dimensiones</dt><dd id="r-dimensiones" data-vacio><span class="visually-hidden">Sin dato</span></dd></div>
+      <div><dt>Dispositivo</dt><dd id="r-dispositivo" data-vacio><span class="visually-hidden">Sin dato</span></dd></div>
+      <div><dt>Tiempo</dt><dd id="r-tiempo" data-vacio><span class="visually-hidden">Sin dato</span></dd></div>
+    </dl>
+  </section>
+
+  <section class="losa losa--archivos" aria-labelledby="t-archivos">
+    <div class="titulo-fila"><h2 class="titulo" id="t-archivos">Archivos</h2><p class="nota">Se guardan en salida/</p></div>
+    <div class="azulejos" id="azulejos">
+      <button class="azulejo azulejo--principal" type="button" aria-disabled="true" aria-label="Descargar .glb: todavía no hay modelo" data-endpoint="" style="--j:0"><span class="ext">.glb</span><span class="desc">Con textura incluida</span><span class="pie"><span class="nombre">Sin generar</span><span class="accion">Descargar</span></span></button>
+      <button class="azulejo" type="button" aria-disabled="true" aria-label="Descargar .obj: todavía no hay modelo" data-endpoint="" style="--j:1"><span class="ext">.obj</span><span class="desc">Malla con UV</span><span class="pie"><span class="nombre">Sin generar</span><span class="accion">Descargar</span></span></button>
+      <button class="azulejo" type="button" aria-disabled="true" aria-label="Descargar .mtl: todavía no hay modelo" data-endpoint="" style="--j:2"><span class="ext">.mtl</span><span class="desc">Material del .obj</span><span class="pie"><span class="nombre">Sin generar</span><span class="accion">Descargar</span></span></button>
+      <button class="azulejo" type="button" aria-disabled="true" aria-label="Descargar .png: todavía no hay modelo" data-endpoint="" style="--j:3"><span class="ext">.png</span><span class="desc" id="desc-textura">Textura de 1024 px</span><span class="pie"><span class="nombre">Sin generar</span><span class="accion">Descargar</span></span></button>
+    </div>
+  </section>
+</main>
+
+<nav class="muestrario" aria-label="Muestrario de estados (solo maqueta)">
+  <span>Maqueta con datos de muestra</span>
+  <button type="button" data-ir="inicio" aria-pressed="true">Inicio</button>
+  <button type="button" data-ir="foto" aria-pressed="false">Foto</button>
+  <button type="button" data-ir="convirtiendo" aria-pressed="false">Convirtiendo</button>
+  <button type="button" data-ir="listo" aria-pressed="false">Listo</button>
+  <button type="button" data-ir="error" aria-pressed="false">Error</button>
+</nav>
+
+<p class="visually-hidden" id="anuncio" aria-live="polite"></p>
+
+<script>
+"use strict";
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const pared = $("#principal");
+  const medioReducido = matchMedia("(prefers-reduced-motion: reduce)");
+  let movimiento = !medioReducido.matches;
+  medioReducido.addEventListener("change", (e) => { movimiento = !e.matches; });
+
+  // ── Tokens: el lienzo pinta con los mismos colores y fuentes que el CSS (tokens.css) ──
+  const raiz = getComputedStyle(document.documentElement);
+  const tok = (n) => raiz.getPropertyValue(n).trim();
+  const probeta = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgbDe = (n) => {
+    probeta.clearRect(0, 0, 1, 1); probeta.fillStyle = tok(n); probeta.fillRect(0, 0, 1, 1);
+    const d = probeta.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]];
+  };
+  const FUENTE_CIFRAS = tok("--font-outlier");
+
+  // ── Formato es: espacio fino para miles (como en las specs) y coma decimal ──
+  const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const deci = (x, d = 2) => x.toFixed(d).replace(".", ",");
+
+  // ── Azar con semilla (mulberry32) ──
+  const azar = (semilla) => () => {
+    semilla |= 0; semilla = (semilla + 0x6D2B79F5) | 0;
+    let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // ═══ Jarrón de muestra: superficie de revolución ═══════════════════════
+  // Alto 1,0 m (dimensión mayor), base en y = 0, centrado en X/Z: lo que pide RF-06.
+  const radio = (t) => 0.16 + 0.26 * Math.exp(-(((t - 0.36) / 0.24) ** 2)) + 0.06 * Math.exp(-((t / 0.05) ** 2))
+    - 0.03 * Math.exp(-(((t - 0.8) / 0.06) ** 2)) + 0.07 * Math.exp(-(((t - 1) / 0.09) ** 2));
+  const ANILLOS = 38, SEGMENTOS = 44;
+  const PORCELANA = rgbDe("--pieza-porcelana"), COBALTO = rgbDe("--pieza-cobalto"), ORO = rgbDe("--pieza-oro");
+
+  function crearJarron() {
+    const v = [];
+    for (let i = 0; i < ANILLOS; i++) {
+      const t = i / (ANILLOS - 1), r = radio(t);
+      for (let j = 0; j < SEGMENTOS; j++) {
+        const a = (j / SEGMENTOS) * Math.PI * 2;
+        v.push(r * Math.cos(a), t, r * Math.sin(a));
+      }
+    }
+    const tri = [], col = [];
+    const color = (t) => (t > 0.975 ? ORO : (t > 0.17 && t < 0.215) || (t > 0.7 && t < 0.735) ? COBALTO : PORCELANA);
+    for (let i = 0; i < ANILLOS - 1; i++) {
+      for (let j = 0; j < SEGMENTOS; j++) {
+        const a = i * SEGMENTOS + j, b = i * SEGMENTOS + ((j + 1) % SEGMENTOS);
+        const c = a + SEGMENTOS, d = b + SEGMENTOS;
+        const tm = (i + 0.5) / (ANILLOS - 1);
+        tri.push(a, c, b, b, c, d); col.push(color(tm), color(tm));
+      }
+    }
+    return { v: new Float32Array(v), tri: new Uint16Array(tri), col, nTri: tri.length / 3 };
+  }
+  const MALLA = crearJarron();
+  const proyectados = new Float32Array((MALLA.v.length / 3) * 3);
+  const orden = new Uint32Array(MALLA.nTri);
+  const profundidad = new Float32Array(MALLA.nTri);
+  const LUZ = (() => { const l = [-0.55, 0.72, 0.62], n = Math.hypot(...l); return l.map((x) => x / n); })();
+
+  // Espacio de cámara: centra en (0; 0,5; 0), gira (yaw, pitch) y proyecta.
+  function proyectar(yaw, pitch, dist) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const V = MALLA.v;
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (let k = 0; k < V.length; k += 3) {
+      const x = V[k], y = V[k + 1] - 0.5, z = V[k + 2];
+      const x1 = cy * x + sy * z, z1 = -sy * x + cy * z;
+      const y2 = cp * y - sp * z1, z2 = sp * y + cp * z1;
+      const w = dist - z2;
+      const px = x1 / w, py = -y2 / w;
+      proyectados[k] = px; proyectados[k + 1] = py; proyectados[k + 2] = w;
+      if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py;
+    }
+    return { minX, maxX, minY, maxY, cy, sy, cp, sp };
+  }
+
+  function dibujarJarron(ctx, { yaw, pitch, dist, f, ox, oy, alfa = 1, sombra = true }) {
+    const P = proyectados, T = MALLA.tri, V = MALLA.v;
+    const caja = proyectar(yaw, pitch, dist);
+    ctx.save();
+    ctx.globalAlpha = alfa;
+    if (sombra) {
+      // Sombra de contacto: elipse en y = 0, proyectada con la misma cámara
+      const { cp, sp } = caja;
+      const y = -0.5, pts = [];
+      for (let k = 0; k < 24; k++) {
+        const a = (k / 24) * Math.PI * 2, x = 0.5 * Math.cos(a), z = 0.5 * Math.sin(a);
+        const y2 = cp * y - sp * z, z2 = sp * y + cp * z, w = dist - z2;
+        pts.push([ox + f * (x / w), oy + f * (-y2 / w)]);
+      }
+      ctx.filter = "blur(10px)";
+      ctx.fillStyle = tok("--pieza-sombra");
+      ctx.beginPath(); pts.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
+      ctx.filter = "none";
+    }
+    for (let t = 0; t < MALLA.nTri; t++) {
+      orden[t] = t;
+      profundidad[t] = P[T[t * 3] * 3 + 2] + P[T[t * 3 + 1] * 3 + 2] + P[T[t * 3 + 2] * 3 + 2];
+    }
+    orden.sort((a, b) => profundidad[b] - profundidad[a]);
+    const { cy, sy, cp, sp } = caja;
+    for (let n = 0; n < orden.length; n++) {
+      const t = orden[n], ia = T[t * 3], ib = T[t * 3 + 1], ic = T[t * 3 + 2];
+      // normal en espacio de cámara (rotación de la normal del mundo)
+      const ax = V[ia * 3], ay = V[ia * 3 + 1], az = V[ia * 3 + 2];
+      const ux = V[ib * 3] - ax, uy = V[ib * 3 + 1] - ay, uz = V[ib * 3 + 2] - az;
+      const vx = V[ic * 3] - ax, vy = V[ic * 3 + 1] - ay, vz = V[ic * 3 + 2] - az;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const mx = (ax + V[ib * 3] + V[ic * 3]) / 3, mz = (az + V[ib * 3 + 2] + V[ic * 3 + 2]) / 3;
+      if (nx * mx + nz * mz < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const x1 = cy * nx + sy * nz, z1 = -sy * nx + cy * nz;
+      const n2y = cp * ny - sp * z1, n2z = sp * ny + cp * z1;
+      // ¿Se ve la cara exterior? Hacia la cámara es w · (−px, py, 1); alcanza con el signo del producto
+      const exterior = -x1 * P[ia * 3] + n2y * P[ia * 3 + 1] + n2z > 0;
+      const base = MALLA.col[t];
+      let r, g, b;
+      if (exterior) {
+        const dif = Math.max(0, x1 * LUZ[0] + n2y * LUZ[1] + n2z * LUZ[2]);
+        const hx = LUZ[0], hy = LUZ[1], hz = LUZ[2] + 1, hl = Math.hypot(hx, hy, hz);
+        const spec = Math.pow(Math.max(0, (x1 * hx + n2y * hy + n2z * hz) / hl), 46) * 0.6;
+        const k = 0.42 + dif * 0.62;
+        r = base[0] * k + 255 * spec; g = base[1] * k + 255 * spec; b = base[2] * k + 255 * spec;
+      } else {
+        const k = 0.34; r = base[0] * k + 18; g = base[1] * k + 14; b = base[2] * k + 8;
+      }
+      r = Math.min(255, r) | 0; g = Math.min(255, g) | 0; b = Math.min(255, b) | 0;
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.strokeStyle = `rgb(${(r * 0.965) | 0},${(g * 0.965) | 0},${(b * 0.965) | 0})`;
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(ox + f * P[ia * 3], oy + f * P[ia * 3 + 1]);
+      ctx.lineTo(ox + f * P[ib * 3], oy + f * P[ib * 3 + 1]);
+      ctx.lineTo(ox + f * P[ic * 3], oy + f * P[ic * 3 + 1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+    return caja;
+  }
+
+  // Encaja el jarrón en un rectángulo (para la foto y el recorte al 85 %)
+  function encajar(w, h, yaw, pitch, dist, fraccion) {
+    const c = proyectar(yaw, pitch, dist);
+    const f = (fraccion * Math.min(w, h)) / Math.max(c.maxX - c.minX, c.maxY - c.minY);
+    return { f, ox: w / 2 - f * (c.minX + c.maxX) / 2, oy: h / 2 - f * (c.minY + c.maxY) / 2 };
+  }
+
+  // ── Foto de muestra y recorte, generados (la maqueta no usa imágenes externas) ──
+  const FOTO_ANCHO = 600, FOTO_ALTO = 800;
+  function generarFoto() {
+    const w = FOTO_ANCHO, h = FOTO_ALTO, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    const fondo = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+    fondo.addColorStop(0, tok("--foto-pared-alta")); fondo.addColorStop(1, tok("--foto-pared-baja"));
+    ctx.fillStyle = fondo; ctx.fillRect(0, 0, w, h);
+    const mesa = ctx.createLinearGradient(0, h * 0.66, 0, h);
+    mesa.addColorStop(0, tok("--foto-mesa-alta")); mesa.addColorStop(1, tok("--foto-mesa-baja"));
+    ctx.fillStyle = mesa; ctx.fillRect(0, h * 0.66, w, h);
+    const luz = ctx.createRadialGradient(w * 0.2, h * 0.1, 10, w * 0.2, h * 0.1, w * 1.1);
+    luz.addColorStop(0, tok("--foto-luz")); luz.addColorStop(1, tok("--foto-luz-fin"));
+    ctx.fillStyle = luz; ctx.fillRect(0, 0, w, h);
+    const e = encajar(w, h * 0.9, 0.5, 0.16, 3.1, 0.62);
+    dibujarJarron(ctx, { yaw: 0.5, pitch: 0.16, dist: 3.1, f: e.f, ox: e.ox, oy: e.oy + h * 0.03 });
+    return cv.toDataURL("image/jpeg", 0.86);
+  }
+  function generarRecorte() {
+    const s = 512, cv = document.createElement("canvas"); cv.width = s; cv.height = s;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = tok("--gris-triposr"); ctx.fillRect(0, 0, s, s); // gris 0,5, como compone TripoSR
+    const e = encajar(s, s, 0.5, 0.16, 3.1, 0.85);                    // foreground_ratio 0,85
+    dibujarJarron(ctx, { yaw: 0.5, pitch: 0.16, dist: 3.1, f: e.f, ox: e.ox, oy: e.oy, sombra: false });
+    return cv.toDataURL("image/png");
+  }
+  const ponerImagen = (hueco, src, id, alt = "") => { const img = new Image(); img.id = id; img.alt = alt; img.decoding = "async"; img.src = src; hueco.prepend(img); };
+
+  // ═══ Visor ═════════════════════════════════════════════════════════════
+  const lienzo = $("#lienzo"), ctx = lienzo.getContext("2d");
+  const vista = { yaw: 0.6, pitch: 0.2, dist: 3.2, zoom: 1, girando: false, giroDesde: 0, aparicion: 1, w: 0, h: 0, dpr: 1 };
+  let dimValida = 1, dimModelo = 1; // la dimensión escrita y la del modelo en vista (cambia al convertir)
+  const BANDA = parseFloat(tok("--banda-veta")) || 120; // alto de la veta
+
+  function medir() {
+    const r = lienzo.getBoundingClientRect();
+    vista.dpr = Math.min(devicePixelRatio || 1, 2);
+    vista.w = r.width; vista.h = r.height;
+    lienzo.width = Math.round(r.width * vista.dpr); lienzo.height = Math.round(r.height * vista.dpr);
+  }
+
+  function dibujarVisor() {
+    const { w, h, dpr } = vista;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    if (!w || !h) return;
+    const arriba = 112; // aire para los controles de la vista, arriba a la izquierda
+    const alto = h - BANDA - arriba;
+    const f = (alto * 0.86 * vista.dist) * vista.zoom * (0.96 + 0.04 * vista.aparicion);
+    const ox = w * (w < 760 ? 0.5 : 0.47), oy = arriba + alto / 2 + 6;
+    const caja = dibujarJarron(ctx, { yaw: vista.yaw, pitch: vista.pitch, dist: vista.dist, f, ox, oy, alfa: vista.aparicion });
+    dibujarEscala(caja, f, ox, oy);
+    dibujarEjes(caja, h);
+  }
+
+  // Barra de escala real: de y = 0 a y = dimensión mayor, a la derecha del objeto
+  function dibujarEscala({ cp, sp }, f, ox, oy) {
+    const dim = dimModelo;
+    const lado = vista.w < 760 ? -1 : 1; // en pantallas angostas la barra va a la izquierda, lejos del medallón
+    const p = (y) => { const yy = y - 0.5, z = 0, y2 = cp * yy - sp * z, z2 = sp * yy + cp * z, wv = vista.dist - z2; return [ox + f * (lado * 0.62 / wv), oy + f * (-y2 / wv)]; };
+    const [x0, y0] = p(0), [x1, y1] = p(1), [xm, ym] = p(0.5);
+    ctx.save();
+    ctx.globalAlpha = 0.55 * vista.aparicion;
+    ctx.strokeStyle = tok("--grafito"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+    [[x0, y0], [x1, y1]].forEach(([x, y]) => { ctx.moveTo(x - 6, y); ctx.lineTo(x + 6, y); });
+    ctx.moveTo(xm - 3, ym); ctx.lineTo(xm + 3, ym);
+    ctx.stroke();
+    ctx.globalAlpha = vista.aparicion;
+    ctx.fillStyle = tok("--grafito-2");
+    ctx.font = `500 13px ${FUENTE_CIFRAS}`;
+    ctx.textBaseline = "middle"; ctx.textAlign = lado < 0 ? "right" : "left";
+    ctx.fillText(`${deci(dim)} m`, xm + lado * 10, ym);
+    ctx.font = `500 12px ${FUENTE_CIFRAS}`;
+    ctx.fillText("y = 0", x0 + lado * 10, y0);
+    ctx.restore();
+  }
+
+  // Ejes: Y arriba, frente hacia +Z (RF-06)
+  function dibujarEjes({ cy, sy, cp, sp }, h) {
+    const ox = vista.w < 760 ? vista.w - 46 : 46, oy = h - BANDA - 34, L = 20;
+    const eje = (x, y, z) => { const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y2 = cp * y - sp * z1; return [ox + L * x1, oy - L * y2]; };
+    ctx.save(); ctx.globalAlpha = 0.9 * vista.aparicion;
+    ctx.lineWidth = 1.2; ctx.font = `600 12px ${FUENTE_CIFRAS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    [["X", eje(1, 0, 0), tok("--grafito-3")], ["Z", eje(0, 0, 1), tok("--cobalto")], ["Y", eje(0, 1, 0), tok("--grafito")]].forEach(([n, [x, y], c]) => {
+      ctx.strokeStyle = c; ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(x, y); ctx.stroke();
+      ctx.fillText(n, ox + (x - ox) * 1.45, oy + (y - oy) * 1.45);
+    });
+    ctx.restore();
+  }
+
+  // Al aparecer, el modelo da un giro de presentación de menos de 5 s que frena solo; después queda quieto (WCAG 2.2.2)
+  const GIRO_MS = 4500;
+  let ultimo = 0, visible = true, cuadro = 0;
+  function bucle(ahora) {
+    cuadro = 0;
+    const dt = Math.min(0.05, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
+    if (vista.girando && movimiento) {
+      const k = (ahora - vista.giroDesde) / GIRO_MS;
+      if (k >= 1) vista.girando = false; else vista.yaw += dt * 0.9 * (1 - k);
+    }
+    dibujarVisor();
+    if (pared.dataset.estado === "listo" && visible && movimiento && (vista.girando || vista.aparicion < 1)) cuadro = requestAnimationFrame(bucle);
+  }
+  const pedirCuadro = () => { if (!cuadro) cuadro = requestAnimationFrame(bucle); };
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) pedirCuadro(); }).observe(lienzo);
+
+  // Interacción: arrastrar, rueda y teclado
+  let arrastre = null;
+  lienzo.addEventListener("pointerdown", (e) => { arrastre = { x: e.clientX, y: e.clientY }; vista.girando = false; lienzo.setPointerCapture(e.pointerId); });
+  lienzo.addEventListener("pointermove", (e) => {
+    if (!arrastre) return;
+    vista.yaw += (e.clientX - arrastre.x) * 0.01;
+    vista.pitch = Math.max(-0.15, Math.min(0.62, vista.pitch + (e.clientY - arrastre.y) * 0.006));
+    arrastre = { x: e.clientX, y: e.clientY }; pedirCuadro(); dibujarVisor();
+  });
+  const soltar = () => { arrastre = null; };
+  lienzo.addEventListener("pointerup", soltar); lienzo.addEventListener("pointercancel", soltar);
+  lienzo.addEventListener("wheel", (e) => { e.preventDefault(); vista.zoom = Math.max(0.7, Math.min(1.6, vista.zoom * (e.deltaY > 0 ? 0.94 : 1.06))); dibujarVisor(); }, { passive: false });
+  lienzo.addEventListener("keydown", (e) => {
+    const paso = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.06], ArrowDown: [0, 0.06] }[e.key];
+    if (paso) { e.preventDefault(); vista.girando = false; vista.yaw += paso[0]; vista.pitch = Math.max(-0.15, Math.min(0.62, vista.pitch + paso[1])); dibujarVisor(); }
+    if (e.key === "+" || e.key === "=") { vista.zoom = Math.min(1.6, vista.zoom * 1.08); dibujarVisor(); }
+    if (e.key === "-") { vista.zoom = Math.max(0.7, vista.zoom / 1.08); dibujarVisor(); }
+  });
+
+  // Botones: la misma vista sin arrastrar
+  const ACCIONES = {
+    izquierda: () => { vista.yaw -= 0.35; },
+    derecha: () => { vista.yaw += 0.35; },
+    acercar: () => { vista.zoom = Math.min(1.6, vista.zoom * 1.12); },
+    alejar: () => { vista.zoom = Math.max(0.7, vista.zoom / 1.12); },
+    inicial: () => { vista.yaw = 0.6; vista.pitch = 0.2; vista.zoom = 1; },
+  };
+  document.querySelectorAll(".control-visor").forEach((b) => b.addEventListener("click", () => { vista.girando = false; ACCIONES[b.dataset.control](); dibujarVisor(); }));
+
+  // ═══ Veta de oro ═══════════════════════════════════════════════════════
+  const ETAPAS = ["Recorte", "Reconstrucción", "Simplificación", "Horneado de textura", "Exportación"];
+  const FRACCION = [0.05, 0.275, 0.5, 0.725, 0.95];
+  const DURACIONES = [1100, 1700, 1000, 1300, 800];
+  const svg = $("#veta-svg"), listaEtapas = $("#etapas"), NS = "http://www.w3.org/2000/svg";
+  let veta = null;
+
+  const curva = (pts) => {
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  };
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  function construirVeta() {
+    const w = svg.getBoundingClientRect().width;
+    if (!w) return;
+    const r = azar(1977), pts = [];
+    const n = 12;
+    for (let i = 0; i <= n; i++) pts.push([w * (0.02 + 0.96 * (i / n)) + (i && i < n ? (r() - 0.5) * w * 0.02 : 0), 44 + (r() - 0.5) * 26]);
+    svg.replaceChildren();
+    const d = curva(pts);
+    const oro = el("path", { d, class: "oro" });
+    svg.append(el("path", { d, class: "grieta" }), oro);
+    const L = oro.getTotalLength();
+    oro.style.strokeDasharray = `${L} ${L}`;
+    oro.style.strokeDashoffset = L;
+    // Ramas: grietas cortas que se llenan al terminar
+    const ramas = [];
+    [0.38, 0.62, 0.86].forEach((fr, k) => {
+      const o = oro.getPointAtLength(L * fr), q = [[o.x, o.y]];
+      let x = o.x, y = o.y; const dir = k % 2 ? 1 : -1;
+      for (let s = 0; s < 4; s++) { x += 9 + r() * 12; y += dir * (4 + r() * 7); q.push([x, y]); }
+      const dr = curva(q);
+      svg.append(el("path", { d: dr, class: "rama-grieta" }));
+      const rama = el("path", { d: dr, class: "rama" }); svg.append(rama);
+      const lr = rama.getTotalLength(); rama.style.strokeDasharray = `${lr} ${lr}`; rama.style.strokeDashoffset = lr;
+      ramas.push([rama, lr]);
+    });
+    // Los nombres de las etapas ya están en el HTML; acá solo se alinean con su nodo
+    const items = [...listaEtapas.children];
+    const nodos = FRACCION.map((fr, i) => {
+      const p = oro.getPointAtLength(L * fr);
+      const g = el("g", { class: "nodo-g" });
+      g.append(el("circle", { cx: p.x, cy: p.y, r: 10, class: "nodo-halo" }), el("circle", { cx: p.x, cy: p.y, r: 4, class: "nodo" }));
+      svg.append(g);
+      items[i].style.left = `${Math.min(Math.max(p.x, 70), w - 70)}px`;
+      return { g, li: items[i] };
+    });
+    veta = { oro, L, ramas, nodos };
+  }
+
+  // Estado de la veta: actual = etapa en curso; hechas = cuántas terminaron; error opcional
+  let estadoVeta = {};
+  const TEXTO_ETAPA = { hecha: ": completada", actual: ": en curso", pendiente: ": pendiente", error: ": falló" }; // el estado también en texto, no solo en color
+  function pintarVeta(e) {
+    estadoVeta = e;
+    const { actual = -1, hechas = 0, completa = false, error = -1 } = e;
+    if (!veta) return;
+    const hasta = completa ? 1 : actual >= 0 ? FRACCION[actual] : hechas > 0 ? FRACCION[hechas - 1] : 0;
+    veta.oro.style.strokeDashoffset = veta.L * (1 - hasta);
+    veta.ramas.forEach(([r, lr]) => { r.style.strokeDashoffset = completa ? 0 : lr; });
+    veta.nodos.forEach(({ g, li }, i) => {
+      const est = i === error ? "error" : completa || i < hechas ? "hecha" : i === actual ? "actual" : "pendiente";
+      g.dataset.e = est; li.dataset.e = est; li.lastElementChild.textContent = TEXTO_ETAPA[est];
+      if (est === "actual") li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
+  }
+
+  // ═══ Estado de la interfaz ═════════════════════════════════════════════
+  const anuncio = $("#anuncio"), convertir = $("#convertir"), convTexto = $("#convertir-texto"), convNota = $("#convertir-nota");
+  const enCurso = $(".en-curso"), enCursoNombre = $("#en-curso-nombre"), enCursoPaso = $("#en-curso-paso");
+  const cuenco = $("#cuenco"), estadoModelo = $("#modelo-estado"), azulejos = [...document.querySelectorAll(".azulejo")];
+  const ARCHIVOS = ["jarron.glb", "jarron.obj", "jarron.mtl", "jarron_textura.png"], EXT = [".glb", ".obj", ".mtl", ".png"];
+
+  // La maqueta no genera archivos: el botón no anuncia una descarga que no ocurrió (en la app es gr.DownloadButton)
+  azulejos.forEach((b, j) => b.addEventListener("click", () => {
+    if (b.getAttribute("aria-disabled") === "true") return;
+    anuncio.textContent = `En la app, este botón descarga ${ARCHIVOS[j]}. La maqueta no genera archivos.`;
+  }));
+
+  let temporizadores = [];
+  const limpiar = () => { temporizadores.forEach(clearTimeout); temporizadores = []; };
+  const luego = (ms, fn) => temporizadores.push(setTimeout(fn, movimiento ? ms : Math.min(ms, 60)));
+
+  function contar(nodo, hasta, ms = 700) {
+    if (!movimiento) { nodo.textContent = miles(hasta); return; }
+    const t0 = performance.now();
+    const paso = (t) => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); nodo.textContent = miles(hasta * e); if (k < 1) requestAnimationFrame(paso); };
+    requestAnimationFrame(paso);
+  }
+
+  function resumen(lleno) {
+    const ids = ["r-triangulos", "r-dimensiones", "r-dispositivo", "r-tiempo"];
+    if (!lleno) {
+      ids.forEach((id) => { const n = $("#" + id); n.innerHTML = '<span class="visually-hidden">Sin dato</span>'; n.dataset.vacio = ""; });
+      return;
+    }
+    const objetivo = Number($("#triangulos").value), dim = dimModelo;
+    ids.forEach((id) => delete $("#" + id).dataset.vacio);
+    contar($("#r-triangulos"), objetivo);
+    // Caja del jarrón de muestra: 0,84 de ancho y fondo por 1,00 de alto, escalada a la dimensión mayor
+    $("#r-dimensiones").innerHTML = `${[0.84, 1, 0.84].map((d) => deci(d * dim)).join(" × ")}<small>m</small>`;
+    $("#r-dispositivo").textContent = "CPU";
+    $("#r-tiempo").innerHTML = '<span class="dato-app">Lo mide la app</span>'; // RNF-02 todavía no está medido
+  }
+
+  function ponerEstado(estado) {
+    limpiar();
+    const anterior = pared.dataset.estado;
+    pared.dataset.estado = estado;
+    document.querySelectorAll(".muestrario button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ir === estado)));
+    const conFoto = estado !== "inicio";
+    const ocupado = estado === "convirtiendo";
+    pared.dataset.foto = conFoto ? "si" : "no";
+    pared.dataset.recorte = estado === "listo" ? "si" : "no";
+    pared.dataset.destello = "no";
+    cuenco.disabled = ocupado;
+    if (conFoto) cuenco.setAttribute("aria-label", "Cambiar foto. Cargada: jarron.jpg"); else cuenco.removeAttribute("aria-label");
+    convertir.setAttribute("aria-disabled", String(!conFoto || ocupado)); // aria-disabled y no disabled: el foco no se pierde al convertir
+    convertir.dataset.rol = estado === "listo" ? "secundario" : "";
+    convertir.setAttribute("aria-busy", String(ocupado));
+    document.querySelectorAll("#triangulos, #dimension, .segmentos input").forEach((i) => { i.disabled = ocupado; });
+    convTexto.textContent = estado === "listo" ? "Convertir de nuevo" : "Convertir";
+    convNota.textContent = estado === "foto" ? "Puede tardar varios minutos" : conFoto ? "" : "Primero elige una foto";
+    azulejos.forEach((b, j) => {
+      const listo = estado === "listo";
+      b.setAttribute("aria-disabled", String(!listo));
+      b.setAttribute("aria-label", listo ? `Descargar ${ARCHIVOS[j]}` : `Descargar ${EXT[j]}: todavía no hay modelo`);
+      b.querySelector(".nombre").textContent = listo ? ARCHIVOS[j] : "Sin generar";
+    });
+    estadoModelo.textContent = "";
+    lienzo.tabIndex = estado === "listo" ? 0 : -1;
+    lienzo.setAttribute("aria-hidden", String(estado !== "listo"));
+    if (estado === "listo") dimModelo = dimValida;
+    resumen(estado === "listo");
+    if (estado === "inicio" || estado === "foto") pintarVeta({});
+    if (estado === "error") { pintarVeta({ error: 0 }); anuncio.textContent = ""; if (anterior === "convirtiendo") $("#otra-foto").focus(); }
+    if (estado === "listo") terminar();
+    if (estado === "convirtiendo") correr();
+    if (estado !== "listo") { cancelAnimationFrame(cuadro); cuadro = 0; }
+  }
+
+  function correr() {
+    pared.dataset.recorte = "no";
+    let t = 0;
+    ETAPAS.forEach((nombre, i) => {
+      luego(t, () => {
+        pintarVeta({ actual: i, hechas: i });
+        enCursoNombre.textContent = nombre; enCursoPaso.textContent = `Etapa ${i + 1} de 5`;
+        enCurso.style.animation = "none"; void enCurso.offsetWidth; enCurso.style.animation = "";
+        convTexto.textContent = "Convirtiendo";
+        convNota.textContent = `${i + 1} de 5`;
+        anuncio.textContent = `Etapa ${i + 1} de 5: ${nombre}.`;
+        if (i === 1) pared.dataset.recorte = "si"; // el recorte se ve antes de reconstruir (RF-02)
+      });
+      t += DURACIONES[i];
+    });
+    luego(t, () => ponerEstado("listo"));
+  }
+
+  function terminar() {
+    pared.dataset.recorte = "si";
+    pintarVeta({ completa: true });
+    estadoModelo.textContent = "Listo para descargar";
+    pared.dataset.destello = "no"; void pared.offsetWidth; pared.dataset.destello = "si";
+    anuncio.textContent = `Modelo listo: ${miles(Number($("#triangulos").value))} triángulos. Los cuatro archivos se pueden descargar.`;
+    vista.yaw = 0.6; vista.pitch = 0.2; vista.zoom = 1; vista.girando = movimiento; vista.giroDesde = performance.now();
+    medir();
+    if (movimiento) {
+      vista.aparicion = 0;
+      const t0 = performance.now();
+      const subir = (t) => { vista.aparicion = Math.min(1, (t - t0) / 650); if (vista.aparicion < 1) requestAnimationFrame(subir); };
+      requestAnimationFrame(subir);
+      pedirCuadro();
+    } else { vista.aparicion = 1; dibujarVisor(); }
+  }
+
+  // ── Controles ──
+  const triangulos = $("#triangulos"), vTri = $("#v-triangulos");
+  const actualizarTri = () => {
+    const v = Number(triangulos.value);
+    vTri.textContent = miles(v);
+    triangulos.style.setProperty("--pct", `${((v - 1000) / 99000) * 100}%`);
+    triangulos.setAttribute("aria-valuetext", `${miles(v)} triángulos`);
+  };
+  triangulos.addEventListener("input", actualizarTri); actualizarTri();
+  document.querySelectorAll('input[name="textura"]').forEach((r) => r.addEventListener("change", () => {
+    $("#desc-textura").textContent = `Textura de ${r.value} px`;
+  }));
+  // Dimensión: se valida y se avisa; nunca se corrige a escondidas (WCAG 3.3.1)
+  const dimension = $("#dimension"), errDim = $("#e-dimension");
+  const validarDim = () => {
+    const n = Number(dimension.value);
+    const ok = dimension.value !== "" && Number.isFinite(n) && n >= 0.01 && n <= 100;
+    dimension.setAttribute("aria-invalid", String(!ok));
+    dimension.setAttribute("aria-describedby", ok ? "a-dimension" : "a-dimension e-dimension");
+    errDim.hidden = ok;
+    if (ok) dimValida = n;
+    return ok;
+  };
+  dimension.addEventListener("input", validarDim);
+  // Con el modelo listo, cambiar un ajuste vuelve a esmaltar Convertir; el modelo en vista no cambia hasta convertir de nuevo
+  const ajusteCambiado = () => { if (pared.dataset.estado === "listo") { convertir.dataset.rol = ""; convNota.textContent = "Con los ajustes nuevos"; } };
+  [triangulos, dimension, ...document.querySelectorAll('input[name="textura"]')].forEach((i) => i.addEventListener("change", ajusteCambiado));
+
+  const cargarFoto = () => { ponerEstado("foto"); anuncio.textContent = "Foto cargada: jarron.jpg."; };
+  cuenco.addEventListener("click", cargarFoto);
+  // El cuenco también recibe la foto soltada (en la app lo hace gr.Image)
+  ["dragenter", "dragover"].forEach((tipo) => cuenco.addEventListener(tipo, (e) => { if (cuenco.disabled) return; e.preventDefault(); cuenco.dataset.arrastre = "si"; }));
+  cuenco.addEventListener("dragleave", (e) => { if (!cuenco.contains(e.relatedTarget)) delete cuenco.dataset.arrastre; });
+  cuenco.addEventListener("drop", (e) => { e.preventDefault(); delete cuenco.dataset.arrastre; if (!cuenco.disabled) cargarFoto(); });
+  $("#otra-foto").addEventListener("click", () => { ponerEstado("inicio"); cuenco.focus(); });
+  convertir.addEventListener("click", () => {
+    if (convertir.getAttribute("aria-disabled") === "true") return;
+    if (!validarDim()) { dimension.focus(); return; }
+    ponerEstado("convirtiendo");
+  });
+  document.querySelectorAll(".muestrario button").forEach((b) => b.addEventListener("click", () => ponerEstado(b.dataset.ir)));
+
+  // ── Arranque ──
+  const fotoURL = generarFoto();
+  ponerImagen($("#copia"), fotoURL, "foto");
+  ponerImagen($("#medallon-foto"), generarRecorte(), "recorte", "Recorte del objeto sobre fondo gris");
+  const bytes = Math.round(((fotoURL.length - fotoURL.indexOf(",") - 1) * 3) / 4);
+  $("#foto-peso").textContent = `JPG, ${miles(bytes / 1024)} KB`;
+  new ResizeObserver(() => { medir(); construirVeta(); pintarVeta(estadoVeta); dibujarVisor(); }).observe($(".losa--modelo"));
+  const inicial = new URLSearchParams(location.search).get("estado");
+  ponerEstado(["inicio", "foto", "convirtiendo", "listo", "error"].includes(inicial) ? inicial : "inicio");
+})();
+</script>
+</body>
+</html>
