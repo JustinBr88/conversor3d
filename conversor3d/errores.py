@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final, Self
 
-from conversor3d.tipos import Aviso, Dispositivo, texto_rango
+from conversor3d.tipos import TOLERANCIA_TRIANGULOS, Aviso, Dispositivo, texto_rango
 
 # --- Plantillas de errores (§2.5) -------------------------------------------------
 
@@ -48,6 +48,10 @@ PLANTILLA_MEMORIA: Final = (
 )
 PLANTILLA_SALIDA: Final = "no se puede escribir en {ruta}: {causa}"
 PLANTILLA_INTERNO: Final = "error interno ({detalle})"
+DETALLE_DECIMACION: Final = (
+    "la decimación quedó fuera de ± {tolerancia} % tras el reintento: {triangulos} "
+    "triángulos para un objetivo de {objetivo}"
+)  # detalle de ErrorInterno.decimacion_fuera_de_rango (B6)
 
 # --- Textos de avisos (§2.4) ------------------------------------------------------
 
@@ -163,6 +167,16 @@ class ErrorInterno(ErrorConversor):
     def con_detalle(cls, detalle: str) -> Self:
         """Ej.: "error interno (la decimación quedó fuera de ± 10 %)"."""
         return cls(PLANTILLA_INTERNO.format(detalle=detalle))
+
+    @classmethod
+    def decimacion_fuera_de_rango(cls, triangulos: int, objetivo: int) -> Self:
+        """La decimación siguió fuera de objetivo ± ``TOLERANCIA_TRIANGULOS`` (B6)."""
+        detalle = DETALLE_DECIMACION.format(
+            tolerancia=round(TOLERANCIA_TRIANGULOS * 100),
+            triangulos=triangulos,
+            objetivo=objetivo,
+        )
+        return cls.con_detalle(detalle)
 
 
 def mensaje_error_inesperado(exc: BaseException) -> str:

@@ -451,4 +451,50 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - la prueba de Ctrl+C no interrumpía a mitad de la lectura.
 
   El quinto es el `git pull` del hallazgo anterior: queda anotado en el PR.
+## 2026-12-06 · Desarrollador (tarea 4.1, limpieza y decimación)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.3 y 3.4.
+- **Pedido**: tarea 4.1, issue [#20](https://github.com/JustinBr88/conversor3d/issues/20), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/postproceso.py`:
+    - `limpiar` (B5), en este orden:
+      - fusiona los vértices duplicados exactos, en orden de primera aparición;
+      - quita las caras degeneradas: índices repetidos, área ≤ 1e-12, o un vértice o un área no finitos;
+      - quita las caras duplicadas;
+      - descarta las componentes de menos del 1 % de las caras con `scipy.sparse.csgraph`, conservando siempre la mayor;
+      - quita los vértices sin referenciar;
+      - orienta hacia afuera por el volumen con signo de toda la malla, para no invertir una cavidad interior.
+
+      Una malla limpia vuelve igual. Una malla vacía, antes o después de limpiar, lanza `ErrorGeometriaVacia`.
+    - `decimar` (§6.5, B6):
+      - con `M ≤ objetivo` devuelve la misma malla y el aviso `pocos_triangulos`;
+      - si no, pide `target_count = objetivo` a fast-simplification y hace un reintento corregido en proporción;
+      - si sigue fuera de ± 10 %, lanza `ErrorInterno`.
+
+      La llamada va detrás del adaptador `_simplificar`, con un candado, porque la biblioteca guarda la malla en un estado global de C++.
+  - `conversor3d/errores.py`: el detalle `DETALLE_DECIMACION` y la fábrica `ErrorInterno.decimacion_fuera_de_rango`, que toma el porcentaje de `TOLERANCIA_TRIANGULOS`.
+  - `tests/test_postproceso.py`: 35 pruebas. Cubren:
+    - los tres escenarios;
+    - el umbral exacto del 1 % (36 icosaedros contra 37);
+    - 101 tetraedros, todos bajo el 1 %;
+    - la cavidad interior;
+    - una malla lejos del origen;
+    - NaN e infinitos;
+    - el reintento y el error con un simplificador falso;
+    - que el módulo no importa dependencias pesadas, en un proceso aparte.
+- **Verificación**:
+  - `uv sync --locked` y `uv run pytest`: 357 pruebas en verde.
+  - Nueve defectos sembrados a mano (sin fusión, sin orientación, umbral estricto, sin reintento, etc.): las pruebas los detectaron todos.
+  - Medición con la icoesfera de 81 920 caras:
+    - fast-simplification 0.2.0 llega exacto al objetivo (1 000, 5 000, 20 000 y 60 000) en ≈ 0,1 s;
+    - la caja cambia como mucho un 0,36 %, con objetivo 1 000.
+  - No se corrió `uv build`.
+- **Hallazgos**:
+  - La API instalada (fast-simplification 0.2.0, leída en `.venv`) es `simplify(points, triangles, target_reduction=None, target_count=None, ...)`. Devuelve caras `int32` sin vértices sueltos.
+  - `target_count` evita el truncado de `(1 − r)·M` con números reales.
+- **Revisión** (`code-review`, Revisor): 4 hallazgos menores, todos corregidos:
+  - el texto del error vivía fuera de `errores.py` y repetía "± 10 %" a mano;
+  - el candado no protege las llamadas directas a la biblioteca, y ahora está documentado;
+  - el mensaje no decía que hubo un reintento;
+  - faltaba esta entrada.
 - **Corrección humana**: ninguna por ahora.

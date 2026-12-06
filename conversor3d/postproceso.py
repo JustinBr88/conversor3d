@@ -11,8 +11,6 @@ mcp, rembg ni transformers (RNF-05).
 from __future__ import annotations
 
 import threading
-from typing import Final
-
 import fast_simplification
 import numpy as np
 import numpy.typing as npt
@@ -32,12 +30,6 @@ __all__ = ["decimar", "limpiar"]
 
 Vertices = npt.NDArray[np.float64]  # (N, 3)
 Caras = npt.NDArray[np.int64]  # (M, 3)
-
-PLANTILLA_DETALLE_DECIMACION: Final = (
-    "la decimación quedó fuera de ± 10 %: {triangulos} triángulos para un objetivo de "
-    "{objetivo}"
-)
-"""Detalle de ``ErrorInterno`` cuando la decimación no llega al objetivo (B6)."""
 
 
 # --- Limpieza (B5) ----------------------------------------------------------------
@@ -158,7 +150,10 @@ def _volumen_con_signo(vertices: Vertices, caras: Caras) -> float:
 
 _CANDADO_SIMPLIFICACION = threading.Lock()
 """fast-simplification guarda la malla en un estado global de C++ entre ``load``,
-``simplify`` y ``return_points``: dos decimaciones en hilos distintos se pisarían."""
+``simplify`` y ``return_points``: dos decimaciones en hilos distintos se pisarían.
+Toda decimación del proceso tiene que pasar por ``_simplificar``; una llamada directa a
+fast-simplification (o a ``trimesh.simplify_quadric_decimation``, que delega en ella)
+se salta el candado."""
 
 
 def decimar(m: Malla, objetivo: int) -> tuple[Malla, tuple[Aviso, ...]]:
@@ -194,9 +189,7 @@ def decimar(m: Malla, objetivo: int) -> tuple[Malla, tuple[Aviso, ...]]:
         if abs(obtenidas - objetivo) <= TOLERANCIA_TRIANGULOS * objetivo:
             return Malla(*_sin_vertices_sueltos(nuevos_vertices, nuevas_caras)), ()
         pedido = min(total, max(1, round(pedido * objetivo / max(obtenidas, 1))))
-    raise ErrorInterno.con_detalle(
-        PLANTILLA_DETALLE_DECIMACION.format(triangulos=obtenidas, objetivo=objetivo)
-    )
+    raise ErrorInterno.decimacion_fuera_de_rango(obtenidas, objetivo)
 
 
 def _simplificar(vertices: Vertices, caras: Caras, objetivo: int) -> tuple[Vertices, Caras]:
