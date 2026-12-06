@@ -979,7 +979,14 @@ Rollback según la propuesta. El servidor MCP es opcional: si apply no llega, se
 
 ## 12. Preguntas abiertas
 
-- [ ] Commit de TripoSR a vendorizar (`main` a la fecha de apply), y confirmar en ese código el umbral de densidad 25,0, el radio 0,87 y la descarga del config DINO.
+- [x] Commit de TripoSR a vendorizar (`main` a la fecha de apply), y confirmar en ese código el umbral de densidad 25,0, el radio 0,87 y la descarga del config DINO. **Resuelto en la 3.2 (2026-12-06)**, con el detalle en `vendor/triposr/ORIGEN.md`:
+  - se fijó el commit `107cefd` de `main` (2026-06-04);
+  - umbral 25,0: confirmado, en `TSR.extract_mesh`;
+  - descarga de `facebook/dino-vitb16`: confirmada. Apareció una segunda, en `TSR.from_pretrained`, y P2 quita las dos, así la garantía de §6.8 se cumple;
+  - `get_spherical_cameras`: confirma Z arriba y la vista de azimut 0 en +X, con la derecha en +Y, como supone §6.3. Que la foto de entrada sea el azimut 0 lo fija la calibración;
+  - `to_gradio_3d_orientation`: da `(x, y, z) → (−y, z, −x)`. Es la hipótesis de §6.3 más un giro de 180° sobre Y, que deja el frente hacia −Z. Decide la calibración;
+  - el radio 0,87 no está en el código: queda en el punto siguiente.
+- [x] Radio 0,87 y activación de la densidad. No están en el código de `tsr`: `renderer.radius` no tiene valor por defecto, y el `"trunc_exp"` por defecto de `density_activation` no existe en torch (lanza `ValueError`). **Confirmados en la 3.2** con el `config.yaml` que descargó la 3.3: `radius: 0.87`, `density_activation: exp` y `density_bias: -1.0`. Con ese config y el `dino-vitb16` local, `TSR(cfg)` se arma sin red ni pesos (419 M de parámetros).
 - [ ] Compatibilidad de `tsr` con transformers ≥ 4.40, NumPy 2 y torch ≥ 2.6 (`weights_only`); si falla, fijar las versiones de TripoSR.
 - [ ] Determinismo de xatlas (C2).
 - [ ] Versión de Python de Colab frente a `<3.13`; si es 3.13, relajar a `<3.14` si hay ruedas.
@@ -987,7 +994,7 @@ Rollback según la propuesta. El servidor MCP es opcional: si apply no llega, se
 - [ ] rembg: existencia de `u2net_custom` + `model_path` en la versión del lock y licencia del modelo u2net.
 - [ ] Licencias de las dependencias directas nuevas (§6.4), incluida pydantic; si alguna queda fuera, cambiar fast-simplification por open3d o scikit-image por PyMCubes, o consultar al Director.
 - [ ] Rendimiento del rasterizador NumPy a 2048 px en CPU (respaldo moderngl, §6.2).
-- [ ] Empaquetado editable de `tsr` con hatch (`dev-mode-dirs`) o plan B por `tool.uv.sources`.
+- [x] Empaquetado editable de `tsr` con hatch (`dev-mode-dirs`) o plan B por `tool.uv.sources`. **Resuelto en la 3.2:** funciona el plan A (`packages` + `dev-mode-dirs`), y `uv.lock` no cambia.
 - [ ] Resolución conjunta de gradio y `mcp` 2.x en `uv lock`; si falla, `mcp` 1.x con `FastMCP`, cambio limitado a `mcp_herramientas.py`.
 - [ ] RAM con la web y el servidor MCP abiertos a la vez (dos copias del modelo): medir con RNF-03 o documentar que se use uno por vez.
 

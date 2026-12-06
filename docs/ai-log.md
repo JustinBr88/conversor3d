@@ -375,3 +375,37 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - el check `pytest` obligatorio desde la 1.5.
 - **Supuesto, a confirmar por el Director**: el 10-dic es la fecha tope de todo lo entregable, incluidos el release y la entrega en Teams. La presentación del 14-dic no se mueve, porque la fija el profesor.
 - **Corrección humana**: el Director aprobó la 0.9 con los siete recortes, de (a) a (g), sin cambios.
+
+## 2026-12-06 · Desarrollador (tarea 3.2, vendorizar TripoSR)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.3, 3.4 y 4.1.
+- **Pedido**: tarea 3.2, issue [#13](https://github.com/JustinBr88/conversor3d/issues/13). El Director autorizó una sola descarga, el clon de TripoSR. El Orquestador autorizó el commit, el push y el PR.
+- **Producido**:
+  - `vendor/triposr/tsr/`: copia de `tsr/` sin `bake_texture.py`, del commit `107cefd` de `main` (2026-06-04), más `LICENSE` (MIT). El clon se hizo en una carpeta vacía fuera del repo y no se ejecutó nada de él. Cada archivo salió con `git cat-file blob`, y los blobs commiteados tienen el mismo hash de git que los de upstream;
+  - dos commits separados: primero la copia sin cambios y después los parches, así el diff de P1 a P3 se revisa solo;
+  - los parches:
+    - P1: `torchmcubes` opcional;
+    - P2: el config de DINO se lee de la carpeta local y `tsr` ya no descarga nada de Hugging Face;
+    - P3: sin `imageio` ni `rembg`;
+  - `vendor/triposr/ORIGEN.md`: SHA, fecha, el diff de cada parche y lo confirmado en el código;
+  - en `pyproject.toml`, `packages`, `dev-mode-dirs` y `license-files`;
+  - `tests/test_vendor_triposr.py`: 8 pruebas;
+  - design §12 anotado y la 3.2 marcada en `tasks.md`.
+- **Verificación**:
+  - `uv lock --check` pasa y `uv.lock` no cambió: el plan A de hatchling funciona y el plan B no hizo falta;
+  - `uv run python -c "import tsr.system"` funciona con `torchmcubes`, `imageio` y `rembg` bloqueados;
+  - la suite da 330 pruebas en verde;
+  - los diffs de `ORIGEN.md` se revierten limpios sobre la copia (`git apply -R --check`);
+  - con el `config.yaml` y el `dino-vitb16` que bajó la 3.3, `TSR(cfg)` se arma sin red ni pesos (419 M de parámetros).
+
+  No se corrió `uv build`, no se descargaron pesos y no se escribió en `models/`.
+- **Hallazgos**:
+  - `tsr` tenía **dos** descargas de Hugging Face, no una: el tokenizador DINO y `TSR.from_pretrained`. P2 quita las dos, para que la garantía de §6.8 se cumpla.
+  - El commit no trae `__init__.py`: `tsr` es un paquete de espacio de nombres, y así quedó.
+  - Umbral 25,0: confirmado en `extract_mesh`. El radio 0,87 no está en el código, sino en `config.yaml`, y el `"trunc_exp"` por defecto de la activación no existe en torch; el `config.yaml` usa `exp`.
+  - `get_spherical_cameras` confirma Z arriba y la vista de azimut 0 en +X. `to_gradio_3d_orientation` da `(x, y, z) → (−y, z, −x)`: la hipótesis de §6.3 más un giro de 180° sobre Y. La decide la calibración de ejes.
+- **Revisión** (`code-review`, Revisor): 6 hallazgos, todos corregidos en `f8bffe3`:
+  - importante: con el `config.yaml` real, que nombra `facebook/dino-vitb16`, `from_pretrained` fallaba siempre. Ahora usa `<carpeta>/dino-vitb16/`;
+  - importante: el wheel llevaba `tsr` sin el aviso MIT. Ahora va con `license-files`;
+  - menores: el error encadenado de P1, la prueba estática con `from … import`, la ruta absoluta de DINO documentada y una frase inexacta de `ORIGEN.md`.
+- **Corrección humana**: ninguna por ahora.
