@@ -8,6 +8,8 @@ escrita en ``tmp_path``. Importan torch y transformers, pero no ``conversor3d``:
 from __future__ import annotations
 
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -36,9 +38,12 @@ def test_importar_tsr_system_sin_torchmcubes_imageio_ni_rembg():
 def test_el_vendor_no_trae_descargas_ni_bake_texture():
     fuentes = {p: p.read_text(encoding="utf-8") for p in (VENDOR / "tsr").rglob("*.py")}
     assert fuentes, "vendor/triposr/tsr está vacío"
+    prohibido = re.compile(
+        r"^\s*(import|from)\s+(imageio|rembg|huggingface_hub)\b|hf_hub_download", re.MULTILINE
+    )
     for ruta, texto in fuentes.items():
-        for prohibido in ("hf_hub_download", "huggingface_hub", "import imageio", "import rembg"):
-            assert prohibido not in texto, f"{ruta.name} contiene {prohibido!r}"
+        encontrado = prohibido.search(texto)
+        assert encontrado is None, f"{ruta.name} contiene {encontrado.group(0)!r}"
     assert not (VENDOR / "tsr" / "bake_texture.py").exists()
     assert (VENDOR / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
 
@@ -99,3 +104,29 @@ def test_p2_from_pretrained_solo_acepta_carpetas_locales(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(FileNotFoundError, match="no es una carpeta local"):
         TSR.from_pretrained("stabilityai/TripoSR", "config.yaml", "model.ckpt")
+
+
+def test_p2_from_pretrained_usa_el_dino_de_la_carpeta(tmp_path, monkeypatch):
+    from tsr.system import TSR
+
+    # El config.yaml de los pesos nombra el id de Hugging Face; la carpeta trae dino-vitb16/.
+    _config_vit_minima(tmp_path / "dino-vitb16")
+    (tmp_path / "config.yaml").write_text(
+        "image_tokenizer:\n  pretrained_model_name_or_path: facebook/dino-vitb16\n",
+        encoding="utf-8",
+    )
+
+    class Detener(Exception):
+        pass
+
+    recibidas = []
+
+    def init_falso(self, cfg):  # corta antes de armar la red y de cargar pesos
+        recibidas.append(cfg)
+        raise Detener
+
+    monkeypatch.setattr(TSR, "__init__", init_falso)
+    with pytest.raises(Detener):
+        TSR.from_pretrained(str(tmp_path), "config.yaml", "model.ckpt")
+    ruta = recibidas[0].image_tokenizer.pretrained_model_name_or_path
+    assert os.path.samefile(ruta, tmp_path / "dino-vitb16")

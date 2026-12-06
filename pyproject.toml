@@ -3,6 +3,8 @@ name = "conversor3d"
 version = "0.2.0"
 description = "Convierte el objeto principal de una foto en un modelo 3D utilizable (TripoSR + post-proceso propio)"
 readme = "README.md"
+# El wheel incluye tsr (MIT): su aviso de copyright viaja en .dist-info/licenses/.
+license-files = ["vendor/triposr/LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "torch>=2.4",

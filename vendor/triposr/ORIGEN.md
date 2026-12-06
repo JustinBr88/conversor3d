@@ -16,7 +16,7 @@ Copia vendorizada del paquete `tsr` de TripoSR, fijada a un commit (design A2, t
 - No se copian `run.py`, `gradio_app.py`, `requirements.txt`, `examples/` ni `figures/`.
 - Cada archivo salió con `git cat-file blob <commit>:<ruta>`: son los bytes del repositorio, con fin de línea LF. Del clon no se ejecutó ni se instaló nada.
 - El commit no trae `__init__.py`. `tsr` y sus subcarpetas son paquetes de espacio de nombres (PEP 420), y la copia los deja igual.
-- `pyproject.toml` instala `tsr` como paquete de primer nivel: `packages` y `dev-mode-dirs` de hatchling (design §6.4).
+- `pyproject.toml` instala `tsr` como paquete de primer nivel: `packages` y `dev-mode-dirs` de hatchling (design §6.4). Además, `license-files` lleva este `LICENSE` al `.dist-info/licenses/` del wheel, como pide la licencia MIT.
 
 | Archivo | Estado |
 |---|---|
@@ -28,17 +28,17 @@ Copia vendorizada del paquete `tsr` de TripoSR, fijada a un commit (design A2, t
 
 ## Parches
 
-Cada línea agregada lleva un comentario `P1`, `P2` o `P3`. Los diffs van de la copia original (`a/`) a la parcheada (`b/`), con rutas relativas a `vendor/triposr/`.
+Cada bloque parcheado lleva un comentario `P1`, `P2` o `P3`; algunas líneas sueltas (como `import os`) no, así que al rehacer un parche hay que seguir el diff. Los diffs van de la copia original (`a/`) a la parcheada (`b/`), con rutas relativas a `vendor/triposr/`.
 
 ### P1: `torchmcubes` opcional
 
-`torchmcubes` se instala desde git y se compila con las Build Tools de C++. El proyecto extrae la isosuperficie con su propia grilla y `skimage.measure.marching_cubes` (design A3), así que no usa `MarchingCubeHelper`. El import pasa a ser opcional, y `MarchingCubeHelper` avisa con `ImportError` si se lo crea sin `torchmcubes`.
+`torchmcubes` se instala desde git y se compila con las Build Tools de C++. El proyecto extrae la isosuperficie con su propia grilla y `skimage.measure.marching_cubes` (design A3), así que no usa `MarchingCubeHelper`. El import pasa a ser opcional, y `MarchingCubeHelper` avisa con `ImportError` si se lo crea sin `torchmcubes`, encadenado al error original (por si está instalado pero roto).
 
 ```diff
 diff --git a/tsr/models/isosurface.py b/tsr/models/isosurface.py
 --- a/tsr/models/isosurface.py
 +++ b/tsr/models/isosurface.py
-@@ -3,7 +3,13 @@ from typing import Callable, Optional, Tuple
+@@ -3,7 +3,15 @@ from typing import Callable, Optional, Tuple
  import numpy as np
  import torch
  import torch.nn as nn
@@ -46,22 +46,24 @@ diff --git a/tsr/models/isosurface.py b/tsr/models/isosurface.py
 +
 +# P1 (conversor3d): torchmcubes es opcional. Se compila desde git con las Build Tools de C++,
 +# y conversor3d extrae la isosuperficie con scikit-image (design A3), sin MarchingCubeHelper.
++_error_torchmcubes: Optional[ImportError] = None
 +try:
 +    from torchmcubes import marching_cubes
-+except ImportError:
++except ImportError as error:
 +    marching_cubes = None
++    _error_torchmcubes = error
  
  
  class IsosurfaceHelper(nn.Module):
-@@ -17,6 +23,11 @@ class IsosurfaceHelper(nn.Module):
+@@ -17,6 +25,11 @@ class IsosurfaceHelper(nn.Module):
  class MarchingCubeHelper(IsosurfaceHelper):
      def __init__(self, resolution: int) -> None:
          super().__init__()
 +        if marching_cubes is None:  # P1
 +            raise ImportError(
-+                "MarchingCubeHelper necesita torchmcubes, que no está instalado "
-+                "(parche P1, vendor/triposr/ORIGEN.md)"
-+            )
++                f"MarchingCubeHelper necesita torchmcubes, que no se pudo importar "
++                f"({_error_torchmcubes}; parche P1, vendor/triposr/ORIGEN.md)"
++            ) from _error_torchmcubes
          self.resolution = resolution
          self.mc_func: Callable = marching_cubes
          self._grid_vertices: Optional[torch.FloatTensor] = None
@@ -78,11 +80,11 @@ P2 quita las dos, para que la garantía de design §6.8 (sin red) sea estructura
 
 - el tokenizador lee el `config.json` de la carpeta local que diga `image_tokenizer.pretrained_model_name_or_path`, con `local_files_only=True`;
 - si esa carpeta no tiene `config.json`, falla con `FileNotFoundError` en lugar de descargar;
-- `from_pretrained` acepta solo carpetas locales.
+- `from_pretrained` acepta solo carpetas locales y, si la carpeta trae `dino-vitb16/config.json` (el layout de `models/triposr/`, B12), apunta el tokenizador ahí. Sin esto, el `config.yaml` de los pesos, que nombra el id `facebook/dino-vitb16`, haría fallar siempre a `from_pretrained`.
 
 `tsr` ya no importa `huggingface_hub`.
 
-**Uso en conversor3d**: el adaptador carga `config.yaml` con OmegaConf y apunta `image_tokenizer.pretrained_model_name_or_path` a `models/triposr/dino-vitb16/` antes de crear `TSR(cfg)` (design §6.6). No usa `from_pretrained`.
+**Uso en conversor3d**: el adaptador carga `config.yaml` con OmegaConf y apunta `image_tokenizer.pretrained_model_name_or_path` a `models/triposr/dino-vitb16/` antes de crear `TSR(cfg)` (design §6.6). No usa `from_pretrained`. Esa ruta tiene que ser **absoluta**: una relativa se resuelve contra el directorio de trabajo del proceso, no contra `models/`.
 
 ```diff
 diff --git a/tsr/models/tokenizers/image.py b/tsr/models/tokenizers/image.py
@@ -134,7 +136,7 @@ diff --git a/tsr/system.py b/tsr/system.py
  from omegaconf import OmegaConf
  from PIL import Image
  
-@@ -52,16 +51,14 @@ class TSR(BaseModule):
+@@ -52,19 +51,21 @@ class TSR(BaseModule):
      def from_pretrained(
          cls, pretrained_model_name_or_path: str, config_name: str, weight_name: str
      ):
@@ -158,6 +160,13 @@ diff --git a/tsr/system.py b/tsr/system.py
  
          cfg = OmegaConf.load(config_path)
          OmegaConf.resolve(cfg)
++        # P2: el tokenizador DINO usa <carpeta>/dino-vitb16/ si existe (models/triposr/, B12).
++        dino = os.path.join(os.path.abspath(pretrained_model_name_or_path), "dino-vitb16")
++        if os.path.isfile(os.path.join(dino, "config.json")):
++            cfg.image_tokenizer.pretrained_model_name_or_path = dino
+         model = cls(cfg)
+         ckpt = torch.load(weight_path, map_location="cpu")
+         model.load_state_dict(ckpt)
 ```
 
 ### P3: sin `imageio` (ni `rembg`)

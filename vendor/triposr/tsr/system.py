@@ -62,6 +62,10 @@ class TSR(BaseModule):
 
         cfg = OmegaConf.load(config_path)
         OmegaConf.resolve(cfg)
+        # P2: el tokenizador DINO usa <carpeta>/dino-vitb16/ si existe (models/triposr/, B12).
+        dino = os.path.join(os.path.abspath(pretrained_model_name_or_path), "dino-vitb16")
+        if os.path.isfile(os.path.join(dino, "config.json")):
+            cfg.image_tokenizer.pretrained_model_name_or_path = dino
         model = cls(cfg)
         ckpt = torch.load(weight_path, map_location="cpu")
         model.load_state_dict(ckpt)
