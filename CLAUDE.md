@@ -45,7 +45,13 @@ Decisión del Director (2026-12-03), pedida por la guía del profesor ("commits 
 
 ## Ramas, issues y PRs
 
-- `main` recibe cambios **solo por PR**, y el merge lo hace el Director. Desde el 2026-12-04 GitHub lo hace cumplir (protección de rama: PR obligatorio con 0 aprobaciones, también para admins, sin force push ni borrado, conversaciones resueltas). Cuando exista el CI, su check se suma como requerido.
+- `main` recibe cambios **solo por PR**, y el merge lo hace el Director. Desde el 2026-12-04 GitHub lo hace cumplir, con la protección de rama:
+  - PR obligatorio con 0 aprobaciones, también para administradores;
+  - sin force push ni borrado;
+  - conversaciones resueltas.
+
+  Desde el 2026-12-05 también exige el check `pytest` del CI (tarea 1.5).
+- **Excepción temporal** (decisión 0.9 (g) de `tasks.md`, aprobada el 2026-12-06): mientras dure el plan con fecha tope del 10-dic, el Orquestador fusiona los PR que tengan el CI en verde y la revisión del Revisor. Los PR que tocan una decisión del Director (licencias, descargas, recortes o alcance) esperan su visto bueno.
 - Una rama por issue: `tipo/<nro-issue>-<slug>` (p. ej. `feat/12-decimacion`). Las ramas de planificación previas a los issues usan `docs/<slug>`.
 - Cada PR enlaza su issue (`Closes #N`), dice qué requisitos (RF/RNF) cubre y cómo se probó. Etiqueta `agente` o `humano` según quién lo escribió; el PR de agente termina con la línea de atribución de Claude Code.
 - El CI (GitHub Actions con `uv run pytest`) debe pasar antes del merge.

@@ -348,3 +348,30 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - El Director adelantó la fecha tope al 10-dic; el calendario de `tasks.md` todavía no se ajustó.
   - Aprobó los siete merges, que ejecutó el Orquestador a pedido suyo.
   - Quedan abiertas las decisiones E1 y E2 de `docs/licencias.md`.
+
+## 2026-12-06 · Orquestador (recalendario al 10-dic)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con `gh` y un script de un solo uso que aplica reemplazos exactos en `tasks.md` y frena si alguno no aparece una sola vez. El script no queda en el repo.
+- **Pedido**: recalendarizar las fases 3 a 10 para la fecha tope del 10-dic que fijó el Director. Después, el Director aprobó la propuesta.
+- **Producido**:
+  - **En `tasks.md`:**
+    - los plazos nuevos, con los del curso al lado;
+    - un calendario día por día del 6 al 10-dic, en olas de hasta 4 sesiones paralelas;
+    - la ruta crítica actualizada;
+    - las ventanas de cada fase;
+    - el riesgo de xatlas de la 1.6 anotado en la 4.3;
+    - fechas nuevas en 0.6, 9.7, 10.4, 10.5, 10.6, 10.8 y 10.10;
+    - la decisión **0.9**, con sus recortes:
+      - (a) la fase 8 (MCP) queda fuera;
+      - (b) 4.4 y 5.3 salen del calendario;
+      - (c) la 9.7 se hace en una sola pasada;
+      - (d) los ensayos pasan al 11–14-dic;
+      - (e) cambian los milestones;
+      - (f) hasta 4 sesiones por ola;
+      - (g) el Orquestador fusiona los PR que tengan el CI en verde y la revisión del Revisor.
+  - **En GitHub:** el milestone "Entrega 16-dic" pasó a llamarse "Entrega 10-dic", y los dos milestones vencen el 10-dic.
+  - **En el `CLAUDE.md`:**
+    - la excepción temporal (g) a la regla de que el merge lo hace el Director;
+    - el check `pytest` obligatorio desde la 1.5.
+- **Supuesto, a confirmar por el Director**: el 10-dic es la fecha tope de todo lo entregable, incluidos el release y la entrega en Teams. La presentación del 14-dic no se mueve, porque la fija el profesor.
+- **Corrección humana**: el Director aprobó la 0.9 con los siete recortes, de (a) a (g), sin cambios.

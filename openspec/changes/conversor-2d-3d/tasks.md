@@ -2,14 +2,22 @@
 
 > **Entradas:** [proposal.md](./proposal.md), las 8 specs de [specs/](./specs/) (41 requisitos, 58 escenarios), [design.md](./design.md) (cerrado el 2026-12-04), `openspec/config.yaml`, la [maqueta](../../../docs/diseno/interfaz/index.html), [`tokens.css`](../../../docs/diseno/interfaz/tokens.css) y la [guía de estilo](../../../docs/diseno/estilo-porcelana-cuarzo.md). Fecha: 2026-12-05. Reemplaza el `tasks.md` v1 (relieve 2.5D + 360°), que queda en el historial de git (`2b1e5c2`).
 > **Tamaño:** supera a propósito el presupuesto de 530 palabras. El orquestador pidió, para cada tarea, archivos, criterio de "hecho", trazabilidad, rol, dependencias, rama y estimación, y que cada tarea entre en un issue y un PR.
-> **Plazos:** presentación el lunes 14-dic a las 18:30 (máximo 4 min y 5 diapositivas, más demo en vivo y preguntas); entrega en Teams el miércoles 16-dic a las 17:30. Hoy es sábado 5-dic.
+> **Plazos:**
+> - **Fecha tope del Director: jueves 10-dic.** La pidió el 2026-12-05, y el plan se recalendarizó el 2026-12-06 (decisión 0.9). Para esa fecha tiene que estar todo lo entregable: el código, los documentos, el release y la entrega en Teams.
+> - Plazos del curso, que no cambian: la presentación es el lunes 14-dic a las 18:30 (máximo 4 min y 5 diapositivas, más demo en vivo y preguntas), y el límite de entrega en Teams es el miércoles 16-dic a las 17:30.
+> - Estado: las fases 1 y 2 se cerraron el sábado 5-dic. Hoy es domingo 6-dic.
 
 ## Convenciones
 
 - **Formato:** `N.M [#issue] **Título** [prioridad]`: archivos y acción · **Hecho:** criterio verificable · `[spec · RF/RNF]`. La segunda línea dice rol · dependencias · rama · estimación · con qué tareas puede ir en paralelo (∥).
-- **Prioridad:** `[demo]` imprescindible para la demo del 14-dic · `[entrega]` imprescindible para la entrega del 16-dic (puede cerrarse después de la demo) · `[opcional]` solo si sobra tiempo (RF-11 y respaldos).
+- **Prioridad:**
+  - `[demo]`: imprescindible para la demo del 14-dic.
+  - `[entrega]`: imprescindible para la entrega.
+  - `[opcional]`: solo si sobra tiempo (RF-11 y respaldos).
+
+  Desde 0.9, `[demo]` y `[entrega]` terminan las dos el 10-dic. La prioridad sigue sirviendo para decidir qué se corta primero si algo se atrasa.
 - **Estimación:** esfuerzo efectivo en horas (agente + revisión y merge del Director), no tiempo de calendario.
-- **Issues, ramas y PR:** una tarea = un issue + un PR (`Closes #n`, RF/RNF que cubre, cómo se probó, etiqueta `agente` o `humano`). Rama `tipo/<n>-<slug>`, donde `<n>` es el número del issue: la tarea 1.1 creó los issues #2 a #54 el 2026-12-05 y puso cada número en su rama. Los issues nuevos (por ejemplo, los `fix/<n>-…` de 9.6) usan la plantilla `.github/ISSUE_TEMPLATE/tarea.md`. Milestones: "Demo 14-dic" para `[demo]` y `[opcional]` (cierran antes del congelamiento del 12-dic) y "Entrega 16-dic" para `[entrega]`. Las tareas sin código (1.5, 10.10) cierran su issue con un comentario.
+- **Issues, ramas y PR:** una tarea = un issue + un PR (`Closes #n`, RF/RNF que cubre, cómo se probó, etiqueta `agente` o `humano`). Rama `tipo/<n>-<slug>`, donde `<n>` es el número del issue: la tarea 1.1 creó los issues #2 a #54 el 2026-12-05 y puso cada número en su rama. Los issues nuevos (por ejemplo, los `fix/<n>-…` de 9.6) usan la plantilla `.github/ISSUE_TEMPLATE/tarea.md`. Milestones: "Demo 14-dic" para `[demo]` y `[opcional]`, y "Entrega 10-dic" para `[entrega]`. El segundo se llamaba "Entrega 16-dic" hasta 0.9. Los dos vencen el 10-dic. Las tareas sin código (1.5, 10.10) cierran su issue con un comentario.
 - **Calidad en cada PR:** el Revisor (`code-review`) revisa cada PR de código antes del merge; desde 1.5, el CI (`uv run pytest`) en verde es obligatorio. `apply.tdd: false`, pero cada tarea de código trae sus pruebas en el mismo PR. Se verifica con `uv run pytest`, nunca con `uv build`. La integración con pesos corre aparte (`uv run pytest -m integracion`) y no en el CI.
 - **AI log:** cada sesión de agente suma su entrada en `docs/ai-log.md` dentro de su PR. Si dos PR chocan en ese archivo, se conservan las dos entradas, en orden de fecha.
 - **Archivos compartidos** (para que los PR en paralelo no choquen): `tests/conftest.py` solo lo tocan 2.1, 2.2 y 6.1 (las demás fixtures viven en su archivo de prueba); `pyproject.toml`, solo 1.3, 3.2, 4.4 y 10.4; 1.3 crea `docs/compatibilidad.md` y `docs/mediciones.md` con una sección por tarea, y cada PR escribe solo en la suya.
@@ -19,43 +27,47 @@
 
 | Fase | Tareas | Opcionales | Estimación | Ventana |
 |---|---|---|---|---|
-| 0. Decisiones del Director | 8 decisiones | — | — | 5–8 dic |
-| 1. Entorno y proceso | 6 | — | 5 h | sáb 5 |
-| 2. Núcleo y entrada | 4 | — | 6 h | dom 6 |
+| 0. Decisiones del Director | 9 decisiones | — | — | 5–7 dic |
+| 1. Entorno y proceso | 6 | — | 5 h | sáb 5 (hecha) |
+| 2. Núcleo y entrada | 4 | — | 6 h | sáb 5 (hecha, adelantada) |
 | 3. Reconstrucción con TripoSR (CPU y Colab) | 8 | — | 14,5 h | 6–8 dic |
-| 4. Post-proceso utilizable | 4 | 1 | 6,5 h (+2) | 7–8 dic |
-| 5. Exportación | 3 | 1 | 4,5 h (+0,5) | 7–8 dic |
+| 4. Post-proceso utilizable | 4 | 1 | 6,5 h (+2) | 6–7 dic |
+| 5. Exportación | 3 | 1 | 4,5 h (+0,5) | 6–7 dic |
 | 6. Orquestación y CLI | 3 | — | 6 h | 8–9 dic |
-| 7. Interfaz web porcelana y cuarzo | 5 | — | 11,5 h | 6–11 dic |
-| 8. Servidor MCP (RF-11) | 3 | 3 | (5,5 h) | 10–12 dic |
-| 9. Pruebas, mediciones y QA | 7 | — | 10 h | 10–15 dic |
-| 10. Entregables y presentación | 10 | — | 12 h | 8–16 dic |
+| 7. Interfaz web porcelana y cuarzo | 5 | — | 11,5 h | 6–10 dic |
+| 8. Servidor MCP (RF-11) | 3 | 3 | (5,5 h) | fuera del plan (0.9) |
+| 9. Pruebas, mediciones y QA | 7 | — | 10 h | 9–10 dic |
+| 10. Entregables y presentación | 10 | — | 12 h | 6–10 dic (ensayos del 11 al 14) |
 | **Total** | **53** | **5** | **≈ 76 h + 8 h opcionales** | |
 
-De las 76 h, unas 57 h son `[demo]` (32 tareas) y 19 h son `[entrega]` (16 tareas).
+- De las 76 h, unas 57 h son `[demo]` (32 tareas) y 19 h son `[entrega]` (16 tareas).
+- El 5-dic se cerraron las fases 1 y 2 (11 h). Quedan unas 65 h para cinco días, del 6 al 10-dic: unas 13 h de esfuerzo por día, repartidas en sesiones paralelas.
 
 ## Calendario e hitos
 
-| Día | Tareas (las de una misma fila van en paralelo) | Hito |
-|---|---|---|
-| sáb 5 | Fase 0; 1.1 → 1.3 → 1.4 → 1.5; 1.2 y 1.6 | **H1** entorno y CI en verde |
-| dom 6 | 2.1 → (2.2 ∥ 2.3 ∥ 2.4); 3.1 (Director), 3.2, 3.3, 3.4; 7.1; 10.1 | |
-| lun 7 | 3.5; 4.1, 4.3, 5.1; 7.2; 3.8 | **H2** primera malla real de TripoSR en el i7 |
-| mar 8 | 4.2, 5.2, 3.6, 3.7; el Director pasa los 16 temas (0.6) | |
-| mié 9 | 6.1 → 6.2 → 6.3 | **H3** la CLI convierte una foto real de punta a punta |
-| jue 10 | 7.3 → 7.4; 9.1; 10.6; compuerta del MCP (0.8) | **H4** la web convierte |
-| vie 11 | 7.5; 9.2, 9.3, 9.4; 8.1 → 8.2 si pasa la compuerta | |
-| sáb 12 | 8.3; 9.5, 9.6; 10.2, 10.3, 10.5; colchón | **H5** congelamiento: después, solo correcciones |
-| dom 13 | 9.7 preliminar; 10.4, 10.7, 10.8 y ensayo 1 | **H6** demo ensayada |
-| lun 14 | Ensayo 2, modelo precargado, plan B listo; **presentación 18:30** | Demo |
-| mar 15 | Correcciones de la ronda de preguntas; 9.7 final; 10.4 y 10.5 al día; 10.9 | **H7** verificación final |
-| mié 16 | 10.10 **antes de las 12:00** (límite 17:30) | Entrega |
+Recalendarizado el 2026-12-06 para la fecha tope del 10-dic (0.9). Cada "ola" es un grupo de sesiones paralelas de Claude Code, una por tarea y cada una en su worktree. Van como mucho 4 sesiones por ola: el 5-dic, con 7 sesiones a la vez, se agotó el límite de uso de 5 horas de la cuenta. La ola 2 arranca cuando la 1 libera cupo y se fusionan sus PR.
+
+| Día | Director | Sesiones (ola 1 → ola 2) | Hito |
+|---|---|---|---|
+| sáb 5 | Fase 0; aprobó los merges | Hechas: 1.1–1.6 y 2.1–2.4 | **H1** entorno y CI en verde (cumplido) |
+| dom 6 | 3.1 (fotos); aprobar las descargas de 3.2 y 3.3; E1 y E2 de `docs/licencias.md` | 3.2, 3.3, 3.4, 4.1 → 4.3, 5.1, 7.1, 7.2 | |
+| lun 7 | 0.6 (los 16 temas) | 3.5, 4.2, 5.2, 10.1 → 3.6, 3.8, 10.5 (sesiones anteriores al 3-dic) | **H2** primera malla real de TripoSR en el i7 |
+| mar 8 | 3.7 (corre el Colab) | 6.1, 10.6 → 6.2, 10.2 (borrador) | |
+| mié 9 | 9.3 (Blender) | 6.3, 7.3 → 7.4, 9.1, 10.3 y 10.7 (borradores) | **H3** la CLI convierte una foto real (mañana); **H4** la web convierte (tarde) |
+| jue 10, mañana | 9.2 (corre el Colab) | 7.5, 9.4, 9.5, 9.6 | **H5** congelamiento a las 12:00: después, solo correcciones |
+| jue 10, tarde | Revisa y aprueba la entrega | 9.7 → 10.9 → 10.10; en paralelo 10.3, 10.4, 10.5, 10.7 y 10.8 (guion) | **Entrega**: release `v1.0.0` y Teams |
+| vie 11–dom 13 | Ensayos 1 y 2 de 10.8 | Solo correcciones críticas | **H6** demo ensayada |
+| lun 14 | Modelo precargado y plan B listo; **presentación 18:30** | — | Demo |
+| mié 16 | — (ya entregado) | — | Límite del curso, 17:30 |
 
 ## Ruta crítica
 
-- **Por esfuerzo (hasta la demo):** 0.7 → 1.3 → 2.1 → 5.1 → 5.2 → 6.1 → 6.2 → 7.3 → 7.4 → 7.5 → 10.8: ≈ 21,5 h secuenciales, más la espera de cada merge. 6.1 también espera a 3.4, 4.2 y 4.3, que van en paralelo y terminan antes.
-- **Por riesgo:** (3.1 + 3.3) → 3.2 → 3.5 → 3.6 → 6.3, TripoSR real en el i7: ≈ 9 h, con la mayor incertidumbre (compatibilidad de `tsr`, tiempo en CPU). Por eso va del 6 al 8-dic: si algo falla, quedan 5 días de margen.
-- **Holgura:** en el plan, lo `[demo]` termina el 11-dic. El 12-dic es colchón (o MCP) y el 13-dic queda solo para ensayo y documentos.
+- **Por esfuerzo (hasta la demo):** 5.1 (dom 6) → 5.2 (lun 7) → 6.1 → 6.2 (mar 8) → 7.3 → 7.4 (mié 9) → 7.5 (jue 10): ≈ 17 h secuenciales, más la espera de cada merge. 6.1 también espera a 3.4, 4.2 y 4.3, que terminan antes.
+- **Por riesgo:** (3.1 + 3.3) → 3.2 → 3.5 → 3.6 → 6.3. Es TripoSR real en el i7, ≈ 9 h, con la mayor incertidumbre: la compatibilidad de `tsr` y el tiempo en CPU.
+  - Va del 6 al 9-dic.
+  - Si 3.5 no da una malla el lun 7, se escala ese mismo día. Los respaldos están en design §6.4 y §12.
+- **Holgura:** no queda colchón antes del 10-dic, y el congelamiento es el jueves a las 12:00. Si algo `[entrega]` se atrasa, el Director decide si lo corre al 11–13-dic, dentro de los plazos del curso, que siguen siendo el 14 y el 16.
+- **Merges:** con 0.9 (g), el Orquestador fusiona cada PR con el CI en verde y la revisión del Revisor, así que el Director no queda en la ruta crítica. Los PR que tocan una decisión suya siguen esperando su visto bueno.
 
 ## Cobertura de lo que califica el profesor
 
@@ -82,9 +94,23 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [x] 0.3 **A13, cuenco de la web**: `gr.File(file_count="single", file_types=["image"])` + copia propia (`gr.Image` de solo lectura y ficha), en lugar del `gr.Image` de la guía §10. **Recomendada: aceptar**: conserva el alfa, el nombre y los bytes, que necesitan los nombres de salida y la paridad; 7.4 anota el desvío en la guía §10. Alternativa: `gr.Image(type="filepath", image_mode=None)`, sin garantía de nombre ni de bytes. Afecta 7.4 y 7.5 (V1). **Respuesta (2026-12-05): aceptada la recomendada (`gr.File` + copia propia).**
 - [x] 0.4 **Rutas del servidor MCP**: ¿restringirlas a una carpeta raíz? **Recomendada: no restringir en esta entrega** (la spec no lo pide, el transporte es stdio local y el usuario conecta el servidor a propósito) y documentar el alcance en el README y en la descripción de la herramienta. Alternativa: variable opcional `CONVERSOR3D_MCP_RAIZ`; si está definida, se rechaza toda ruta fuera de ella (+1 h en 8.2, con su prueba). Solo aplica si se hace la fase 8. **Respuesta (2026-12-05): aceptada la recomendada: no se restringen las rutas y se documenta el alcance.**
 - [x] 0.5 **C2, paridad píxel a píxel**: solo si 1.6 muestra que xatlas no es determinista y no aparece una opción de un hilo. **Recomendada: relajar** la paridad a "mismas posiciones y triángulos, y color muestreado en los vértices ± 1/255" (design §10). Afecta 7.3 y 8.3. **Respuesta (2026-12-05): aceptada la recomendada, si 1.6 la activa.**
-- [ ] 0.6 **Los 16 temas de laboratorio**: el Director pasa la lista (pendiente; no se inventan). **Recomendada: pasarla a más tardar el 8-dic**, para que 10.6 los mapee y, si alguno queda sin cubrir, entre una tarea chica antes del congelamiento del 12-dic.
+- [ ] 0.6 **Los 16 temas de laboratorio**: el Director pasa la lista (pendiente; no se inventan). **Recomendada: pasarla a más tardar el 7-dic** (con 0.9; antes era el 8), para que 10.6 los mapee el 8 y, si alguno queda sin cubrir, entre una tarea chica antes del congelamiento del 10-dic a las 12:00.
 - [ ] 0.7 **Plan y acciones externas**: aprobar este `tasks.md` (merge del PR de `docs/sdd-v2-diseno-y-tareas`) y autorizar: (a) que el Orquestador cree issues, etiquetas y milestones (1.1); (b) las descargas: clonar TripoSR en un commit fijado (3.2); los pesos de 3.3: `model.ckpt` (1 677 246 742 bytes, de `huggingface.co/stabilityai/TripoSR`), `u2net.onnx` y `dino-vitb16/config.json` (fuente y tamaño sin verificar); y, si se usa, el binario del glTF Validator (5.3). **Recomendada: aprobar.** La descarga de pesos también la puede correr el Director con `scripts/obtener_modelos.py`. **Respuesta (2026-12-05): aprobados el plan (PR #1 fusionado en `af212ef`) y (a) (issues #2 a #54); (b) queda abierta: cada descarga se pide por separado al llegar a 3.2, 3.3 y 5.3.**
-- [x] 0.8 **Compuerta del MCP (jue 10-dic)**: si H4 (la web convierte) se cumple ese día, se hace la fase 8; si no, se omite (RF-11 es MAY) y queda como mejora futura en el README. **Recomendada: esa regla.** **Respuesta (2026-12-05): aceptada la regla.**
+- [x] 0.8 **Compuerta del MCP (jue 10-dic)**: si H4 (la web convierte) se cumple ese día, se hace la fase 8; si no, se omite (RF-11 es MAY) y queda como mejora futura en el README. **Recomendada: esa regla.** **Respuesta (2026-12-05): aceptada la regla.** La reemplaza 0.9 (a), aprobada el 2026-12-06: la fase 8 queda fuera.
+- [x] 0.9 **Fecha tope del 10-dic y recortes**: el 2026-12-05 el Director fijó como fecha tope el **jueves 10-dic** para todo lo entregable: código, documentos, release y entrega en Teams. La presentación sigue el 14-dic. Para que entren las ≈ 65 h que quedan:
+  - **(a)** La fase 8 (MCP) queda fuera y se retira la compuerta 0.8. RF-11 es MAY: queda como mejora futura en el README. Ahorra 5,5 h y simplifica 9.5, 9.6, 10.2 y 10.3.
+  - **(b)** 4.4 (moderngl) y 5.3 (validador en pytest) quedan fuera del calendario. 9.3 usa la versión web del glTF Validator, que no requiere descargar el binario.
+  - **(c)** 9.7 se hace en una sola pasada, el 10-dic.
+  - **(d)** Los ensayos de 10.8 van del 11 al 14-dic, después de la fecha tope. El 10 se entrega el guion.
+  - **(e)** El milestone "Entrega 16-dic" pasa a llamarse "Entrega 10-dic", y los dos milestones vencen el 10-dic (es una acción en GitHub).
+  - **(f)** Van como mucho 4 sesiones en paralelo por ola, por el límite de uso de la cuenta.
+  - **(g)** El Orquestador fusiona cada PR con el CI en verde y la revisión del Revisor, sin esperar al Director. Los PR que tocan una decisión suya, como licencias, descargas o recortes, esperan su visto bueno. Esto es una excepción, mientras dure el plan, a la regla del `CLAUDE.md` según la cual el merge lo hace el Director.
+
+  **Recomendada: aprobar (a)–(g).** Alternativas:
+  - mantener la fase 8 con una compuerta el mié 9 a las 18:00, que suma 5,5 h el 10-dic a costa de los documentos;
+  - sin (g), el Director fusiona cada PR, unos 40 en total, y cada espera se suma a la ruta crítica.
+
+  **Respuesta (2026-12-06): aprobados (a)–(g).** (e) ya está aplicado en GitHub, y (g) quedó anotado en el `CLAUDE.md`.
 
 ## Fase 1: Entorno y proceso (5 h, sáb 5)
 
@@ -101,7 +127,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [x] 1.6 [#7](https://github.com/JustinBr88/conversor3d/issues/7) **Determinismo de xatlas (C2)** [entrega]: `scripts/determinismo_xatlas.py` despliega 20 veces la misma icoesfera de 81 920 caras y compara `vmapping`, caras y UV bit a bit; si difieren, buscar una opción de un hilo (sin verificar). Resultado en `docs/compatibilidad.md`. **Hecho:** el informe dice "determinista" o abre la decisión 0.5. `[cli · RF-09]`
   Explorador · dep. 1.3 · `test/7-determinismo-xatlas` · 0,5 h · ∥ 1.4, fase 2
 
-## Fase 2: Núcleo y entrada (6 h, dom 6)
+## Fase 2: Núcleo y entrada (6 h, sáb 5, adelantada desde el dom 6)
 
 - [x] 2.1 [#8](https://github.com/JustinBr88/conversor3d/issues/8) **Tipos, errores y base de pruebas** [demo]: `conversor3d/tipos.py` (design §2.1–§2.4 y §2.6: `Parametros`, `RANGOS`, constantes, `ETAPAS` y todos los tipos del pipeline); `conversor3d/errores.py` (§2.5: jerarquía `ErrorConversor` y plantillas únicas de errores y avisos); `tests/conftest.py` base (§7): `icosfera(k)`, caja, imágenes sintéticas, `QuitadorFondoFalso` y `sin_red` autouse; `tests/test_errores.py`. **Hecho:** `str(e) == e.mensaje` en cada clase; las plantillas coinciden con §2.4–§2.5 (el aviso de CPU, literal de la spec); `Parametros()` vale 20 000 / 1024 / 1,0 / 256; una prueba que intenta conectarse falla por `sin_red`. `[postproceso-utilizable, reconstruccion-3d, calidad · RF-04–RF-06, RF-10, RNF-05]`
   Desarrollador · dep. 1.3 · `feat/8-tipos-errores` · 1,5 h · ∥ 3.2, 7.1
@@ -131,7 +157,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [ ] 3.8 [#19](https://github.com/JustinBr88/conversor3d/issues/19) **REA de TripoSR** [entrega]: `scripts/ckpt_a_safetensors.py` (§6.10: SHA-256, `weights_only=True`, `--confiar-pickle` solo con el hash correcto, tensores contiguos y clonados, escritura atómica de `models/triposr/model.safetensors` con metadatos, relectura con `torch.equal`); inspección con REA (`inspect_model_artifact`, skill `rea`); `docs/rea_triposr.md` con la arquitectura observada (bloques, formas y parámetros), cada dato con su fuente. **Hecho:** la relectura coincide en claves, formas, dtypes y valores; el informe cita REA y el código vendorizado. `[proposal · estudio REA]`
   Ingeniería inversa · dep. 3.2, 3.3 · `docs/19-rea-triposr` · 2 h · ∥ fases 4–7
 
-## Fase 4: Post-proceso utilizable (6,5 h + 2 h opcionales, 7–8 dic)
+## Fase 4: Post-proceso utilizable (6,5 h + 2 h opcionales, 6–7 dic)
 
 - [ ] 4.1 [#20](https://github.com/JustinBr88/conversor3d/issues/20) **Limpieza y decimación** [demo]: `conversor3d/postproceso.py`: `limpiar` (B5: duplicados exactos, caras degeneradas, vértices sin referenciar, componentes < 1 % con `scipy.sparse.csgraph`, conserva la mayor y orienta hacia afuera; malla vacía → `ErrorGeometriaVacia`) y `decimar` (§6.5, B6: fast-simplification, un reintento correctivo, `ErrorInterno` si sigue fuera de ± 10 %, aviso `pocos_triangulos`); `tests/test_postproceso.py`. **Hecho:** pasan "Fragmentos sueltos", "Decimación al objetivo" (81 920 → 18 000–22 000, caja ≤ 2 %) y "Objetivo mayor que la malla" (5 120 intactas + aviso). `[postproceso-utilizable · RF-04]`
   Desarrollador · dep. 2.1 · `feat/20-limpieza-decimacion` · 2 h · ∥ 4.3, fase 5, fase 3
@@ -139,16 +165,17 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
   Desarrollador · dep. 4.1 (mismo archivo) · `feat/21-normalizacion` · 1,5 h · ∥ 4.3, fase 5
 - [ ] 4.3 [#22](https://github.com/JustinBr88/conversor3d/issues/22) **UV y horneado** [demo]: `conversor3d/textura.py` (§6.2, B7): `desplegar_uv` (xatlas, `resolution = R`, `padding = max(2, R/256)`; API sin verificar), `rasterizar_uv` (NumPy determinista, centro de texel, lotes de ≤ 4 M candidatos, empate al menor índice) y `hornear` (campo en lotes, `round(c·255)`, dilatación y color medio en los vacíos); `tests/test_textura.py`. **Hecho:** pasa "Campo de color sintético" (1024×1024, ≥ 95 % de caras ± 8/255); UV en [0, 1] sin solapamiento (ningún texel en dos caras); el tiempo de `hornear` a 1024 y 2048 px en el i7 queda en `docs/mediciones.md`. `[postproceso-utilizable · RF-05]`
   Desarrollador · dep. 2.1 (y el resultado de 1.6) · `feat/22-uv-horneado` · 3 h · ∥ 4.1, 4.2, fase 5
-- [ ] 4.4 [#23](https://github.com/JustinBr88/conversor3d/issues/23) **Respaldo de horneado con moderngl** [opcional, condicional]: solo si 4.3 mide más de 10 s a 2048 px en el i7 (umbral provisional): extra `horneado-gl` en `pyproject.toml` y una implementación de `rasterizar_uv` con el mismo contrato, con prueba de equivalencia que se omite sin contexto OpenGL; licencia de moderngl en `docs/licencias.md`. **Hecho:** misma salida que la versión NumPy (± 1/255), sin cambios en `hornear`. `[postproceso-utilizable · RF-05, RNF-06]`
+  **Riesgo de 1.6:** xatlas 0.0.11 termina el proceso con *access violation* con la icoesfera perfectamente regular de 81 920 caras. No se puede atrapar con `try/except`, y en la web se llevaría el servidor. 4.3 define la mitigación, por ejemplo desplegar en un subproceso, y la prueba con esa malla (`docs/compatibilidad.md`, sección 1.6).
+- [ ] 4.4 [#23](https://github.com/JustinBr88/conversor3d/issues/23) **Respaldo de horneado con moderngl** [opcional, condicional; fuera del calendario por 0.9 (b)]: solo si 4.3 mide más de 10 s a 2048 px en el i7 (umbral provisional): extra `horneado-gl` en `pyproject.toml` y una implementación de `rasterizar_uv` con el mismo contrato, con prueba de equivalencia que se omite sin contexto OpenGL; licencia de moderngl en `docs/licencias.md`. **Hecho:** misma salida que la versión NumPy (± 1/255), sin cambios en `hornear`. `[postproceso-utilizable · RF-05, RNF-06]`
   Desarrollador · dep. 4.3 · `feat/23-horneado-gl` · 2 h
 
-## Fase 5: Exportación (4,5 h + 0,5 h opcional, 7–8 dic)
+## Fase 5: Exportación (4,5 h + 0,5 h opcional, 6–7 dic)
 
 - [ ] 5.1 [#24](https://github.com/JustinBr88/conversor3d/issues/24) **Serialización GLB, OBJ, MTL y PNG** [demo]: en `conversor3d/exportacion.py` (A7, B8, §4): `glb_bytes` (escritor propio con `struct` + `json`: una malla con `POSITION`, `NORMAL`, `TEXCOORD_0` e índices uint32; material PBR con `baseColorTexture` PNG en un `bufferView` `image/png`, `metallicFactor` 0, `roughnessFactor` 1, `doubleSided: false`; `asset.generator`), `obj_texto` (9 cifras significativas, `vt u (1−v)`, `mtllib`), `mtl_texto` (`map_Kd <nombre>_textura.png`) y `png_bytes`; ampliar `tests/test_exportacion.py` (parser propio + trimesh como lector independiente). **Hecho:** pasan "Inspección del glb" (sin `uri` en buffers ni imágenes) y "glb contra obj". `[exportacion · RF-07; calidad · RNF-07]`
   Desarrollador · dep. 2.1, 2.3 · `feat/24-serializacion` · 2,5 h · ∥ fase 4
 - [ ] 5.2 [#25](https://github.com/JustinBr88/conversor3d/issues/25) **Publicación atómica** [demo]: `exportar` (§6.1 según 0.1; B9): staging en `.conversor3d-*` con `fsync`, respaldo de homónimos, publicación con `os.replace` y reversión, limpieza en `finally`, `ErrorSalida` con la ruta y `Archivos` con rutas absolutas; pruebas con monkeypatch de la escritura y de `os.replace`. **Hecho:** pasan "Exportación por defecto" (4 archivos y ningún otro nuevo; `notas.txt` intacto), "Carpeta movida", "Falla a mitad de la escritura", la falla al publicar el 3.er archivo (con reversión) y "Carpeta no escribible"; nunca queda una carpeta `.conversor3d-*`. `[exportacion · RF-07]`
   Desarrollador · dep. 5.1, 0.1 · `feat/25-escritura-atomica` · 2 h · ∥ 4.2, 4.3
-- [ ] 5.3 [#26](https://github.com/JustinBr88/conversor3d/issues/26) **glTF Validator en pytest** [opcional]: `tests/test_gltf_validator.py` (marcador `validador`; se omite si `gltf_validator` no está en el `PATH` ni en `GLTF_VALIDATOR`): 0 errores en un glb sintético. Requiere descargar el binario de Khronos (0.7). **Hecho:** `uv run pytest -m validador` en verde en la PC; en el CI se omite. `[calidad · RNF-07]`
+- [ ] 5.3 [#26](https://github.com/JustinBr88/conversor3d/issues/26) **glTF Validator en pytest** [opcional; fuera del calendario por 0.9 (b)]: `tests/test_gltf_validator.py` (marcador `validador`; se omite si `gltf_validator` no está en el `PATH` ni en `GLTF_VALIDATOR`): 0 errores en un glb sintético. Requiere descargar el binario de Khronos (0.7). **Hecho:** `uv run pytest -m validador` en verde en la PC; en el CI se omite. `[calidad · RNF-07]`
   QA · dep. 5.1 · `test/26-gltf-validator` · 0,5 h · ∥ 5.2
 
 ## Fase 6: Orquestación y CLI (6 h, 8–9 dic)
@@ -160,7 +187,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [ ] 6.3 [#29](https://github.com/JustinBr88/conversor3d/issues/29) **Primera conversión real de punta a punta** [demo]: `tests/integracion/test_cli_sin_red.py` ("CLI sin red": `conversor3d foto.jpg --salida out/` con `sin_red`, código 0 y los 4 archivos) y una corrida manual con las 3 fotos en el i7. Anotar en `docs/mediciones.md` el tiempo total y por etapa (preliminar) y en `docs/compatibilidad.md` las observaciones de calidad. Si supera 5 min en CPU, escalar al Director (bajar `mc_resolucion` o la textura por defecto, que RNF-02 permite) y ajustar el plan de la demo (10.8). **Hecho:** `uv run pytest -m integracion` en verde; los 4 archivos de cada foto se recargan con trimesh y la botella queda de pie (Y arriba). `[calidad, reconstruccion-3d, cli · RNF-01, RF-03, RF-09]`
   QA · dep. 6.2, 3.5, 3.6 · `test/29-integracion-cli` · 1,5 h · **H3**
 
-## Fase 7: Interfaz web porcelana y cuarzo (11,5 h, 6–11 dic)
+## Fase 7: Interfaz web porcelana y cuarzo (11,5 h, 6–10 dic)
 
 `tokens.css` es la fuente única del tema y no se modifica; la maqueta (`docs/diseno/interfaz/index.html`, `base.css`) y la guía son la referencia visual.
 
@@ -175,7 +202,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [ ] 7.5 [#34](https://github.com/JustinBr88/conversor3d/issues/34) **Verificaciones V1–V10** [demo]: en el navegador y contra la versión de Gradio del lock (design §6.7): V1 `gr.File` conserva el nombre base y el SHA-256; V2 `camera_position` desde un evento; V3 variante de Convertir; V4 `DownloadButton` primario; V5 `gr.Number` fuera de rango; V6 modo oscuro → página clara; V7 selectores de `Model3D` y `File` fijados en `app.css`; V8, confirmado en 7.4; V9 `Model3D` sin red; V10 foco y `aria-live`. Aplicar el "Si falla" de cada una y comparar con los cinco estados de la maqueta a 1440×900, 820 y 375 px. **Hecho:** `docs/compatibilidad.md` registra cada V con resultado, versión de Gradio y fecha; ninguna queda sin resolver o sin escalar. `[interfaz-web · RF-08; calidad · RNF-01; guía §8, §11]`
   QA (verifica) + Desarrollador (corrige) · dep. 7.4 · `fix/34-verificaciones-web` · 2,5 h · ∥ 9.2, 9.3
 
-## Fase 8: Servidor MCP, opcional (RF-11) (5,5 h, 10–12 dic, solo si pasa la compuerta 0.8)
+## Fase 8: Servidor MCP, opcional (RF-11) (5,5 h; fuera del plan por 0.9 (a))
 
 Si 1.3 aplicó el plan B, se usa `FastMCP` de `mcp` 1.x (`mcp.server.fastmcp`; la ubicación de `ToolError` y el cliente en memoria están sin verificar) y el cambio queda en `mcp_herramientas.py` y sus pruebas.
 
@@ -186,7 +213,7 @@ Si 1.3 aplicó el plan B, se usa `FastMCP` de `mcp` 1.x (`mcp.server.fastmcp`; l
 - [ ] 8.3 [#37](https://github.com/JustinBr88/conversor3d/issues/37) **Paridad, stdio real y cliente MCP** [opcional]: la parte MCP de la paridad en `tests/test_cli.py`; `tests/integracion/test_mcp_stdio.py` (`Client(StdioServerParameters(...))` con `conversor3d-mcp` real y los pesos); una prueba manual desde Claude Code o Claude Desktop, registrada en `docs/compatibilidad.md`; la sección "Servidor MCP" del README (instalar el extra, configurar el cliente y el alcance de rutas según 0.4). **Hecho:** pasan "Paridad con la CLI" y "Sin red" (`-m integracion`); el registro manual tiene cliente, versión y fecha. `[servidor-mcp · RF-11, RNF-01]`
   QA + Documentador · dep. 8.2, 6.3 · `test/37-mcp-integracion` · 1,5 h
 
-## Fase 9: Pruebas, mediciones y QA contra specs (10 h, 10–15 dic)
+## Fase 9: Pruebas, mediciones y QA contra specs (10 h, 9–10 dic)
 
 - [ ] 9.1 [#38](https://github.com/JustinBr88/conversor3d/issues/38) **Mediciones en CPU** [entrega]: `scripts/medir.py` (§2.3 `Medicion`, §7: en frío y en caliente, mediana de 3, por etapa, pico de RAM con psutil, pico de VRAM con `torch.cuda.max_memory_allocated`), corrido en el i7-1165G7 con la foto de referencia a 1024 px de lado largo. **Hecho:** pasa "Mediciones registradas": `docs/mediciones.md` registra hardware, fecha, versiones, tiempos por etapa en frío y en caliente, pico de RAM y si cumple la meta de < 5 min; si no la cumple, queda documentado y escalado. `[reconstruccion-3d · RNF-02, RNF-03]`
   QA · dep. 6.3 · `test/38-medicion-cpu` · 2 h · ∥ fase 7
@@ -200,10 +227,10 @@ Si 1.3 aplicó el plan B, se usa `FastMCP` de `mcp` 1.x (`mcp.server.fastmcp`; l
   QA · dep. 7.5 (y 8.3 si aplica) · `test/42-instalacion-limpia` · 1 h · ∥ 9.6
 - [ ] 9.6 [#43](https://github.com/JustinBr88/conversor3d/issues/43) **Revisión integral del código** [entrega]: el Revisor recorre `main` completo antes del congelamiento (skills `code-review` y `security-review`): rutas y escritura, carga de pickle, bombas de descompresión, alcance del MCP, importaciones perezosas y duplicación entre las puertas. Los hallazgos se corrigen en PR `fix/<n>-…` o se anotan como pendientes. **Hecho:** informe en el PR, sin hallazgos de severidad alta abiertos. `[calidad · RNF-05; design §1]`
   Revisor · dep. 7.5 (y 8.2 si aplica) · `docs/43-revision-integral` · 1 h · ∥ 9.5
-- [ ] 9.7 [#44](https://github.com/JustinBr88/conversor3d/issues/44) **Verificación contra specs (sdd-verify)** [entrega]: `openspec/changes/conversor-2d-3d/verify-report.md`: matriz de los 58 escenarios → prueba o evidencia → resultado; RF-01–RF-11 y RNF-01–RNF-07; salida de `uv run pytest` y de `-m integracion`; desvíos (C1–C3, A13) y pendientes. Una pasada preliminar el 13-dic y la final el 15-dic. **Hecho:** ningún MUST queda sin evidencia o sin desvío aprobado por el Director. `[todas las specs]`
+- [ ] 9.7 [#44](https://github.com/JustinBr88/conversor3d/issues/44) **Verificación contra specs (sdd-verify)** [entrega]: `openspec/changes/conversor-2d-3d/verify-report.md`: matriz de los 58 escenarios → prueba o evidencia → resultado; RF-01–RF-11 y RNF-01–RNF-07; salida de `uv run pytest` y de `-m integracion`; desvíos (C1–C3, A13) y pendientes. Una sola pasada, el 10-dic (0.9 (c)). **Hecho:** ningún MUST queda sin evidencia o sin desvío aprobado por el Director. `[todas las specs]`
   QA (`sdd-verify`) · dep. 9.1–9.6 · `docs/44-verify-report` · 2 h
 
-## Fase 10: Entregables y presentación (12 h, 8–16 dic)
+## Fase 10: Entregables y presentación (12 h, 6–10 dic; ensayos del 11 al 14)
 
 - [ ] 10.1 [#45](https://github.com/JustinBr88/conversor3d/issues/45) **Mapeo de las specs a los nombres del profesor** [demo]: `docs/entregables/00-indice.md`: *outcome* → `01-problema-outcome.md` y proposal §Intención; *architecture* → design §1, §1.1 y §6 y los diagramas de 10.2; *business-rules* → las reglas de las specs (formatos, 4096 px, máscara, rangos, avisos, errores, atomicidad) y design §2.4, §2.5 y §9 (B1–B18); *api* → design §3 (pipeline, CLI, web y MCP); *acceptance criteria* → los 58 escenarios de `specs/*/spec.md` y `verify-report.md`; *ai-log* → `docs/ai-log.md`; *extras* → exploration, modelo de datos (design §2), tasks, mediciones, compatibilidad, licencias, REA y diseño de interfaz. Resolver con el Director los duplicados `problematica.md` y `diagrama.png` (idénticos a `01-problema-outcome.md` y `02-arquitectura.png`). **Hecho:** cada nombre del profesor enlaza a un archivo existente del repo. `[proceso · entregables]`
   Documentador · sin dependencias (se completa con 9.7 y 10.2) · `docs/45-mapeo-specs` · 1 h · ∥ todo
@@ -212,16 +239,16 @@ Si 1.3 aplicó el plan B, se usa `FastMCP` de `mcp` 1.x (`mcp.server.fastmcp`; l
 - [ ] 10.3 [#47](https://github.com/JustinBr88/conversor3d/issues/47) **README** [entrega]: `README.md` completo: qué hace y qué no (no es para impresión 3D); instalación (`uv sync --locked`, `scripts/obtener_modelos.py`); CLI con valores por defecto y rangos; web; MCP (de 8.3); salidas; límites (la parte trasera la inventa el modelo, objetos finos o transparentes, C1); uso sin internet; Colab; pruebas (`uv run pytest`, `-m integracion`, `-m validador`); proceso (roles, ramas, commits humano/agente, AI log); licencia. **Hecho:** sus comandos funcionan tal cual en un clon limpio. `[calidad · RNF-01, RNF-04]`
   Documentador · dep. 7.5 (y 8.3 si aplica) · `docs/47-readme` · 1,5 h · ∥ 10.2
 - [ ] 10.4 [#48](https://github.com/JustinBr88/conversor3d/issues/48) **CHANGELOG** [entrega]: `CHANGELOG.md` (formato Keep a Changelog) con `0.1.0` (planificación v1, `2b1e5c2`), `0.2.0` (alcance v2 y diseño) y `1.0.0` (la app), con enlaces a los PR y la marca humano/agente tomada de los trailers `Agente:`; `version` de `pyproject.toml` y `__version__` en `1.0.0`. **Hecho:** cada PR fusionado figura una vez. `[proceso · entregables]`
-  Documentador · dep. H5 (se actualiza el 15-dic) · `docs/48-changelog` · 0,5 h
+  Documentador · dep. H5 (se cierra el 10-dic) · `docs/48-changelog` · 0,5 h
 - [ ] 10.5 [#49](https://github.com/JustinBr88/conversor3d/issues/49) **AI Development Log** [demo]: `docs/ai-log.md`: reconstruir las sesiones anteriores al 2026-12-03 (pendientes, desde `2b1e5c2` y `fd3226c`), comprobar que cada PR de agente tenga su entrada y sumar un resumen: sesiones por rol, commits humano/agente (`git log --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"`), PR, correcciones del Director y lecciones. **Hecho:** el resumen cuadra con `git log` y con la lista de PR de GitHub. `[proceso · ai-log]`
-  Documentador · dep. H5 (cierre el 15-dic) · `docs/49-ai-log` · 1,5 h · ∥ 10.2
-- [ ] 10.6 [#50](https://github.com/JustinBr88/conversor3d/issues/50) **Temas de laboratorio** [entrega]: `docs/entregables/05-temas-laboratorio.md`: cada uno de los 16 temas de la lista del Director → dónde se aplica (tarea, PR, archivo) o "no aplica" con su motivo. **Hecho:** la mayoría de los 16 queda cubierta con evidencia enlazada; los que faltan se escalan antes del 12-dic. `[proceso · temas]`
+  Documentador · dep. H5 (cierre el 10-dic; la reconstrucción de las sesiones anteriores al 3-dic, el 7-dic) · `docs/49-ai-log` · 1,5 h · ∥ 10.2
+- [ ] 10.6 [#50](https://github.com/JustinBr88/conversor3d/issues/50) **Temas de laboratorio** [entrega]: `docs/entregables/05-temas-laboratorio.md`: cada uno de los 16 temas de la lista del Director → dónde se aplica (tarea, PR, archivo) o "no aplica" con su motivo. **Hecho:** la mayoría de los 16 queda cubierta con evidencia enlazada; los que faltan se escalan antes del 9-dic. `[proceso · temas]`
   Documentador · dep. 0.6 · `docs/50-temas-laboratorio` · 1 h · ∥ todo
 - [ ] 10.7 [#51](https://github.com/JustinBr88/conversor3d/issues/51) **Diapositivas** [demo]: `docs/presentacion/` (formato a elección del Director; por defecto `.pptx` + PDF), con un máximo de 5 diapositivas para 4 min: (1) problema y outcome; (2) arquitectura original y final (10.2); (3) entregables: repo, issues, PR, commits humano/agente, CI, pruebas y specs con el mapeo de 10.1; (4) AI log y roles de los agentes (10.5); (5) cierre y paso a la demo. **Hecho:** ≤ 5 diapositivas, ensayadas en ≤ 4 min con cronómetro. `[presentación 14-dic]`
   Documentador · dep. 10.1, 10.2, 10.5 · `docs/51-diapositivas` · 2 h · ∥ 10.8
-- [ ] 10.8 [#52](https://github.com/JustinBr88/conversor3d/issues/52) **Guion de la demo y ensayos** [demo]: `docs/presentacion/guion-demo.md`: equipo y orden (modelo precargado con una conversión previa; web en `localhost` → foto → recorte → etapas → visor → descargas; el `.glb` ya abierto en Blender; una línea de CLI; MCP desde Claude Code solo si se hizo la fase 8), tiempos y plan B (resultados pregenerados, video de respaldo y la corrida de Colab con GPU). Dos ensayos con el Director (13 y 14-dic). **Hecho:** la demo entra en el tiempo asignado en los dos ensayos (duración sin verificar: la fija el profesor) y el plan B está probado. `[presentación 14-dic]`
+- [ ] 10.8 [#52](https://github.com/JustinBr88/conversor3d/issues/52) **Guion de la demo y ensayos** [demo]: `docs/presentacion/guion-demo.md`: equipo y orden (modelo precargado con una conversión previa; web en `localhost` → foto → recorte → etapas → visor → descargas; el `.glb` ya abierto en Blender; una línea de CLI; MCP desde Claude Code solo si se hizo la fase 8), tiempos y plan B (resultados pregenerados, video de respaldo y la corrida de Colab con GPU). El guion se entrega el 10-dic; los dos ensayos con el Director van del 11 al 14-dic, fuera de la fecha tope (0.9 (d)). **Hecho:** la demo entra en el tiempo asignado en los dos ensayos (duración sin verificar: la fija el profesor) y el plan B está probado. `[presentación 14-dic]`
   Documentador + Director · dep. 6.3, 7.5 · `docs/52-guion-demo` · 1,5 h · ∥ 10.7
 - [ ] 10.9 [#53](https://github.com/JustinBr88/conversor3d/issues/53) **Archivar el cambio SDD** [entrega]: `sdd-archive`: mover el cambio a `openspec/changes/archive/<fecha>-conversor-2d-3d/`, fusionar las 8 specs en `openspec/specs/` y actualizar los enlaces de 10.1 y del README. **Hecho:** `openspec/specs/` tiene los 8 dominios, el archivo está intacto y ningún enlace queda roto. `[proceso SDD]`
   Orquestador (`sdd-archive`) · dep. 9.7 final · `docs/53-archivar-sdd` · 0,5 h
-- [ ] 10.10 [#54](https://github.com/JustinBr88/conversor3d/issues/54) **Entrega final** [entrega]: etiqueta `v1.0.0` y release en GitHub (acción externa que aprueba el Director); el Director entrega en Teams (tarea "Proyecto Final") el enlace del repo y lo que pida el profesor, **antes de las 12:00 del 16-dic** (el límite es a las 17:30). **Hecho:** constancia de entrega en Teams. `[entrega 16-dic]`
+- [ ] 10.10 [#54](https://github.com/JustinBr88/conversor3d/issues/54) **Entrega final** [entrega]: etiqueta `v1.0.0` y release en GitHub (acción externa que aprueba el Director); el Director entrega en Teams (tarea "Proyecto Final") el enlace del repo y lo que pida el profesor, **el jueves 10-dic** (0.9; el límite del curso es el 16-dic a las 17:30). **Hecho:** constancia de entrega en Teams. `[entrega 10-dic]`
   **Director (humano)** + Orquestador · dep. todas las `[entrega]` · sin rama · 0,5 h
