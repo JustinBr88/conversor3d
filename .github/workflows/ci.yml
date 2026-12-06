@@ -12,7 +12,8 @@ permissions:
   contents: read
 
 concurrency:
-  # Un push nuevo a un PR cancela la corrida anterior del mismo PR; las de main corren todas.
+  # Un push nuevo a un PR cancela la corrida anterior del mismo PR. En main no se cancela la que está
+  # corriendo, pero si se acumulan varias, GitHub descarta las pendientes intermedias y corre la última.
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
