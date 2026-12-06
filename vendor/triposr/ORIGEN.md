@@ -237,8 +237,8 @@ diff --git a/tsr/utils.py b/tsr/utils.py
 | Punto | Resultado |
 |---|---|
 | Umbral de densidad 25,0 | **Confirmado.** `TSR.extract_mesh(..., threshold: float = 25.0)`. La superficie es `density_act = 25,0`: `MarchingCubeHelper` corre marching cubes de `density_act − 25` en el nivel 0. |
-| Radio 0,87 | **No está en el código.** `TriplaneNeRFRenderer.Config.radius` no tiene valor por defecto: lo da `renderer.radius` del `config.yaml` de los pesos (tarea 3.3). Sin verificar. |
-| Activación de la densidad | `density_activation` vale `"trunc_exp"` por defecto, y `get_activation("trunc_exp")` lanza `ValueError`, porque `torch.nn.functional` no la tiene (verificado con torch 2.15). El `config.yaml` tiene que definir una activación válida (se espera `exp`). Sin verificar. |
+| Radio 0,87 | **No está en el código:** `TriplaneNeRFRenderer.Config.radius` no tiene valor por defecto. **Confirmado en el `config.yaml` de los pesos** (`renderer.radius: 0.87`), el que descargó la 3.3 en `models/triposr/`. |
+| Activación de la densidad | `density_activation` vale `"trunc_exp"` por defecto, y `get_activation("trunc_exp")` lanza `ValueError`, porque `torch.nn.functional` no la tiene (verificado con torch 2.15). El `config.yaml` de los pesos define `density_activation: exp` y `density_bias: -1.0`, así que funciona (confirmado). |
 | Descarga de `facebook/dino-vitb16` | **Confirmada**, en `DINOSingleImageTokenizer.configure`. Además está la de `TSR.from_pretrained`. P2 quita las dos. |
 | `get_spherical_cameras` | **Confirmado:** Z arriba, y la vista de azimut 0 está en +X, mira hacia −X y tiene la derecha en +Y (comentario "x back, y right, z up" y cálculo con la copia vendorizada). Que la foto de entrada corresponda al azimut 0 no lo dice el código: lo fija la calibración (design §6.3). |
 | `to_gradio_3d_orientation` | **Confirmado:** rota −90° sobre X y luego +90° sobre Y, o sea `(x, y, z) → (−y, z, −x)`, con det = +1. Es la hipótesis de design §6.3 `(x, y, z) → (y, z, x)` seguida de un giro de 180° sobre Y. Con ella, el lado de la cámara queda mirando a −Z, no a +Z. |
