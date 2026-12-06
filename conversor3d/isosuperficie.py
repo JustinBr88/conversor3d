@@ -51,11 +51,13 @@ def indices_a_coordenadas(
     vertices: npt.NDArray[np.floating], minimo: float, maximo: float, resolucion: int
 ) -> npt.NDArray[np.float64]:
     """Pasa vértices en índices de una grilla ``linspace(minimo, maximo, resolucion)`` a
-    coordenadas, en cada eje.
+    coordenadas.
 
-    El índice 0 queda en ``minimo`` y el índice ``resolucion - 1`` en ``maximo``. Es la
-    grilla de ``extraer_malla`` (design §6.6), simétrica: ``(-radio, radio)``. No modifica
-    ``vertices``.
+    El índice 0 queda en ``minimo`` y el índice ``resolucion - 1`` en ``maximo``. La grilla
+    es **cúbica**: los tres ejes tienen los mismos límites y la misma ``resolucion``; con
+    un volumen que no es cubo, los ejes de otro tamaño saldrían con el paso equivocado.
+    Es la grilla de ``extraer_malla`` (design §6.6), simétrica: ``(-radio, radio)``. No
+    modifica ``vertices``.
     """
     if resolucion < 2:
         raise ValueError(f"resolucion tiene que ser ≥ 2 para tener paso: {resolucion}")

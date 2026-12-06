@@ -498,3 +498,31 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - el mensaje no decía que hubo un reintento;
   - faltaba esta entrada.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 3.4, contratos de reconstrucción e isosuperficie)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `superpowers:test-driven-development` y la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del domingo 6, en paralelo con 3.2, 3.3 y 4.1, sobre `main` en `47dc883`.
+- **Pedido**: tarea 3.4, issue [#15](https://github.com/JustinBr88/conversor3d/issues/15): los contratos de la reconstrucción y la isosuperficie, sin cargar torch ni pesos. El Orquestador pidió el commit, el push y el PR en el encargo.
+- **Producido**:
+  - `conversor3d/reconstruccion.py`, sin torch a nivel de módulo:
+    - `Reconstructor` (Protocol, `runtime_checkable`) con los seis miembros de design §3.2;
+    - `ROTACION_TRIPOSR`: la permutación cíclica `(x, y, z) → (y, z, x)` de §6.3, marcada como hipótesis sin verificar, con det = +1 y de solo lectura;
+    - `elegir_dispositivo(cuda_disponible=None)`: sonda inyectable, y `torch.cuda.is_available` importado adentro si no se inyecta;
+    - `es_error_memoria`: `MemoryError`, `torch.cuda.OutOfMemoryError` (buscada en `sys.modules`, sin importar torch) y `RuntimeError` con el mensaje de memoria;
+    - un bloque de comentarios al final con la firma de `cargar_triposr`, para la 3.5. No se implementó.
+  - `conversor3d/isosuperficie.py`: `marching_cubes_skimage` (vértices en índices del volumen, `float64`; caras `int64`) e `indices_a_coordenadas`.
+  - `tests/test_reconstruccion.py` y `tests/test_isosuperficie.py`: 56 pruebas. Cubren "Con CUDA" y "Sin GPU", los tres casos de §6.6 y sus negativos, la esfera de distancia con signo (radio ± 1 vóxel, normales hacia afuera), el contrato del Protocol y, en procesos aparte, que importar los módulos no carga torch ni las demás dependencias pesadas.
+- **Verificación**: `uv sync --locked` y `uv run pytest`: 378 pruebas en verde, con `test_humo`. Una prueba de mutación a mano sembró 19 defectos; el primer intento dejó pasar uno (importar torch aunque se inyecte la sonda) y se agregó la prueba que faltaba, así que los 19 quedaron detectados. No se corrió `uv build`, no se descargó nada y no se escribió en `models/`.
+- **Hallazgos**:
+  - **El OOM de CPU de torch en Windows no dice "out of memory"**. Verificado con torch 2.15.0+cpu al pedir 16 TiB: sale un `RuntimeError` con `DefaultCPUAllocator: not enough memory`, no una `torch.OutOfMemoryError`. Los dos textos de design §6.6 lo dejaban pasar como "error interno" justo en la PC del Director. Se agregó `not enough memory`. El texto de Linux (`can't allocate memory`) sigue sin verificar. Design §6.6 queda desactualizado en este punto.
+  - **El `gradient_direction` por defecto de skimage deja las normales hacia adentro**: con un objeto que supera el nivel (como la densidad de TripoSR), `"descent"` da el 0 % de las normales hacia afuera, y `"ascent"` el 100 % (scikit-image 0.26.0). El nombre engaña, porque skimage sigue la regla de la mano izquierda. Se usa `"ascent"`.
+  - **skimage lanza en vez de devolver una malla vacía** cuando el nivel no cruza el volumen (`ValueError` fuera de rango, `RuntimeError` si es el máximo, constante o NaN). Eso llegaría al usuario como "error interno" y no como "la reconstrucción no produjo geometría". El extractor devuelve una malla sin caras en esos casos.
+  - **Interpretación a confirmar**: `tasks.md` dice que `marching_cubes_skimage` pasa "de índices a coordenadas", pero el alias `ExtractorIsosuperficie` de `tipos.py` (2.1) fija "vértices en índices del volumen". El extractor sigue el alias y el paso a coordenadas quedó en `indices_a_coordenadas`, para que la 3.5 lo use en `extraer_malla`.
+  - NumPy 2.5 da por obsoleto el `ar.shape = …` que usa skimage 0.26.0 en `_marching_cubes_lewiner.py`. Las pruebas de isosuperficie filtran ese aviso con un alcance de módulo.
+- **Revisión** (`code-review`, Revisor): 7 hallazgos menores, ninguno bloqueante.
+  - Se corrigieron dos: el docstring de `indices_a_coordenadas` ahora dice que la grilla es cúbica, y esta entrada.
+  - Quedan sin cambio: el NaN suelto que se informa como "sin geometría" (decisión documentada y probada), la interpretación de `tasks.md` (arriba) y el texto nuevo de §6.6, que no se toca aquí para no chocar con otros PR.
+  - Se difiere un límite: los fallos de reserva de cuBLAS/cuDNN en GPU no se reconocen como falta de memoria. No hay una GPU para verificar sus textos.
+  - Uno era especulación mía: una superficie solo degenerada no lanza `RuntimeError` (se probó con cuatro casos de borde).
+- **Sin verificar**: `ROTACION_TRIPOSR` (la calibra la 3.6); el mensaje de CPU en Linux; los textos de cuBLAS/cuDNN; el comportamiento con `torch.cuda.OutOfMemoryError` real en una GPU.
+- **Corrección humana**: ninguna por ahora.
