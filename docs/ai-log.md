@@ -238,3 +238,19 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
 
   El sexto, `Medicion` adelantada a la 9.1, se dejó así a propósito.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-05 · Desarrollador (tarea 2.2, modelos locales)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.3 y 2.4, sobre la rama de la 2.1.
+- **Pedido**: tarea 2.2, issue [#9](https://github.com/JustinBr88/conversor3d/issues/9). El Director autorizó el commit, el push y el PR.
+- **Producido**:
+  - `conversor3d/modelos.py`: `dir_modelos` (`CONVERSOR3D_MODELOS`, B13), `estado_modelos` (solo existencia de las 4 rutas de §2.6, sin abrir archivos) y `activar_offline` (§6.8);
+  - fixture *autouse* `sin_pesos` en `tests/conftest.py`, en dos capas: `CONVERSOR3D_MODELOS` apunta a una carpeta que no existe, y `torch.load`, `onnxruntime.InferenceSession` y los cargadores de safetensors lanzan `PesosBloqueados`, también si el módulo se importa a mitad de la prueba. Las pruebas `integracion` quedan fuera;
+  - `tests/test_modelos.py` (27 pruebas).
+- **Verificación**: `uv sync --locked` pasa y la suite da 141 pruebas en verde. Una prueba corre otro pytest que intenta cargar pesos con torch, safetensors y onnxruntime y confirma que cada carga falla por `PesosBloqueados`, mientras que una prueba `integracion` sí carga. Se comprobó que la prueba falla si se desactiva el bloqueo. Importar `modelos` no carga torch, gradio, mcp, rembg, transformers, onnxruntime ni huggingface_hub. No se corrió `uv build`.
+- **Hallazgos** (verificados en el código instalado por el lock):
+  - Los cinco nombres de §6.8 son correctos. huggingface_hub 0.36.2 lee `HF_HUB_OFFLINE` (o su alias `TRANSFORMERS_OFFLINE`) **al importarse**, así que `activar_offline` tiene que ir antes de importar transformers o gradio. transformers 4.57.6 ya no lee `TRANSFORMERS_OFFLINE`: copia el valor de huggingface_hub. Gradio 6.17.3 solo activa la analítica con `GRADIO_ANALYTICS_ENABLED == "True"`.
+  - rembg 2.0.89 rechaza un `model_path` de `u2net_custom` fuera de `U2NET_HOME` (`validate_model_path`). Por eso `activar_offline` fija `U2NET_HOME` siempre, aunque §6.8 pedía `setdefault` para todas: es un desvío del diseño, a revisión del Director, y afecta a la 2.4.
+  - En esta PC, una directiva de Control de aplicaciones de Windows bloquea `pytest.exe`; `uv run python -m pytest` corre la misma suite.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos. Se corrigieron 2: `sin_pesos` cambiaba la clase `InferenceSession` por una función, lo que rompía `isinstance` y las subclases (ahora se envuelve su `__init__`), y el cargador no toleraba cargadores sin `create_module`. Quedan anotados en el PR, sin cambios: el desvío de `U2NET_HOME`, los ≈ 15 s que suma la prueba que importa torch y una carpeta temporal vacía por prueba.
+- **Corrección humana**: ninguna por ahora.
