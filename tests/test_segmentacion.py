@@ -473,9 +473,10 @@ class _RembgFalso(types.ModuleType):
 
 @pytest.fixture
 def rembg_falso(monkeypatch: pytest.MonkeyPatch) -> _RembgFalso:
-    """Pone un ``rembg`` falso en ``sys.modules`` y vacía la caché del adaptador."""
+    """Pone ``rembg`` y ``onnxruntime`` falsos en ``sys.modules`` y vacía la caché."""
     falso = _RembgFalso()
     monkeypatch.setitem(sys.modules, "rembg", falso)
+    monkeypatch.setitem(sys.modules, "onnxruntime", types.ModuleType("onnxruntime"))
     quitador_rembg.cache_clear()
     yield falso
     quitador_rembg.cache_clear()
@@ -551,6 +552,50 @@ def test_quitador_rembg_crea_la_sesion_una_sola_vez(rembg_falso, onnx_falso):
     # Carga perezosa y en caché, como el modelo de TripoSR (A11).
     assert quitador_rembg(onnx_falso) is quitador_rembg(onnx_falso)
     assert len(rembg_falso.sesiones) == 1
+
+
+def test_quitador_rembg_comparte_la_sesion_entre_rutas_del_mismo_archivo(
+    rembg_falso, onnx_falso, monkeypatch
+):
+    monkeypatch.chdir(onnx_falso.parent.parent)
+    relativa = Path("rembg") / "u2net.onnx"
+
+    assert quitador_rembg(relativa) is quitador_rembg(onnx_falso)
+    assert len(rembg_falso.sesiones) == 1
+
+
+def test_quitador_rembg_no_reusa_una_ruta_relativa_de_otra_carpeta(
+    rembg_falso, onnx_falso, tmp_path, monkeypatch
+):
+    # La misma ruta relativa en otra carpeta es otro archivo: otra sesión, o
+    # ErrorModelo si allí no existe.
+    relativa = Path("rembg") / "u2net.onnx"
+    monkeypatch.chdir(onnx_falso.parent.parent)
+    quitador_rembg(relativa)
+
+    otra = tmp_path / "otra"
+    otra.mkdir()
+    monkeypatch.chdir(otra)
+    with pytest.raises(ErrorModelo):
+        quitador_rembg(relativa)
+
+
+def test_quitador_rembg_importa_onnxruntime_antes_que_rembg(onnx_falso, monkeypatch):
+    # Sin onnxruntime, rembg/bg.py llamaría a sys.exit(1); el adaptador falla antes
+    # con un ImportError común, que las puertas convierten en "error interno".
+    monkeypatch.setitem(sys.modules, "onnxruntime", None)
+    monkeypatch.setitem(sys.modules, "rembg", _RembgFalso())
+    quitador_rembg.cache_clear()
+
+    with pytest.raises(ImportError):
+        quitador_rembg(onnx_falso)
+
+
+def test_preparar_imagen_rechaza_entradas_de_distinto_tamano():
+    rgb, alfa_suave, mascara = _rectangulo(100, 80, 10, 10, 20, 20)
+
+    with pytest.raises(ValueError, match="preparar_imagen espera"):
+        preparar_imagen(rgb, alfa_suave[:-1], mascara)
 
 
 def test_quitador_rembg_sin_el_modelo_falla_antes_de_importar_rembg(tmp_path, monkeypatch):

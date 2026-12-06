@@ -139,8 +139,18 @@ def preparar_imagen(
     flotante, sin redondear la caja a píxeles enteros). Como el gris es uniforme y el
     remuestreo es lineal, mezclar antes o después de remuestrear da lo mismo.
 
-    Lanza ``ErrorSinObjeto`` si la máscara está vacía. No modifica sus entradas.
+    La caja del objeto es la de la máscara binaria (α ≥ 128), como pide la spec. El
+    alfa suave que ``mascara_objeto`` conserva a ≤ 2 px por fuera se mezcla igual,
+    así que el borde suave (α < 128) puede asomar unos 2·escala px más allá.
+
+    Lanza ``ErrorSinObjeto`` si la máscara está vacía y ``ValueError`` si las tres
+    entradas no tienen el mismo (H, W). No modifica sus entradas.
     """
+    if not (rgb.shape[:2] == alfa_suave.shape == mascara.shape and rgb.shape[2:] == (3,)):
+        raise ValueError(
+            "preparar_imagen espera rgb (H, W, 3), alfa_suave (H, W) y mascara (H, W); "
+            f"recibió {rgb.shape}, {alfa_suave.shape} y {mascara.shape}"
+        )
     filas = np.flatnonzero(mascara.any(axis=1))
     columnas = np.flatnonzero(mascara.any(axis=0))
     if filas.size == 0:
@@ -187,13 +197,28 @@ def _mezclar(rgb: npt.NDArray[np.uint8], alfa: npt.NDArray[np.uint8]) -> npt.NDA
 # --- Adaptador de rembg (A14) -----------------------------------------------------
 
 
-@functools.lru_cache(maxsize=1)
 def quitador_rembg(ruta_onnx: Path) -> QuitadorFondo:
     """``QuitadorFondo`` con rembg y el U²-Net local de ``ruta_onnx``; nunca descarga.
 
-    Crea la sesión una sola vez (``lru_cache``), en la primera conversión, como el
-    modelo de TripoSR (A11). rembg se importa aquí adentro, no al importar el
-    módulo. Si el archivo no está, lanza ``ErrorModelo`` antes de importar rembg.
+    Crea la sesión una sola vez, en la primera conversión, como el modelo de TripoSR
+    (A11): la caché (``lru_cache(maxsize=1)``, que se vacía con
+    ``quitador_rembg.cache_clear()``) usa la ruta resuelta, así una ruta relativa no
+    sirve una sesión vieja después de cambiar de carpeta, y dos formas de escribir el
+    mismo archivo comparten la sesión. Si el archivo no está, lanza ``ErrorModelo``
+    antes de importar rembg.
+    """
+    if not Path(ruta_onnx).is_file():
+        raise ErrorModelo.faltante(ruta_onnx)
+    return _sesion_rembg(Path(ruta_onnx).resolve())
+
+
+@functools.lru_cache(maxsize=1)
+def _sesion_rembg(ruta: Path) -> QuitadorFondo:
+    """Crea la sesión de rembg para ``ruta`` (absoluta y resuelta) y su ``QuitadorFondo``.
+
+    rembg se importa aquí adentro, no al importar el módulo. onnxruntime se importa
+    antes: si faltara, ``rembg/bg.py`` llamaría a ``sys.exit(1)``, y un ``SystemExit``
+    no lo atrapa ninguna puerta; así sale un ``ImportError`` común.
 
     Verificado en el código de rembg 2.0.89 (el del lock), el 2026-12-05:
 
@@ -209,10 +234,7 @@ def quitador_rembg(ruta_onnx: Path) -> QuitadorFondo:
     Cambiar ``os.environ`` no es seguro entre hilos; aquí basta, porque la sesión se
     crea una vez y cada puerta procesa de a una conversión (design §3.3).
     """
-    if not Path(ruta_onnx).is_file():
-        raise ErrorModelo.faltante(ruta_onnx)
-    ruta = Path(ruta_onnx).resolve()
-
+    import onnxruntime  # noqa: F401  (ver arriba: evita el sys.exit de rembg)
     import rembg  # perezoso: arrastra onnxruntime, pymatting y numba
 
     with _u2net_home(ruta.parent):
@@ -223,6 +245,9 @@ def quitador_rembg(ruta_onnx: Path) -> QuitadorFondo:
         return np.asarray(mascara, dtype=np.uint8)
 
     return quitar
+
+
+quitador_rembg.cache_clear = _sesion_rembg.cache_clear  # type: ignore[attr-defined]
 
 
 @contextmanager
