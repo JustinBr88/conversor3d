@@ -420,14 +420,53 @@ def test_corte_a_mitad_no_deja_archivo_ni_temporal(base, servidor, monkeypatch):
 
 
 def test_ctrl_c_a_mitad_borra_el_temporal(base, servidor, monkeypatch):
-    def interrumpir(url):
-        raise KeyboardInterrupt
+    """El Ctrl+C llega en medio del bucle de lectura, con bytes ya escritos al temporal."""
+    monkeypatch.setattr(om, "BLOQUE", 1024)
+    temporales_vistos = []
+
+    def interrumpir(self, cantidad=-1):
+        if self.tell() >= 2048:
+            temporales_vistos.extend(_temporales(base))
+            raise KeyboardInterrupt
+        return io.BytesIO.read(self, cantidad)
+
+    monkeypatch.setattr(_RespuestaFalsa, "read", interrumpir)
 
     with pytest.raises(KeyboardInterrupt):
-        _obtener(base, interrumpir)
+        _obtener(base, servidor)
 
+    assert len(temporales_vistos) == 1, "el temporal tenía que existir al interrumpir"
     assert _temporales(base) == []
-    assert not (base / "triposr" / "config.yaml").exists()
+    assert not (base / "triposr" / "model.ckpt").exists()
+
+
+def test_sumas_con_bom_se_aceptan(base, servidor):
+    _obtener(base, servidor)
+    sumas = base / "triposr" / "SHA256SUMS"
+    sumas.write_bytes(b"\xef\xbb\xbf" + SUMAS_TRIPOSR.encode())
+
+    resultado = _obtener(base, servidor)
+
+    assert resultado.descargados == () and resultado.sumas_escritas == ()
+
+
+def test_avisa_cuando_registra_sin_registro_previo(base, servidor):
+    lineas = []
+
+    _obtener(base, servidor, informar=lineas.append)
+    assert sum("no estaba en ningún SHA256SUMS" in linea for linea in lineas) == 4
+
+    lineas.clear()
+    _obtener(base, servidor, informar=lineas.append)
+    assert not any("no estaba" in linea for linea in lineas)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="en Windows chmod solo mira el bit de escritura")
+def test_descargados_respetan_la_umask(base, servidor):
+    _obtener(base, servidor)
+
+    for ruta in (base / "triposr" / "model.ckpt", base / "triposr" / "SHA256SUMS"):
+        assert ruta.stat().st_mode & 0o777 == om._MODO_ARCHIVO
 
 
 def test_no_reemplaza_algo_que_no_es_un_archivo(base, servidor):

@@ -190,6 +190,21 @@ def abrir_https(url: str) -> AbstractContextManager[Respuesta]:
     return abridor.open(pedido, timeout=SEGUNDOS_SIN_RESPUESTA)
 
 
+def _modo_archivo() -> int:
+    """0o666 menos la umask del proceso: el modo que tendría un ``open`` normal.
+
+    ``mkstemp`` crea el temporal con 0600 y ``os.replace`` conserva ese modo; sin esto,
+    en Linux o Colab los modelos quedarían legibles solo por su dueño. En Windows
+    ``chmod`` solo mira el bit de escritura.
+    """
+    mascara = os.umask(0)
+    os.umask(mascara)
+    return 0o666 & ~mascara
+
+
+_MODO_ARCHIVO: Final = _modo_archivo()
+
+
 def _imprimir(texto: str) -> None:
     print(texto, flush=True)
 
@@ -208,7 +223,7 @@ def _leer_sumas(ruta: Path) -> dict[str, str] | None:
     CRLF y líneas vacías. Cualquier otra línea es un error con la ruta y el número.
     """
     try:
-        texto = ruta.read_text(encoding="utf-8")
+        texto = ruta.read_text(encoding="utf-8-sig")  # tolera el BOM de algunos editores
     except FileNotFoundError:
         return None
     except (OSError, UnicodeDecodeError) as exc:
@@ -321,6 +336,7 @@ def _escribir_atomico(ruta: Path, contenido: bytes) -> None:
             archivo.write(contenido)
             archivo.flush()
             os.fsync(archivo.fileno())
+        os.chmod(temporal, _MODO_ARCHIVO)
         os.replace(temporal, ruta)
     except OSError as exc:
         temporal.unlink(missing_ok=True)
@@ -389,6 +405,7 @@ def _descargar(
             archivo.flush()
             os.fsync(archivo.fileno())
         _comprobar(ruta, fuente, resumen, esperado, REMEDIO_DESCARGA)
+        os.chmod(temporal, _MODO_ARCHIVO)  # mkstemp lo crea con 0600
         if os.path.lexists(ruta):
             raise ErrorObtener(f"{ruta} apareció durante la descarga; no se reemplaza")
         os.replace(temporal, ruta)
@@ -460,6 +477,12 @@ def obtener_modelos(
             else:
                 obtenidos[fuente.nombre] = _descargar(ruta, fuente, esperado, abrir, informar)
                 descargados.append(ruta)
+            if esperado is None:
+                informar(
+                    f"aviso: {fuente.nombre} no estaba en ningún {NOMBRE_SUMAS}; se registra "
+                    "verificado solo contra la fuente (tamaño"
+                    + (" y md5)" if fuente.md5 is not None else ")")
+                )
         if del_destino is None or any(nombre not in del_destino for nombre in obtenidos):
             ajenas = [(n, s) for n, s in (del_destino or {}).items() if n not in obtenidos]
             _escribir_atomico(ruta_sumas, _texto_sumas([*obtenidos.items(), *ajenas]))
