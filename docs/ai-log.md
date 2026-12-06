@@ -160,3 +160,32 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Con `prune-cache`, la caché que se guarda pesa ≈ 0,4 MB: solo la rueda de `antlr4-python3-runtime`, que uv construye desde el sdist.
   - En el CI, uv y Python no están fijados: el CI usa uv 0.13.13 y CPython 3.12.16, y esta PC, uv 0.11.32 y CPython 3.12.13. `uv sync --locked` aceptó el lock igual.
 - **Corrección humana**: ninguna. El Director autorizó el commit, el push y el PR de esta tarea.
+## 2026-12-05 · Explorador (tarea 1.2, licencias y ruedas)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `sdd-explore`. Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.4, 1.6 y 2.1.
+- **Pedido**: tarea 1.2, issue [#3](https://github.com/JustinBr88/conversor3d/issues/3):
+  - `docs/licencias.md` con licencia, fuente y fecha de cada dependencia directa nueva de design §6.4 (incluidas pydantic y mcp), del vendor `tsr` y de los modelos;
+  - confirmar las ruedas cp312 para Windows y Linux de xatlas, fast-simplification, scikit-image y onnxruntime;
+  - contrastar todo con RNF-06 y escalar lo que quede fuera.
+
+  El Director autorizó el commit, el push y el PR, y ninguna descarga.
+- **Producido**:
+  - `docs/licencias.md`, con cada componente con su licencia, fuente y fecha:
+    - las 21 dependencias directas, contando el grupo dev, hatchling y moderngl;
+    - 2 transitivas de referencia;
+    - el vendor `tsr` y 3 modelos;
+    - las ruedas cp312, el escalado al Director y lo que queda sin verificar;
+  - `tasks.md`: 1.2 marcada.
+- **Verificación**:
+  - se leyó la API JSON de PyPI para cada versión del lock, el archivo de licencia de cada repo con `gh api` y la API de Hugging Face;
+  - las ruedas salen de `uv.lock`;
+  - no se descargó ni instaló nada, y no se corrió `uv build`.
+- **Hallazgos**:
+  - Cumplen RNF-06 17 de las 21 directas, el vendor `tsr` (MIT), los pesos de TripoSR (MIT) y la configuración de dino-vitb16 (Apache-2.0).
+  - **E1, escalado**: torch, numpy, scipy y scikit-image tienen licencia principal BSD-3-Clause, pero traen componentes de terceros con otras licencias. Las ruedas de scipy, por ejemplo, traen el runtime de GCC (GPL con excepción de runtime) y libquadmath (LGPL-2.1).
+  - **E2, escalado**: los pesos de u2net no declaran una licencia propia. La del repo U-2-Net es Apache-2.0.
+  - Las cuatro dependencias revisadas tienen ruedas cp312 `win_amd64` y `manylinux` x86_64. onnxruntime no publica sdist.
+  - `github.com/microsoft/onnxruntime` devolvió 404, así que la licencia MIT de onnxruntime sale solo de PyPI.
+  - Para 0.7 (b): `u2net.onnx` pesa 175 997 641 bytes y el `config.json` de DINO, 454. `tsr` llama a `hf_hub_download` para ese config, así que el parche P2 hace falta.
+  - Engram no conectó en esta sesión; se siguió sin él.
+- **Corrección humana**: pendiente. E1 y E2 esperan la decisión del Director.
