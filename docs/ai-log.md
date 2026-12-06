@@ -215,3 +215,26 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - las tres corridas completas del script (salidas 2, 0 y 0) y una de humo tras la revisión;
   - `uv run python -m pytest`: 2 pruebas en verde. `uv run pytest` no arrancó porque el Control de aplicaciones de Windows bloqueó el lanzador `pytest.exe` (error 4551); el código no tuvo que ver.
 - **Corrección humana**: pendiente de la revisión del PR por el Director.
+## 2026-12-05 · Desarrollador (tarea 2.1, tipos, errores y base de pruebas)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.2, 1.4 y 1.6.
+- **Pedido**: tarea 2.1, issue [#8](https://github.com/JustinBr88/conversor3d/issues/8), base de la fase 2. El Director autorizó el commit, el push y el PR.
+- **Producido**:
+  - `conversor3d/tipos.py`: `Parametros`, `RANGOS` (de solo lectura, con `Intervalo` para distinguir intervalos del conjunto de `textura`), `texto_rango`, las constantes, `ETAPAS` y todos los tipos de design §2.1–§2.4 y §2.6, incluida `Medicion` (para la 9.1);
+  - `conversor3d/errores.py`: la jerarquía `ErrorConversor` (`str(e) == e.mensaje`), con fábricas por caso, `mensaje_error_inesperado` y las plantillas únicas de §2.4 y §2.5;
+  - `tests/conftest.py` base: `icosfera(k)`, `caja`, `mascara_circulo`, `imagen_sintetica`, `archivo_imagen`, `QuitadorFondoFalso` y `sin_red`, *autouse*;
+  - `tests/test_errores.py`, `tests/test_tipos.py` y `tests/test_base_pruebas.py`.
+- **Verificación**: `uv sync --locked` pasa y `uv run pytest` da 114 pruebas en verde. Una prueba corre otro pytest con un test que se conecta a internet y confirma que falla por `ConexionBloqueada`. Importar `tipos` y `errores` no carga torch, gradio, mcp, rembg ni transformers. No se corrió `uv build`.
+- **Decisiones y hallazgos**:
+  - Los tipos con arrays usan `eq=False`: la igualdad que genera `dataclass` compararía arrays y fallaría.
+  - `sin_red` deja pasar el loopback. Se probó que, con `connect` bloqueado del todo, `asyncio.run` falla en Windows: ahí `socketpair` se arma conectando a 127.0.0.1, y lo usan anyio y el cliente MCP en memoria.
+  - design §2.5 abrevia el mensaje del SHA-256; se completó como "el archivo de modelo {ruta} no coincide con SHA256SUMS; vuelve a descargarlo con: uv run python scripts/obtener_modelos.py".
+- **Revisión** (`code-review`, Revisor): 6 hallazgos menores, ninguno bloqueante. Se corrigieron 5:
+  - documentar `isinstance(Intervalo)`;
+  - números sin notación científica;
+  - un `sendto` mal formado;
+  - los límites conocidos de `sin_red`;
+  - que la prueba de minúscula mire las plantillas.
+
+  El sexto, `Medicion` adelantada a la 9.1, se dejó así a propósito.
+- **Corrección humana**: ninguna por ahora.
