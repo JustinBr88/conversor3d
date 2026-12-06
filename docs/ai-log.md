@@ -408,4 +408,47 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - importante: con el `config.yaml` real, que nombra `facebook/dino-vitb16`, `from_pretrained` fallaba siempre. Ahora usa `<carpeta>/dino-vitb16/`;
   - importante: el wheel llevaba `tsr` sin el aviso MIT. Ahora va con `license-files`;
   - menores: el error encadenado de P1, la prueba estática con `from … import`, la ruta absoluta de DINO documentada y una frase inexacta de `ORIGEN.md`.
+## 2026-12-06 · Desarrollador (tarea 3.3, obtener modelos)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.4 y 4.1.
+- **Pedido**: tarea 3.3, issue [#14](https://github.com/JustinBr88/conversor3d/issues/14). El Director autorizó el 2026-12-06 exactamente cuatro descargas: `model.ckpt` y `config.yaml` de TripoSR, `config.json` de dino-vitb16 y `u2net.onnx` de rembg.
+- **Producido**:
+  - `scripts/obtener_modelos.py`:
+    - descarga los 4 archivos de design §2.6 a `dir_modelos()`, desde URL https con revisiones fijadas;
+    - cada archivo va primero a un temporal `.obtener-*.part` de su carpeta: se verifica el tamaño, el md5 de rembg y el `SHA256SUMS`, y recién después se hace el `os.replace`;
+    - nunca reemplaza un archivo de modelo ni entra a otras carpetas;
+    - si la carpeta de destino no tiene su `SHA256SUMS`, usa el versionado en el repo;
+    - las redirecciones solo pueden ir a https.
+  - `tests/test_obtener_modelos.py`: 34 pruebas con un servidor falso en memoria, sin red.
+  - `models/triposr/SHA256SUMS` y `models/rembg/SHA256SUMS`, versionados.
+  - `.gitattributes`: `eol=lf` para esos archivos, porque el repo usa `core.autocrlf`.
+  - `.gitignore`: de `models/triposr/` y `models/rembg/` solo se versiona el `SHA256SUMS`.
+- **Descargado** (2026-12-06, en 1 min 40 s, a `models/` del checkout principal):
+
+  | Archivo | Fuente | Bytes | SHA-256 |
+  |---|---|---|---|
+  | `triposr/config.yaml` | `stabilityai/TripoSR` @ `5b521936b01f…` | 987 | `74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62` |
+  | `triposr/model.ckpt` | `stabilityai/TripoSR` @ `5b521936b01f…` | 1 677 246 742 | `429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee` |
+  | `triposr/dino-vitb16/config.json` | `facebook/dino-vitb16` @ `f205d5d8e640…` | 454 | `b87c0270b97db085fd82cf114a761fd0f62ae7914fbd407c752a2260646b689c` |
+  | `rembg/u2net.onnx` | release `v0.0.0` de rembg en GitHub | 175 997 641 | `8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491` |
+
+- **Contraste con la fuente**:
+  - el SHA-256 de `model.ckpt` coincide con el que publica Hugging Face en la página del archivo y en su API (oid LFS);
+  - el git blob de `config.yaml` (`fa3e59a7…`) y el de `config.json` (`77374d76…`) coinciden con los `blobId` de Hugging Face;
+  - el md5 de `u2net.onnx` es `60024c5c889badc19c04ad937298a77b`, el que publica rembg;
+  - `sha256sum -c` da OK con los dos `SHA256SUMS`.
+- **Verificación**:
+  - `uv sync --locked` pasa y la suite da 355 pruebas en verde y 1 omitida (la de permisos POSIX, que no aplica en Windows);
+  - la segunda ejecución no descarga nada: verifica en 3,9 s y no cambia ningún mtime;
+  - `estado_modelos` informa los 4 archivos presentes en la carpeta del checkout principal;
+  - `models/depth-anything-v2-small/` queda idéntico: hashes, tamaños y mtimes;
+  - no se corrió `uv build`.
+- **Hallazgo para el Orquestador**: después del merge, un `git pull` en el checkout principal falla, porque los dos `SHA256SUMS` generados quedan ahí sin seguimiento. Git no los pisa aunque sean idénticos (probado en un repo de prueba). Hay que moverlos antes del pull y comparar después.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos menores. Se corrigieron 4:
+  - los archivos quedaban con modo 0600 en Linux (por `mkstemp`);
+  - un `SHA256SUMS` con BOM se rechazaba;
+  - el script no avisaba cuando registraba un archivo que ningún `SHA256SUMS` listaba;
+  - la prueba de Ctrl+C no interrumpía a mitad de la lectura.
+
+  El quinto es el `git pull` del hallazgo anterior: queda anotado en el PR.
 - **Corrección humana**: ninguna por ahora.
