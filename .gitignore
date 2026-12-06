@@ -11,6 +11,13 @@ models/**/*.ckpt
 models/**/*.bin
 models/**/*.onnx
 
+# Lo que descarga scripts/obtener_modelos.py (design §6.8), incluidos sus temporales
+# .obtener-*.part: de esas carpetas solo se versiona el SHA256SUMS
+models/triposr/*
+!models/triposr/SHA256SUMS
+models/rembg/*
+!models/rembg/SHA256SUMS
+
 # Salidas generadas por el conversor
 salida/
 out/
