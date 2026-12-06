@@ -304,3 +304,47 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
 
   El quinto, el halo del borde suave, se documentó en vez de cambiar el encuadre.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-05 · Orquestador (fases 1 y 2 en paralelo, merges y tarea 1.5)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con `gh` y sesiones paralelas de Claude Code, cada una en su propio worktree.
+- **Pedido**:
+  - El Director pidió hacer toda la fase 1 y terminar las fases 1 y 2 en el día, con varias sesiones en paralelo.
+  - Adelantó la fecha tope del proyecto al 10-dic.
+  - Después aprobó fusionar los siete PR en orden.
+- **Producido**:
+  - Merge del PR [#56](https://github.com/JustinBr88/conversor3d/pull/56) (1.3) en `main` (`24abe42`).
+  - Siete sesiones, cada una con un brief:
+    - 1.4, Desarrollador, con Claude Opus 5.5;
+    - 1.2 y 1.6, Explorador, con Claude Sonnet 5.5;
+    - 2.1, 2.3 y 2.4, Desarrollador, con Claude Opus 5.5;
+    - 2.2, Desarrollador, con Claude Sonnet 5.5.
+
+    2.2, 2.3 y 2.4 salieron de la rama de la 2.1 antes de su merge, para no esperarlo.
+  - **Tarea 1.5:** `pytest`, el job de GitHub Actions, pasó a ser un check obligatorio en la protección de `main`, con `strict: false`. El resto de la protección no cambió:
+    - PR obligatorio con 0 aprobaciones, también para administradores;
+    - conversaciones resueltas;
+    - sin force push ni borrado.
+  - **Rebase en cadena** de los PR #58, #63, #59, #62, #60 y #61 sobre `main`, cada uno encima del anterior, para poder fusionarlos seguidos sin volver a correr el CI. Los choques en este archivo se resolvieron conservando todas las entradas en orden, con el driver `union` de git aplicado solo en local y sin versionar.
+  - **Merges en orden** de [#57](https://github.com/JustinBr88/conversor3d/pull/57), [#58](https://github.com/JustinBr88/conversor3d/pull/58), [#63](https://github.com/JustinBr88/conversor3d/pull/63), [#59](https://github.com/JustinBr88/conversor3d/pull/59), [#62](https://github.com/JustinBr88/conversor3d/pull/62), [#60](https://github.com/JustinBr88/conversor3d/pull/60) y [#61](https://github.com/JustinBr88/conversor3d/pull/61), con merge commits de `86947d9` a `46df433`.
+    - Cerraron los issues #3, #5, #7, #8, #9, #10 y #11.
+    - El #6 (1.5) se cerró con un comentario, como pide la convención para las tareas sin código.
+  - En `ci.yml` se corrigió el comentario de `concurrency`. Decía que en `main` corren todas las ejecuciones, pero GitHub descarta las pendientes intermedias de un mismo grupo y corre solo la última. Así lo mostraron los merges seguidos.
+- **Verificación**:
+  - La suite completa sobre la rama final de la cadena dio 322 pruebas en verde en la PC.
+  - El check `pytest` pasó en los seis PR rebasados, en 29 a 39 s, antes de cada merge.
+  - El push de las ramas rebasadas usó `--force-with-lease`.
+- **Decisiones del Orquestador**, a revisión del Director:
+  - **`strict: false` en el check obligatorio.** Un PR no necesita estar al día con `main` para fusionarse. Con `strict: true`, cada merge obliga a actualizar el PR siguiente y a volver a correr su CI. El riesgo que se acepta: dos PR que pasan por separado pueden fallar juntos. Lo cubre el CI de cada push a `main`.
+  - **Orden de merge.** Primero el CI, después la fase 1 y al final la fase 2, de la 2.1 a la 2.4.
+- **Incidentes**:
+  - **Límite de uso.** El límite de 5 horas de la cuenta cortó 1.6, 2.2, 2.3 y 2.4 a mitad de camino. Retomaron al reiniciarse, a las 20:50 de Panamá, sin perder trabajo.
+  - **Push bloqueado.** El modo automático bloqueó el `git push` en 2.1, 1.6 y 2.2. Las sesiones no lo esquivaron: pararon y avisaron, y los PR se publicaron después desde cada sesión.
+- **Hallazgo para otras tareas**: la 1.6 encontró que xatlas 0.0.11 termina el proceso con *access violation* cuando recibe la icoesfera perfectamente regular de 81 920 caras.
+  - Es una caída que no se puede atrapar con `try/except`.
+  - Las mallas de TripoSR son irregulares y se deciman antes del UV, pero el riesgo existe.
+  - Afecta a la 4.3 (`desplegar_uv`) y a la web de la fase 7. Detalle en `docs/compatibilidad.md`, sección 1.6.
+- **Corrección humana**:
+  - El Director adelantó la fecha tope al 10-dic; el calendario de `tasks.md` todavía no se ajustó.
+  - Aprobó los siete merges, que ejecutó el Orquestador a pedido suyo.
+  - Quedan abiertas las decisiones E1 y E2 de `docs/licencias.md`.
