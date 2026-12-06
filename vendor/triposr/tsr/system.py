@@ -9,7 +9,6 @@ import torch
 import torch.nn.functional as F
 import trimesh
 from einops import rearrange
-from huggingface_hub import hf_hub_download
 from omegaconf import OmegaConf
 from PIL import Image
 
@@ -52,16 +51,14 @@ class TSR(BaseModule):
     def from_pretrained(
         cls, pretrained_model_name_or_path: str, config_name: str, weight_name: str
     ):
-        if os.path.isdir(pretrained_model_name_or_path):
-            config_path = os.path.join(pretrained_model_name_or_path, config_name)
-            weight_path = os.path.join(pretrained_model_name_or_path, weight_name)
-        else:
-            config_path = hf_hub_download(
-                repo_id=pretrained_model_name_or_path, filename=config_name
+        # P2 (conversor3d): solo carpetas locales; nunca descarga de Hugging Face.
+        if not os.path.isdir(pretrained_model_name_or_path):
+            raise FileNotFoundError(
+                f"{pretrained_model_name_or_path} no es una carpeta local: tsr no descarga "
+                "modelos (parche P2, vendor/triposr/ORIGEN.md)"
             )
-            weight_path = hf_hub_download(
-                repo_id=pretrained_model_name_or_path, filename=weight_name
-            )
+        config_path = os.path.join(pretrained_model_name_or_path, config_name)
+        weight_path = os.path.join(pretrained_model_name_or_path, weight_name)
 
         cfg = OmegaConf.load(config_path)
         OmegaConf.resolve(cfg)

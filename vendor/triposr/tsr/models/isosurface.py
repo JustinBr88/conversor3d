@@ -3,7 +3,13 @@ from typing import Callable, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
-from torchmcubes import marching_cubes
+
+# P1 (conversor3d): torchmcubes es opcional. Se compila desde git con las Build Tools de C++,
+# y conversor3d extrae la isosuperficie con scikit-image (design A3), sin MarchingCubeHelper.
+try:
+    from torchmcubes import marching_cubes
+except ImportError:
+    marching_cubes = None
 
 
 class IsosurfaceHelper(nn.Module):
@@ -17,6 +23,11 @@ class IsosurfaceHelper(nn.Module):
 class MarchingCubeHelper(IsosurfaceHelper):
     def __init__(self, resolution: int) -> None:
         super().__init__()
+        if marching_cubes is None:  # P1
+            raise ImportError(
+                "MarchingCubeHelper necesita torchmcubes, que no está instalado "
+                "(parche P1, vendor/triposr/ORIGEN.md)"
+            )
         self.resolution = resolution
         self.mc_func: Callable = marching_cubes
         self._grid_vertices: Optional[torch.FloatTensor] = None

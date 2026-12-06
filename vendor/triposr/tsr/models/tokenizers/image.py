@@ -1,9 +1,9 @@
+import os
 from dataclasses import dataclass
 
 import torch
 import torch.nn as nn
 from einops import rearrange
-from huggingface_hub import hf_hub_download
 from transformers.models.vit.modeling_vit import ViTModel
 
 from ...utils import BaseModule
@@ -18,13 +18,17 @@ class DINOSingleImageTokenizer(BaseModule):
     cfg: Config
 
     def configure(self) -> None:
-        self.model: ViTModel = ViTModel(
-            ViTModel.config_class.from_pretrained(
-                hf_hub_download(
-                    repo_id=self.cfg.pretrained_model_name_or_path,
-                    filename="config.json",
-                )
+        # P2 (conversor3d): la configuración de DINO se lee de una carpeta local
+        # (models/triposr/dino-vitb16/) y nunca se descarga de Hugging Face.
+        carpeta = self.cfg.pretrained_model_name_or_path
+        if not os.path.isfile(os.path.join(carpeta, "config.json")):
+            raise FileNotFoundError(
+                f"falta {os.path.join(carpeta, 'config.json')}: "
+                "image_tokenizer.pretrained_model_name_or_path tiene que ser la carpeta local "
+                "con el config.json de facebook/dino-vitb16 (parche P2, vendor/triposr/ORIGEN.md)"
             )
+        self.model: ViTModel = ViTModel(
+            ViTModel.config_class.from_pretrained(carpeta, local_files_only=True)
         )
 
         if self.cfg.enable_gradient_checkpointing:
