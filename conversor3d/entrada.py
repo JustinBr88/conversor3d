@@ -44,6 +44,9 @@ def cargar_imagen(origen: Path | str) -> ImagenCargada:
     Si la foto supera el límite de Pillow contra bombas de descompresión, lanza
     ``ErrorEntrada`` "imagen demasiado grande"; la advertencia de Pillow por debajo
     de ese límite se deja pasar (B14). ``tamano_original`` es el tamaño ya orientado.
+    Un EXIF ilegible no rechaza la foto: queda sin rotar. El rechazo de los archivos
+    truncados depende de que ``PIL.ImageFile.LOAD_TRUNCATED_IMAGES`` siga en
+    ``False``, su valor por defecto; nadie en el proyecto debe cambiarlo.
     Un archivo que existe pero no se puede abrir (sin permiso de lectura) no tiene
     plantilla propia: su ``OSError`` sigue de largo y cada puerta lo muestra como
     error inesperado.
@@ -102,14 +105,20 @@ def _decodificar(archivo: BinaryIO, nombre: str) -> Image.Image:
     try:
         imagen = Image.open(archivo, formats=FORMATOS_ADMITIDOS)
         imagen.load()
-        ImageOps.exif_transpose(imagen, in_place=True)
     except Image.DecompressionBombError as exc:  # B14
         raise ErrorEntrada.demasiado_grande(nombre) from exc
     except (OSError, ValueError) as exc:
         # Pillow informa un formato desconocido o un archivo vacío con
         # UnidentifiedImageError (un OSError), los datos truncados o dañados con
-        # OSError, y algunas cabeceras o metadatos inválidos con ValueError.
+        # OSError, y algunas cabeceras inválidas con ValueError.
         raise ErrorEntrada.formato_no_admitido(nombre) from exc
+    try:
+        ImageOps.exif_transpose(imagen, in_place=True)
+    except Exception:  # noqa: BLE001 — metadato opcional
+        # Un bloque EXIF ilegible no invalida los píxeles, que ya se decodificaron:
+        # la foto sigue sin rotar. Pillow lo informa con excepciones de varios tipos
+        # (en WebP, SyntaxError "not a TIFF file").
+        pass
     return imagen
 
 

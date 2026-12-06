@@ -7,6 +7,7 @@ textos literales de la spec.
 
 import subprocess
 import sys
+import warnings
 from collections.abc import Callable
 from pathlib import Path
 
@@ -508,6 +509,26 @@ def test_la_orientacion_va_antes_del_tope_de_tamano(guardar):
     assert cargada.rgb.shape == (819, 4096, 3)  # 1000 · 4096 / 5000 = 819,2 → 819
     assert cargada.tamano_original == (5000, 1000)
     assert cargada.avisos == (aviso_reduccion((5000, 1000), (4096, 819)),)
+
+
+@pytest.mark.parametrize(
+    ("nombre", "exif"),
+    [
+        ("exif_roto.webp", b"Exif\x00\x00no es TIFF"),  # Pillow: SyntaxError
+        ("exif_roto.jpg", b"Exif\x00\x00no es TIFF"),
+        ("exif_corto.jpg", b"Exif\x00\x00MM\x00*\x00\x00\x00\x08\xff\xff\x01"),
+    ],
+)
+def test_exif_ilegible_no_rechaza_la_foto(guardar, nombre, exif):
+    # Revisor: un EXIF dañado no invalida los píxeles; la foto queda sin rotar.
+    ruta = guardar(Image.new("RGB", (40, 30), ROJO), nombre, exif=exif)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)  # Pillow: "Corrupt EXIF data"
+        cargada = cargar_imagen(ruta)
+
+    assert cargada.rgb.shape == (30, 40, 3)
+    np.testing.assert_allclose(cargada.rgb[15, 20], ROJO, atol=8)
 
 
 @pytest.mark.parametrize(
