@@ -189,3 +189,29 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Para 0.7 (b): `u2net.onnx` pesa 175 997 641 bytes y el `config.json` de DINO, 454. `tsr` llama a `hf_hub_download` para ese config, así que el parche P2 hace falta.
   - Engram no conectó en esta sesión; se siguió sin él.
 - **Corrección humana**: pendiente. E1 y E2 esperan la decisión del Director.
+## 2026-12-05 · Explorador (tarea 1.6, determinismo de xatlas)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó como sesión aparte el Orquestador, en paralelo con 1.2, 1.4 y 2.1. Usó un subagente para leer el código fuente de xatlas y de sus bindings, y los issues.
+- **Pedido**: tarea 1.6, issue [#7](https://github.com/JustinBr88/conversor3d/issues/7): `scripts/determinismo_xatlas.py`, que despliega 20 veces la icoesfera de 81 920 caras en el mismo proceso y en procesos separados y compara `vmapping`, caras y UV bit a bit. El resultado va en la sección 1.6 de `docs/compatibilidad.md`.
+- **Producido**:
+  - `scripts/determinismo_xatlas.py`:
+    - corre cada escenario en procesos hijos, así una caída de xatlas se informa en vez de cortar el script;
+    - sale con 0 si todo coincide, 1 si algo difiere y 2 si xatlas se cae;
+    - ofrece tres mallas: `icoesfera` (la de la tarea), `perturbada` y `decimada`;
+  - la sección 1.6 de `docs/compatibilidad.md`, con el veredicto, los tiempos, la caída y sus consecuencias;
+  - la tarea 1.6 marcada en `tasks.md`.
+- **Resultado**: **determinista**. Con la icoesfera perturbada (81 920 caras) y con la decimada a 20 000, las 40 corridas de cada una dieron resultados idénticos bit a bit, aunque xatlas usa 7 hilos de trabajo. La decisión 0.5 no se activa.
+- **Hallazgos**:
+  - xatlas 0.0.11 se cae con *access violation* en la icoesfera regular de 81 920 caras, en las 21 de 21 corridas. Coincide con el issue [jpcy/xatlas#146](https://github.com/jpcy/xatlas/issues/146), sin verificar que sea la misma causa. El arreglo del autor (feb-2026) es posterior a la última rueda de PyPI (2025-07-04).
+  - Las pruebas con xatlas real no deben usar `icosfera(6)`.
+  - Que las mallas reales de la tubería no la disparen queda sin verificar hasta la 6.3.
+  - No hay opción de un hilo ni de semilla en tiempo de ejecución, solo la macro de compilación `XA_MULTITHREADED`.
+- **Desvío del pedido**: el código de salida 2 para "xatlas se cae" no estaba pedido (el pedido decía 0 o 1). Las mallas `perturbada` y `decimada` se sumaron porque la malla pedida no se puede desplegar.
+- **Revisión del Revisor**: la skill `code-review` revisó el script y encontró 2 detalles, los dos corregidos:
+  - el stderr de los hijos se decodificaba con la codificación local en modo estricto y podía cortar el script; ahora usa UTF-8 con reemplazo;
+  - la constante `ACCESS_VIOLATION` tenía nombre en inglés; ahora es `VIOLACION_DE_ACCESO`.
+- **Verificación**:
+  - `uv sync --locked`;
+  - las tres corridas completas del script (salidas 2, 0 y 0) y una de humo tras la revisión;
+  - `uv run python -m pytest`: 2 pruebas en verde. `uv run pytest` no arrancó porque el Control de aplicaciones de Windows bloqueó el lanzador `pytest.exe` (error 4551); el código no tuvo que ver.
+- **Corrección humana**: pendiente de la revisión del PR por el Director.
