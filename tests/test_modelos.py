@@ -320,6 +320,14 @@ def test_sin_pesos_hace_fallar_toda_carga_real(tmp_path):
                         cargar()
                     assert type(error.value).__name__ == "PesosBloqueados", nombre
                     assert not isinstance(error.value, OSError)
+                # La clase de onnxruntime sigue siendo una clase: isinstance y subclases.
+                assert isinstance(onnxruntime.InferenceSession, type)
+
+                class Subclase(onnxruntime.InferenceSession):
+                    pass
+
+                with pytest.raises(RuntimeError, match="sin_pesos"):
+                    Subclase(str(ruta))
 
 
             @pytest.mark.integracion

@@ -22,7 +22,7 @@ import threading
 from collections.abc import Callable, Iterator
 from importlib.machinery import ModuleSpec
 from pathlib import Path
-from types import ModuleType
+from types import FunctionType, ModuleType
 from typing import Final, Literal
 
 import numpy as np
@@ -414,11 +414,24 @@ def _vigilada(original: Callable[..., object], nombre: str) -> Callable[..., obj
 
 
 def _vigilar(modulo: ModuleType) -> None:
-    """Reemplaza los cargadores de ``modulo`` por su versión vigilada (una sola vez)."""
+    """Vigila los cargadores de ``modulo`` (una sola vez).
+
+    Una clase que define su ``__init__`` en Python (``InferenceSession``) conserva su
+    identidad: se envuelve ese ``__init__``, así ``isinstance`` y las subclases siguen
+    funcionando. Una clase de una extensión (``safe_open``, que construye y abre el
+    archivo en ``__new__``) y una función se reemplazan por su versión vigilada.
+    """
     for atributo in _CARGADORES_DE_PESOS.get(modulo.__name__, ()):
         original = getattr(modulo, atributo, None)
-        if original is not None and not getattr(original, "vigilada_por_sin_pesos", False):
-            setattr(modulo, atributo, _vigilada(original, f"{modulo.__name__}.{atributo}"))
+        if original is None or getattr(original, "vigilada_por_sin_pesos", False):
+            continue
+        nombre = f"{modulo.__name__}.{atributo}"
+        init = vars(original).get("__init__") if isinstance(original, type) else None
+        if isinstance(init, FunctionType):
+            if not getattr(init, "vigilada_por_sin_pesos", False):
+                original.__init__ = _vigilada(init, nombre)  # type: ignore[misc]
+            continue
+        setattr(modulo, atributo, _vigilada(original, nombre))
 
 
 class _CargadorVigilado:
@@ -428,7 +441,8 @@ class _CargadorVigilado:
         self._original = original
 
     def create_module(self, spec: ModuleSpec) -> ModuleType | None:
-        return self._original.create_module(spec)  # type: ignore[attr-defined]
+        crear = getattr(self._original, "create_module", None)
+        return None if crear is None else crear(spec)  # None: el módulo por defecto
 
     def exec_module(self, modulo: ModuleType) -> None:
         self._original.exec_module(modulo)  # type: ignore[attr-defined]
