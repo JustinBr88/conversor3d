@@ -280,4 +280,27 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - espacios en el nombre frente a `mtllib` y `map_Kd` del OBJ;
     - plantilla para un archivo ilegible;
     - perfiles ICC ignorados.
+## 2026-12-05 · Desarrollador (tarea 2.4, segmentación e imagen preparada)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.3, sobre la rama de la 2.1 (`e0612bb`).
+- **Pedido**: tarea 2.4, issue [#11](https://github.com/JustinBr88/conversor3d/issues/11). El Director autorizó el commit, el push y el PR.
+- **Producido**:
+  - `conversor3d/segmentacion.py`:
+    - `mascara_objeto` (B3): usa el alfa útil sin invocar la quita de fondo; si no lo hay, llama al `QuitadorFondo` una vez. Toma las componentes 8-conexas con `skimage.measure.label`, descarta las de menos del 1 % con el aviso `varios_objetos` y lanza `ErrorSinObjeto` si, después de filtrar, queda menos del 0,1 %. Conserva el alfa suave a ≤ 2 px (disco euclídeo) de lo que queda;
+    - `preparar_imagen` (B1): mezcla por alfa sobre gris 128 a la resolución de la foto y remuestrea con LANCZOS la región exacta del cuadro (caja en coma flotante, `resize(box=...)`): 512×512, objeto al 85 % y centrado;
+    - el adaptador `quitador_rembg` (A14): import perezoso y sesión en caché por la ruta resuelta.
+  - `tests/test_segmentacion.py`: 44 pruebas. Cubren los cuatro escenarios, los umbrales de B3, seis encuadres (con reducción, ampliación ×22 y el objeto pegado al borde) y el adaptador con un `rembg` falso. Una prueba confirma, en un proceso aparte, que el módulo no importa rembg, onnxruntime, pymatting, torch, gradio, mcp ni transformers.
+- **Verificación**: `uv sync --locked` y `uv run pytest`: 158 pruebas en verde. Una prueba de mutación a mano dejó 9 defectos sembrados; las pruebas los detectaron todos después de sumar los casos diagonales del alfa suave. No se corrió `uv build`, no se descargó `u2net.onnx` ni se ejecutó rembg con un modelo real.
+- **Hallazgos**:
+  - Se verificó la API de rembg 2.0.89 leyendo su código en `.venv`. `new_session("u2net_custom", model_path=...)` existe y no descarga nada: su `download_models` solo valida la ruta. Pero **rechaza con `ValueError` cualquier `model_path` fuera de `U2NET_HOME`** (o de `~/.u2net` y `~/.rembg`). El adaptador apunta `U2NET_HOME` a la carpeta del modelo mientras crea la sesión y después restaura su valor; la sesión no la vuelve a leer.
+  - Con eso, el `U2NET_HOME=<models>/rembg` de `activar_offline` (2.2, design §6.8) deja de ser necesario para rembg, aunque no estorba.
+  - Si falta onnxruntime, `rembg/bg.py` llama a `sys.exit(1)` al importarse. El adaptador importa onnxruntime antes, para que salga un `ImportError` común.
+  - La caja del 85 % es la de la máscara binaria (α ≥ 128). El borde suave puede asomar unos 2·escala px más allá.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos menores. Se corrigieron 4 en `0425fd3`:
+  - la caché por ruta resuelta;
+  - import de onnxruntime antes que rembg;
+  - formas distintas en `preparar_imagen`;
+  - esta entrada y la marca en `tasks.md`.
+
+  El quinto, el halo del borde suave, se documentó en vez de cambiar el encuadre.
 - **Corrección humana**: ninguna por ahora.
