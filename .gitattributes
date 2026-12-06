@@ -1,0 +1,4 @@
+# Los SHA256SUMS de scripts/obtener_modelos.py, con LF en todas las plataformas:
+# así el archivo versionado es byte a byte el que se generó, y `sha256sum -c` lo lee
+# igual en Windows (core.autocrlf), Linux y Colab.
+models/*/SHA256SUMS text eol=lf
