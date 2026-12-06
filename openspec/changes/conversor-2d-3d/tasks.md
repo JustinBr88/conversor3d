@@ -98,7 +98,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
   Desarrollador · dep. 1.3 · `ci/5-pytest` · 1 h · ∥ 1.2, 1.6
 - [ ] 1.5 [#6](https://github.com/JustinBr88/conversor3d/issues/6) **Check obligatorio en `main`** [demo]: sumar el job de 1.4 como status check requerido en la protección de `main` (`gh api`; acción externa). **Hecho:** un PR con el CI en rojo no se puede fusionar. `[proceso · CLAUDE.md]`
   Orquestador, con visto bueno del Director · dep. 1.4 · sin rama (configuración) · 0,25 h
-- [ ] 1.6 [#7](https://github.com/JustinBr88/conversor3d/issues/7) **Determinismo de xatlas (C2)** [entrega]: `scripts/determinismo_xatlas.py` despliega 20 veces la misma icoesfera de 81 920 caras y compara `vmapping`, caras y UV bit a bit; si difieren, buscar una opción de un hilo (sin verificar). Resultado en `docs/compatibilidad.md`. **Hecho:** el informe dice "determinista" o abre la decisión 0.5. `[cli · RF-09]`
+- [x] 1.6 [#7](https://github.com/JustinBr88/conversor3d/issues/7) **Determinismo de xatlas (C2)** [entrega]: `scripts/determinismo_xatlas.py` despliega 20 veces la misma icoesfera de 81 920 caras y compara `vmapping`, caras y UV bit a bit; si difieren, buscar una opción de un hilo (sin verificar). Resultado en `docs/compatibilidad.md`. **Hecho:** el informe dice "determinista" o abre la decisión 0.5. `[cli · RF-09]`
   Explorador · dep. 1.3 · `test/7-determinismo-xatlas` · 0,5 h · ∥ 1.4, fase 2
 
 ## Fase 2: Núcleo y entrada (6 h, dom 6)

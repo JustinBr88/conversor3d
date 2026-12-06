@@ -80,9 +80,62 @@ En Linux, `torch` 2.15.0 de PyPI depende, con el marcador `sys_platform == 'linu
 
 ## 1.6 · Determinismo de xatlas (C2)
 
-Tarea 1.6, issue [#7](https://github.com/JustinBr88/conversor3d/issues/7).
+Tarea 1.6, issue [#7](https://github.com/JustinBr88/conversor3d/issues/7). Fecha: **2026-12-05**.
 
-**Pendiente.** Resultado de `scripts/determinismo_xatlas.py`: 20 despliegues de la misma icoesfera de 81 920 caras, con `vmapping`, caras y UV comparados bit a bit. Registrar la versión de xatlas, la fecha, la conclusión ("determinista" o no) y, si no lo es, la opción de un hilo que se buscó. Si no es determinista, se abre la decisión 0.5.
+**Veredicto: determinista.** Con las dos mallas que xatlas pudo desplegar, las 40 corridas de cada una (20 en un mismo proceso y 20 en procesos separados) dieron `vmapping`, caras y UV idénticos bit a bit. **La decisión 0.5 no se activa.** Sin embargo, la icoesfera regular de 81 920 caras que pedía la tarea **hace caer a xatlas** antes de dar un resultado (ver más abajo).
+
+- **Entorno:** xatlas 0.0.11 (rueda `cp312-win_amd64` subida a PyPI el 2025-07-04, según `uv.lock`), numpy 2.5.5, trimesh 5.2.2, CPython 3.12.13 y Windows 11 Pro (10.0.26200), en un 11th Gen Intel Core i7-1165G7 @ 2,80 GHz con 8 hilos lógicos.
+- **Script:** `uv run python scripts/determinismo_xatlas.py --malla <malla>`, con 20 corridas por escenario por defecto.
+  - Cada escenario corre en procesos hijos: uno hace las 20 corridas seguidas y los otros 20 hacen una corrida cada uno.
+  - Compara los bits de cada valor contra la primera corrida que terminó.
+  - Sale con 0 si todo coincide, 1 si algo difiere y 2 si xatlas se cae o no termina.
+
+### Resultados
+
+| Malla (`--malla`) | Caras | Mismo proceso | Procesos separados | `parametrize`: mediana (mín.–máx.) | Proceso de una corrida: mediana | Salida |
+|---|---|---|---|---|---|---|
+| `icoesfera`: regular, subdivisión 6 (la de la tarea) | 81 920 | Se cae en la corrida 1 | Se caen los 20 | — | — | 2 |
+| `perturbada`: la misma, con ruido gaussiano σ = 1e-4 (semilla 0) | 81 920 | 20/20 idénticas | 20/20 idénticas | 13,3 s (11,2–43,2) | 14,3 s | 0 |
+| `decimada`: la icoesfera decimada a 20 000 caras con fast-simplification | 20 000 | 20/20 idénticas | 20/20 idénticas | 3,6 s (2,8–5,7) | 4,6 s | 0 |
+
+- **Proceso de una corrida:** incluye el arranque de Python, la importación de numpy y xatlas y el despliegue.
+- **Tiempos:** se midieron mientras otras sesiones usaban la PC, así que son orientativos. El máximo de 43 s es un pico aislado. Las mediciones de la tubería van en `docs/mediciones.md`.
+- **Huellas:** primeros 16 dígitos del SHA-256 de la referencia, para comparar con otra máquina, como el CI de Linux.
+  - `decimada`: `vmapping` `b8a885da044956b0`, caras `f4d01df80f36c5a2`, UV `3920b360f319cd37`.
+  - `perturbada`: `vmapping` `ffcc8d5fe3c391fa`, caras `837c045b1dfdf8bd`, UV `3630e8f56cec1f19`.
+
+### Hilos y opciones
+
+- **Multihilo:** la rueda corre con varios hilos. `xatlas.Atlas()` crea 7 hilos de trabajo (8 hilos lógicos menos 1), y durante `parametrize` el proceso usó ≈ 2,1 s de CPU por segundo de reloj con la icoesfera de subdivisión 5. Aun así, todas las corridas dieron el mismo resultado.
+- **Sin opción de un hilo ni de semilla:**
+  - En el módulo instalado, `parametrize` solo recibe posiciones, índices, normales y UV, y `ChartOptions` y `PackOptions` no tienen campos de hilos ni de semilla (verificado).
+  - En el código fuente de xatlas, el multihilo depende de la macro de compilación `XA_MULTITHREADED`, que vale 1 por defecto. Desactivarlo exigiría compilar los bindings, y no hizo falta.
+
+### Caída con la icoesfera regular de 81 920 caras
+
+- **Se cae siempre:** `xatlas.parametrize` termina el proceso con *access violation* (0xC0000005) en los 21 procesos que la intentaron, en menos de 2 s por proceso, importaciones incluidas.
+  - También se cae con `Atlas.generate` y `PackOptions(resolution=1024, padding=4)`, la llamada de `desplegar_uv` (design §6.2).
+  - Lo mismo pasa con la malla escalada × 100, rotada, con las caras barajadas, con ruido de 1e-6 y con el proceso fijado a un solo núcleo.
+- **No se cae con:**
+  - la icoesfera de subdivisión 5 (20 480 caras, 5,9 s);
+  - la de subdivisión 6 con ruido de 1e-4 o 1e-3;
+  - la de subdivisión 6 decimada a 20 000, 30 000, 40 000, 50 000, 60 000 o 70 000 caras;
+  - esferas UV cerradas de 56 640, 101 120 y 158 400 caras;
+  - una rejilla plana de 81 920 caras;
+  - la icoesfera abierta, sin una cara.
+- **Issue conocido:** coincide con el issue abierto [jpcy/xatlas#146](https://github.com/jpcy/xatlas/issues/146), "icosphere causes crash": una icoesfera de ≈ 40 000 vértices (la nuestra tiene 40 962) que se cae en `BoundingBox2D::convexHull`.
+  - Según el issue, el autor publicó un arreglo en el commit `0f7275f` del 2026-02-02.
+  - La rueda 0.0.11 es del 2025-07-04 y es la última versión en PyPI, así que no puede traerlo.
+  - Que la causa sea la misma está **sin verificar**: no se depuró el binario.
+
+### Consecuencias
+
+- **Paridad (7.3 y 8.3):** con estas versiones, `desplegar_uv` da los mismos UV en la CLI y en la web. La paridad estricta (PNG idéntico) es posible si el resto del horneado también es determinista; la decisión 0.5 queda sin activar.
+- **Pruebas:** ninguna prueba con xatlas real (`test_textura.py` y otras) debe usar la icoesfera regular de 81 920 caras (`icosfera(6)` de `conftest.py`), porque se cae el proceso de pytest entero. Sirven la icoesfera de subdivisión 5 o menos, o una malla decimada.
+- **Tubería:** xatlas corre después de decimar (20 000 caras por defecto, hasta 100 000) sobre mallas irregulares de marching cubes. Las esferas cerradas irregulares de hasta 158 400 caras no lo hicieron caer, pero que una malla real tampoco lo haga está **sin verificar**; lo ve la 6.3. Si se cayera, hay tres opciones:
+  - mover los vértices un ε antes de desplegar, que cambia la geometría muy poco;
+  - compilar xatlas con el arreglo, que sale del lock y requiere aprobación;
+  - correr xatlas en un proceso hijo, para dar un error legible en vez de cerrar la app.
 
 ---
 
