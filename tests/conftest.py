@@ -7,6 +7,9 @@ Esta base (tarea 2.1) trae mallas sintéticas (icoesfera y caja), imágenes
 sintéticas, el doble ``QuitadorFondoFalso`` y la fixture *autouse* ``sin_red``.
 Las fixtures de mallas, imágenes y dobles son fábricas: devuelven una función (o la
 clase del doble) que la prueba llama con los argumentos que necesita.
+
+La tarea 2.2 suma la fixture *autouse* ``sin_pesos``: ninguna prueba puede cargar
+pesos reales, salvo las marcadas con ``@pytest.mark.integracion``.
 """
 
 from __future__ import annotations
@@ -14,14 +17,19 @@ from __future__ import annotations
 import functools
 import ipaddress
 import socket
-from collections.abc import Callable
+import sys
+import threading
+from collections.abc import Callable, Iterator
+from importlib.machinery import ModuleSpec
 from pathlib import Path
-from typing import Literal
+from types import FunctionType, ModuleType
+from typing import Final, Literal
 
 import numpy as np
 import pytest
 from PIL import Image
 
+from conversor3d.modelos import VARIABLE_MODELOS
 from conversor3d.tipos import Malla
 
 # --- Mallas sintéticas ------------------------------------------------------------
@@ -359,3 +367,163 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(socket.socket, "connect", connect_local)
     monkeypatch.setattr(socket.socket, "connect_ex", connect_ex_local)
     monkeypatch.setattr(socket.socket, "sendto", sendto_local)
+
+
+# --- Sin pesos (autouse) ----------------------------------------------------------
+
+
+class PesosBloqueados(RuntimeError):
+    """Una prueba intentó cargar pesos reales de un modelo (RNF-05).
+
+    Como ``ConexionBloqueada``, no hereda de ``OSError``: una biblioteca que captura
+    ``OSError`` para probar otra ruta no la traga, y la prueba falla.
+    """
+
+
+_CARGADORES_DE_PESOS: Final[dict[str, tuple[str, ...]]] = {
+    "torch.serialization": ("load",),
+    "torch": ("load",),
+    "onnxruntime": ("InferenceSession",),
+    "safetensors": ("safe_open",),
+    "safetensors.torch": ("safe_open", "load_file", "load"),
+    "safetensors.numpy": ("safe_open", "load_file", "load"),
+}
+"""Por módulo, lo que lee pesos de disco: ``torch.load`` (TripoSR, design §6.6, y
+``from_pretrained`` de transformers), ``onnxruntime.InferenceSession`` (rembg, A14) y
+safetensors (tarea 3.8 y transformers)."""
+
+_BLOQUEO_PESOS = threading.Event()
+"""Activo mientras corre una prueba con ``sin_pesos``. Es global del proceso, así que
+también bloquea los hilos que abre la prueba (p. ej. ``completar`` en la web, A21)."""
+
+
+def _vigilada(original: Callable[..., object], nombre: str) -> Callable[..., object]:
+    """Envuelve un cargador: falla con ``PesosBloqueados`` si ``_BLOQUEO_PESOS`` está activo."""
+
+    @functools.wraps(original, updated=())
+    def cargar(*args: object, **kwargs: object) -> object:
+        if _BLOQUEO_PESOS.is_set():
+            raise PesosBloqueados(
+                f"sin_pesos: la prueba intentó cargar pesos con {nombre}; las pruebas usan "
+                "dobles, y las que necesitan los pesos llevan @pytest.mark.integracion"
+            )
+        return original(*args, **kwargs)
+
+    cargar.vigilada_por_sin_pesos = True  # type: ignore[attr-defined]
+    return cargar
+
+
+def _vigilar(modulo: ModuleType) -> None:
+    """Vigila los cargadores de ``modulo`` (una sola vez).
+
+    Una clase que define su ``__init__`` en Python (``InferenceSession``) conserva su
+    identidad: se envuelve ese ``__init__``, así ``isinstance`` y las subclases siguen
+    funcionando. Una clase de una extensión (``safe_open``, que construye y abre el
+    archivo en ``__new__``) y una función se reemplazan por su versión vigilada.
+    """
+    for atributo in _CARGADORES_DE_PESOS.get(modulo.__name__, ()):
+        original = getattr(modulo, atributo, None)
+        if original is None or getattr(original, "vigilada_por_sin_pesos", False):
+            continue
+        nombre = f"{modulo.__name__}.{atributo}"
+        init = vars(original).get("__init__") if isinstance(original, type) else None
+        if isinstance(init, FunctionType):
+            if not getattr(init, "vigilada_por_sin_pesos", False):
+                original.__init__ = _vigilada(init, nombre)  # type: ignore[misc]
+            continue
+        setattr(modulo, atributo, _vigilada(original, nombre))
+
+
+class _CargadorVigilado:
+    """Cargador de importación que ejecuta el módulo con el cargador real y lo vigila."""
+
+    def __init__(self, original: object) -> None:
+        self._original = original
+
+    def create_module(self, spec: ModuleSpec) -> ModuleType | None:
+        crear = getattr(self._original, "create_module", None)
+        return None if crear is None else crear(spec)  # None: el módulo por defecto
+
+    def exec_module(self, modulo: ModuleType) -> None:
+        self._original.exec_module(modulo)  # type: ignore[attr-defined]
+        _vigilar(modulo)
+
+    def __getattr__(self, nombre: str) -> object:  # get_code, get_source, get_resource_reader…
+        return getattr(self._original, nombre)
+
+
+class _BuscadorVigilante:
+    """Buscador de ``sys.meta_path`` que vigila los módulos de ``_CARGADORES_DE_PESOS``.
+
+    Hace falta porque los adaptadores importan torch y rembg adentro de sus funciones
+    (A11, A14): el módulo puede llegar a mitad de una prueba. Como el ``from torch.
+    serialization import load`` de ``torch/__init__.py`` corre después de vigilar el
+    submódulo, también los alias que se toman al importar quedan vigilados.
+    """
+
+    def find_spec(
+        self, nombre: str, ruta: object, objetivo: ModuleType | None = None
+    ) -> ModuleSpec | None:
+        if nombre not in _CARGADORES_DE_PESOS:
+            return None
+        for buscador in sys.meta_path:
+            if buscador is self or not hasattr(buscador, "find_spec"):
+                continue
+            spec = buscador.find_spec(nombre, ruta, objetivo)
+            if spec is None:
+                continue
+            if spec.loader is not None and not isinstance(spec.loader, _CargadorVigilado):
+                spec.loader = _CargadorVigilado(spec.loader)
+            return spec
+        return None
+
+
+def _instalar_vigilancia_de_pesos() -> None:
+    """Se instala al cargar este conftest, antes de recolectar las pruebas.
+
+    Así también quedan vigilados los módulos que un archivo de prueba importa arriba
+    de todo. Los envoltorios no se quitan: fuera de ``sin_pesos`` delegan sin más.
+    """
+    sys.meta_path.insert(0, _BuscadorVigilante())
+    for nombre in _CARGADORES_DE_PESOS:
+        if nombre in sys.modules:
+            _vigilar(sys.modules[nombre])
+
+
+_instalar_vigilancia_de_pesos()
+
+
+@pytest.fixture(autouse=True)
+def sin_pesos(
+    request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Iterator[Path | None]:
+    """Hace fallar toda carga real de pesos, en todas las pruebas (RNF-05, design §7).
+
+    Dos capas:
+
+    1. ``CONVERSOR3D_MODELOS`` apunta a una carpeta que no existe (una por prueba):
+       ``dir_modelos()`` no tiene pesos y ``estado_modelos`` informa los 4 archivos
+       como faltantes, el "entorno sin pesos en models/" de la spec calidad. La
+       fixture devuelve esa ruta.
+    2. ``torch.load``, ``onnxruntime.InferenceSession`` y los cargadores de
+       safetensors lanzan ``PesosBloqueados``, aunque reciban una ruta explícita a
+       ``models/`` o a una caché fuera del repo (``~/.u2net``, la de Hugging Face).
+
+    Las pruebas con ``@pytest.mark.integracion`` quedan fuera: usan los pesos de
+    ``models/``, y la fixture devuelve ``None``.
+
+    Límites conocidos: no vigila otros cargadores (``numpy.load``, ``pickle``, un
+    ``open`` a mano) ni un alias que se haya tomado antes de cargar este conftest.
+    """
+    if request.node.get_closest_marker("integracion") is not None:
+        yield None
+        return
+    sin_modelos = tmp_path_factory.mktemp("sin_pesos") / "models"
+    monkeypatch.setenv(VARIABLE_MODELOS, str(sin_modelos))
+    _BLOQUEO_PESOS.set()
+    try:
+        yield sin_modelos
+    finally:
+        _BLOQUEO_PESOS.clear()
