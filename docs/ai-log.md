@@ -253,4 +253,31 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - rembg 2.0.89 rechaza un `model_path` de `u2net_custom` fuera de `U2NET_HOME` (`validate_model_path`). Por eso `activar_offline` fija `U2NET_HOME` siempre, aunque §6.8 pedía `setdefault` para todas: es un desvío del diseño, a revisión del Director, y afecta a la 2.4.
   - En esta PC, una directiva de Control de aplicaciones de Windows bloquea `pytest.exe`; `uv run python -m pytest` corre la misma suite.
 - **Revisión** (`code-review`, Revisor): 5 hallazgos. Se corrigieron 2: `sin_pesos` cambiaba la clase `InferenceSession` por una función, lo que rompía `isinstance` y las subclases (ahora se envuelve su `__init__`), y el cargador no toleraba cargadores sin `create_module`. Quedan anotados en el PR, sin cambios: el desvío de `U2NET_HOME`, los ≈ 15 s que suma la prueba que importa torch y una carpeta temporal vacía por prueba.
+## 2026-12-05 · Desarrollador (tarea 2.3, entrada de imagen)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.4, sobre la rama de la 2.1 (todavía sin fusionar).
+- **Pedido**: tarea 2.3, issue [#10](https://github.com/JustinBr88/conversor3d/issues/10). El Director autorizó el commit, el push y el PR.
+- **Producido**:
+  - `conversor3d/entrada.py`: `cargar_imagen` acepta solo JPG, PNG y WebP, detectados por contenido (`Image.open(..., formats=...)`). Además:
+    - aplica la orientación EXIF y toma el primer cuadro (B2);
+    - pasa gris, paleta, blanco y negro, CMYK y gris de 16 bits a RGB, o a RGBA si hay transparencia;
+    - reduce a 4096 px de lado largo con LANCZOS y el aviso `reduccion`;
+    - convierte `DecompressionBombError` en `ErrorEntrada` (B14).
+  - `conversor3d/exportacion.py`, solo con `nombre_seguro` (B4). Reemplaza por `_` los caracteres no válidos de Windows y los puntos o espacios finales. A los nombres reservados (`CON`, `NUL.tar`, `COM¹`…) les pega `_` en la parte reservada. Un nombre vacío da `modelo`.
+  - `tests/test_entrada.py` y `tests/test_exportacion.py`. Las imágenes se generan en `tmp_path`.
+- **Verificación**: `uv sync --locked` pasa y `uv run pytest` da 251 pruebas en verde (137 nuevas). Pasan "Imagen admitida", "Formato no admitido o archivo corrupto" (`.bmp`, texto renombrado a `.png`, JPG truncado y 7 casos más), "Imagen muy grande", "Límite exacto" y la imagen inexistente con la ruta. Una mutación confirmó que las pruebas de 16 bits detectan el recorte. No se corrió `uv build`.
+- **Decisiones y hallazgos**:
+  - Pillow pasa un PNG gris de 16 bits (`I;16`) a RGB recortando a 255, así que un gris medio quedaba blanco. Se escala a 8 bits aparte.
+  - Pillow reduce RGBA con el alfa premultiplicado: el color del fondo transparente no se mezcla en los bordes.
+  - Los mensajes de formato y de bomba nombran el archivo con su extensión (`dibujo.bmp: …`). El de imagen inexistente lleva la ruta tal como llegó.
+  - El lado corto se redondea con la mitad hacia arriba, en enteros. Por ejemplo, 8192×5 da 4096×3, mientras que `round()` daría 2.
+  - Un archivo que existe pero no se puede leer (sin permiso) no tiene plantilla y queda como error inesperado.
+- **Revisión** (`code-review`, Revisor): 6 hallazgos.
+  - Importante y corregido: un WebP con EXIF ilegible lanzaba `SyntaxError` y llegaba como "error interno". Ahora la foto queda sin rotar.
+  - Menor y documentado: el rechazo de truncados depende de `LOAD_TRUNCATED_IMAGES = False`.
+  - Quedan para el Director o la fase 5:
+    - nombres de más de 255 caracteres con `_textura.png`;
+    - espacios en el nombre frente a `mtllib` y `map_Kd` del OBJ;
+    - plantilla para un archivo ilegible;
+    - perfiles ICC ignorados.
 - **Corrección humana**: ninguna por ahora.
