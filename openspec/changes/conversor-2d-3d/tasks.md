@@ -96,8 +96,8 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [x] 0.5 **C2, paridad píxel a píxel**: solo si 1.6 muestra que xatlas no es determinista y no aparece una opción de un hilo. **Recomendada: relajar** la paridad a "mismas posiciones y triángulos, y color muestreado en los vértices ± 1/255" (design §10). Afecta 7.3 y 8.3. **Respuesta (2026-12-05): aceptada la recomendada, si 1.6 la activa.**
 - [ ] 0.6 **Los 16 temas de laboratorio**: el Director pasa la lista (pendiente; no se inventan). **Recomendada: pasarla a más tardar el 7-dic** (con 0.9; antes era el 8), para que 10.6 los mapee el 8 y, si alguno queda sin cubrir, entre una tarea chica antes del congelamiento del 10-dic a las 12:00.
 - [ ] 0.7 **Plan y acciones externas**: aprobar este `tasks.md` (merge del PR de `docs/sdd-v2-diseno-y-tareas`) y autorizar: (a) que el Orquestador cree issues, etiquetas y milestones (1.1); (b) las descargas: clonar TripoSR en un commit fijado (3.2); los pesos de 3.3: `model.ckpt` (1 677 246 742 bytes, de `huggingface.co/stabilityai/TripoSR`), `u2net.onnx` y `dino-vitb16/config.json` (fuente y tamaño sin verificar); y, si se usa, el binario del glTF Validator (5.3). **Recomendada: aprobar.** La descarga de pesos también la puede correr el Director con `scripts/obtener_modelos.py`. **Respuesta (2026-12-05): aprobados el plan (PR #1 fusionado en `af212ef`) y (a) (issues #2 a #54); (b) queda abierta: cada descarga se pide por separado al llegar a 3.2, 3.3 y 5.3.**
-- [x] 0.8 **Compuerta del MCP (jue 10-dic)**: si H4 (la web convierte) se cumple ese día, se hace la fase 8; si no, se omite (RF-11 es MAY) y queda como mejora futura en el README. **Recomendada: esa regla.** **Respuesta (2026-12-05): aceptada la regla.** La reemplaza 0.9 (a) si se aprueba.
-- [ ] 0.9 **Fecha tope del 10-dic y recortes**: el 2026-12-05 el Director fijó como fecha tope el **jueves 10-dic** para todo lo entregable: código, documentos, release y entrega en Teams. La presentación sigue el 14-dic. Para que entren las ≈ 65 h que quedan:
+- [x] 0.8 **Compuerta del MCP (jue 10-dic)**: si H4 (la web convierte) se cumple ese día, se hace la fase 8; si no, se omite (RF-11 es MAY) y queda como mejora futura en el README. **Recomendada: esa regla.** **Respuesta (2026-12-05): aceptada la regla.** La reemplaza 0.9 (a), aprobada el 2026-12-06: la fase 8 queda fuera.
+- [x] 0.9 **Fecha tope del 10-dic y recortes**: el 2026-12-05 el Director fijó como fecha tope el **jueves 10-dic** para todo lo entregable: código, documentos, release y entrega en Teams. La presentación sigue el 14-dic. Para que entren las ≈ 65 h que quedan:
   - **(a)** La fase 8 (MCP) queda fuera y se retira la compuerta 0.8. RF-11 es MAY: queda como mejora futura en el README. Ahorra 5,5 h y simplifica 9.5, 9.6, 10.2 y 10.3.
   - **(b)** 4.4 (moderngl) y 5.3 (validador en pytest) quedan fuera del calendario. 9.3 usa la versión web del glTF Validator, que no requiere descargar el binario.
   - **(c)** 9.7 se hace en una sola pasada, el 10-dic.
@@ -109,6 +109,8 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
   **Recomendada: aprobar (a)–(g).** Alternativas:
   - mantener la fase 8 con una compuerta el mié 9 a las 18:00, que suma 5,5 h el 10-dic a costa de los documentos;
   - sin (g), el Director fusiona cada PR, unos 40 en total, y cada espera se suma a la ruta crítica.
+
+  **Respuesta (2026-12-06): aprobados (a)–(g).** (e) ya está aplicado en GitHub, y (g) quedó anotado en el `CLAUDE.md`.
 
 ## Fase 1: Entorno y proceso (5 h, sáb 5)
 
@@ -200,7 +202,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
 - [ ] 7.5 [#34](https://github.com/JustinBr88/conversor3d/issues/34) **Verificaciones V1–V10** [demo]: en el navegador y contra la versión de Gradio del lock (design §6.7): V1 `gr.File` conserva el nombre base y el SHA-256; V2 `camera_position` desde un evento; V3 variante de Convertir; V4 `DownloadButton` primario; V5 `gr.Number` fuera de rango; V6 modo oscuro → página clara; V7 selectores de `Model3D` y `File` fijados en `app.css`; V8, confirmado en 7.4; V9 `Model3D` sin red; V10 foco y `aria-live`. Aplicar el "Si falla" de cada una y comparar con los cinco estados de la maqueta a 1440×900, 820 y 375 px. **Hecho:** `docs/compatibilidad.md` registra cada V con resultado, versión de Gradio y fecha; ninguna queda sin resolver o sin escalar. `[interfaz-web · RF-08; calidad · RNF-01; guía §8, §11]`
   QA (verifica) + Desarrollador (corrige) · dep. 7.4 · `fix/34-verificaciones-web` · 2,5 h · ∥ 9.2, 9.3
 
-## Fase 8: Servidor MCP, opcional (RF-11) (5,5 h; fuera del plan si se aprueba 0.9 (a))
+## Fase 8: Servidor MCP, opcional (RF-11) (5,5 h; fuera del plan por 0.9 (a))
 
 Si 1.3 aplicó el plan B, se usa `FastMCP` de `mcp` 1.x (`mcp.server.fastmcp`; la ubicación de `ToolError` y el cliente en memoria están sin verificar) y el cambio queda en `mcp_herramientas.py` y sus pruebas.
 
