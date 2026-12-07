@@ -29,12 +29,38 @@ Tarea 3.5, issue [#16](https://github.com/JustinBr88/conversor3d/issues/16).
 
 Tarea 4.3, issue [#22](https://github.com/JustinBr88/conversor3d/issues/22).
 
-**Pendiente.** Tiempo de `hornear` a 1024 y a 2048 px en el i7, con la fecha. Si a 2048 px supera los 10 s (umbral provisional), se activa la tarea 4.4 (respaldo con moderngl).
+**Veredicto: 1,6 s a 2048 px, muy por debajo del umbral de 10 s. La tarea 4.4 (respaldo con moderngl) no se activa.**
 
-| Resolución | Malla (triángulos) | Tiempo de `hornear` | Fecha |
+- **Equipo y versiones:** i7-1165G7 (8 hilos lógicos), Windows 11 Pro 10.0.26200, CPython 3.12.13, numpy 2.5.5 y xatlas 0.0.11.
+- **Malla:** la `icosfera(5)` de `tests/conftest.py`, de 20 480 caras, cerca del objetivo por defecto de 20 000. Con el campo de color sintético de la spec (la posición normalizada) y el despliegue de `desplegar_uv` a la misma resolución.
+- **Cómo se midió:** `time.perf_counter` alrededor de cada llamada, mediana de 5 corridas en un mismo proceso. Hubo otras sesiones usando la PC al mismo tiempo, así que los tiempos son orientativos.
+
+| Resolución | Malla (triángulos) | Tiempo de `hornear` (mediana; mín.–máx.) | Fecha |
 |---|---|---|---|
-| 1024 px | | | |
-| 2048 px | | | |
+| 1024 px | 20 480 | 0,40 s (0,34–0,46) | 2026-12-06 |
+| 2048 px | 20 480 | 1,63 s (1,55–1,93) | 2026-12-06 |
+
+- **Qué pesa:** `hornear` incluye `rasterizar_uv`, el campo de color, la dilatación y el relleno.
+  - La primera versión de la dilatación recorría la imagen entera en cada paso, y a 2048 px se llevaba más de la mitad del tiempo (≈ 1,7 s de 3,3 s).
+  - La versión final calcula solo el frente de cada paso y da los mismos colores, verificado en 30 casos aleatorios.
+  - Con el campo real de TripoSR, la consulta de color va a pesar más que este campo sintético. Lo mide la 6.3.
+
+### `desplegar_uv` y el costo del proceso hijo
+
+xatlas corre en un proceso hijo (`conversor3d/_proceso_xatlas.py`) para que su caída con la icoesfera regular no tumbe la app (`docs/compatibilidad.md`, sección 1.6). Mismas condiciones, mediana de 5:
+
+| Medición | 1024 px | 2048 px |
+|---|---|---|
+| xatlas en el mismo proceso | 5,21 s | 5,82 s |
+| `desplegar_uv` (hijo, ida y vuelta de los arrays y validación) | 5,66 s | 6,26 s |
+| **Costo del proceso hijo** | **0,45 s** | **0,44 s** |
+
+- **Arranque solo:** `python -I` más los imports de numpy y xatlas tarda 0,50 s de mediana (0,48–0,53). Eso es casi todo el costo del hijo.
+- **Icoesfera regular de 81 920 caras**, a 1024 px:
+  - el primer intento cae con 0xC0000005 en 0,66 s;
+  - el reintento, con las posiciones perturbadas solo para xatlas (σ = 1e-4 de la diagonal), despliega en 29,4 s y da UV válidas;
+  - en total, 30,1 s.
+- **xatlas no da un atlas de R×R:** con `texels_per_unit = 0`, el atlas mide entre 1,0 y 1,3 veces R por lado. Por ejemplo, 914×1196 con R = 1024 y 20 480 caras. `desplegar_uv` reescala las UV con un solo factor. Pedir R×R exacto con `texels_per_unit` fijo exige un segundo `generate`, que repite el cálculo de las cartas y duplica estos tiempos.
 
 ---
 

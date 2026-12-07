@@ -160,6 +160,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Con `prune-cache`, la caché que se guarda pesa ≈ 0,4 MB: solo la rueda de `antlr4-python3-runtime`, que uv construye desde el sdist.
   - En el CI, uv y Python no están fijados: el CI usa uv 0.13.13 y CPython 3.12.16, y esta PC, uv 0.11.32 y CPython 3.12.13. `uv sync --locked` aceptó el lock igual.
 - **Corrección humana**: ninguna. El Director autorizó el commit, el push y el PR de esta tarea.
+
 ## 2026-12-05 · Explorador (tarea 1.2, licencias y ruedas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `sdd-explore`. Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.4, 1.6 y 2.1.
@@ -189,6 +190,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Para 0.7 (b): `u2net.onnx` pesa 175 997 641 bytes y el `config.json` de DINO, 454. `tsr` llama a `hf_hub_download` para ese config, así que el parche P2 hace falta.
   - Engram no conectó en esta sesión; se siguió sin él.
 - **Corrección humana**: pendiente. E1 y E2 esperan la decisión del Director.
+
 ## 2026-12-05 · Explorador (tarea 1.6, determinismo de xatlas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó como sesión aparte el Orquestador, en paralelo con 1.2, 1.4 y 2.1. Usó un subagente para leer el código fuente de xatlas y de sus bindings, y los issues.
@@ -215,6 +217,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - las tres corridas completas del script (salidas 2, 0 y 0) y una de humo tras la revisión;
   - `uv run python -m pytest`: 2 pruebas en verde. `uv run pytest` no arrancó porque el Control de aplicaciones de Windows bloqueó el lanzador `pytest.exe` (error 4551); el código no tuvo que ver.
 - **Corrección humana**: pendiente de la revisión del PR por el Director.
+
 ## 2026-12-05 · Desarrollador (tarea 2.1, tipos, errores y base de pruebas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.2, 1.4 y 1.6.
@@ -253,6 +256,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - rembg 2.0.89 rechaza un `model_path` de `u2net_custom` fuera de `U2NET_HOME` (`validate_model_path`). Por eso `activar_offline` fija `U2NET_HOME` siempre, aunque §6.8 pedía `setdefault` para todas: es un desvío del diseño, a revisión del Director, y afecta a la 2.4.
   - En esta PC, una directiva de Control de aplicaciones de Windows bloquea `pytest.exe`; `uv run python -m pytest` corre la misma suite.
 - **Revisión** (`code-review`, Revisor): 5 hallazgos. Se corrigieron 2: `sin_pesos` cambiaba la clase `InferenceSession` por una función, lo que rompía `isinstance` y las subclases (ahora se envuelve su `__init__`), y el cargador no toleraba cargadores sin `create_module`. Quedan anotados en el PR, sin cambios: el desvío de `U2NET_HOME`, los ≈ 15 s que suma la prueba que importa torch y una carpeta temporal vacía por prueba.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-05 · Desarrollador (tarea 2.3, entrada de imagen)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.4, sobre la rama de la 2.1 (todavía sin fusionar).
@@ -280,6 +285,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - espacios en el nombre frente a `mtllib` y `map_Kd` del OBJ;
     - plantilla para un archivo ilegible;
     - perfiles ICC ignorados.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-05 · Desarrollador (tarea 2.4, segmentación e imagen preparada)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.3, sobre la rama de la 2.1 (`e0612bb`).
@@ -408,6 +415,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - importante: con el `config.yaml` real, que nombra `facebook/dino-vitb16`, `from_pretrained` fallaba siempre. Ahora usa `<carpeta>/dino-vitb16/`;
   - importante: el wheel llevaba `tsr` sin el aviso MIT. Ahora va con `license-files`;
   - menores: el error encadenado de P1, la prueba estática con `from … import`, la ruta absoluta de DINO documentada y una frase inexacta de `ORIGEN.md`.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-06 · Desarrollador (tarea 3.3, obtener modelos)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.4 y 4.1.
@@ -451,6 +460,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - la prueba de Ctrl+C no interrumpía a mitad de la lectura.
 
   El quinto es el `git pull` del hallazgo anterior: queda anotado en el PR.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-06 · Desarrollador (tarea 4.1, limpieza y decimación)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.3 y 3.4.
@@ -644,4 +655,58 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Todas las entradas de este log terminan con la misma línea ("Corrección humana"). Al resolver un conflicto con `merge=union`, o a mano en un merge, la resolución se queda con una sola copia: la entrada anterior pierde su cierre y la nueva queda pegada.
   - Pasó en #69, corregido antes del merge, y en #70, que se fusionó sin verlo; este commit devuelve el cierre a la entrada de la 3.4.
   - Para #71 y #72 se usó un driver de merge que solo acepta agregados al final del archivo. La unión se revisa antes de fusionar.
+  - Al revisar la integridad (cada entrada con su propio cierre) aparecieron cuatro cierres más, perdidos en los merges con `union` de la fase 2 y de la ola 1: los de 2.2, 2.3, 3.2 y 3.3, y la línea en blanco antes de siete encabezados. Un commit del Orquestador los devuelve en el PR de la 4.3 (#73), que además repetía la trampa con el merge manual de `main` en su rama; el rebase con el driver nuevo la deshizo.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 4.3, UV y horneado)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 6-dic, en paralelo con 5.1, 7.1 y 7.2. Se cortó por el límite de uso y se retomó desde cero en el mismo worktree.
+- **Pedido**: tarea 4.3, issue [#22](https://github.com/JustinBr88/conversor3d/issues/22), con la mitigación de la caída de xatlas (sección 1.6 de `docs/compatibilidad.md`), commit, push y PR.
+- **Producido**:
+  - `conversor3d/textura.py`:
+    - `desplegar_uv`:
+      - corre xatlas en un proceso hijo, con `resolution = R` y `padding = max(2, R/256)`;
+      - valida su salida: un atlas, mismas caras con el mismo giro y UV en [0, 1];
+      - reescala las UV con un solo factor.
+    - `rasterizar_uv`: NumPy determinista, con centro de texel, cajas agrupadas por potencias de 2, lotes de hasta 4 M candidatos (en franjas si una caja sola no entra) y empate a la cara de menor índice.
+    - `hornear`: campo en lotes de float32, `round(c·255)`, dilatación del frente y color medio en los vacíos.
+  - `conversor3d/_proceso_xatlas.py`: el script del hijo. Solo importa NumPy y xatlas, se lanza con `python -I`, intercambia arrays `.npy` sin pickle por stdin y stdout, y apaga el diálogo de error de Windows.
+  - `conversor3d/errores.py`: cinco detalles `DETALLE_*` y sus fábricas en `ErrorInterno`, para la caída, la excepción, el tiempo, la salida inválida, el color no finito y el horneado vacío.
+  - `tests/test_textura.py`: 45 pruebas. Cubren:
+    - el escenario de la spec;
+    - el no solapamiento, contra una rasterización independiente;
+    - la icoesfera regular de 81 920 caras;
+    - una caída real del hijo (`faulthandler._read_null`);
+    - una excepción en el hijo, el tiempo máximo y la salida ilegible;
+    - los lotes, el empate, la dilatación, los errores y el aislamiento de xatlas.
+  - `docs/mediciones.md`, sección 4.3: los tiempos.
+- **Mitigación elegida**: proceso hijo, más un reintento perturbado.
+  - Una caída del hijo (0xC0000005 o una señal) se reintenta una vez, con las posiciones perturbadas solo para xatlas (σ = 1e-4 de la diagonal, semilla 0). `vmapping` apunta a los vértices originales, así que la geometría no cambia.
+  - Si se cae de nuevo, `ErrorInterno`, con la sugerencia de cambiar los triángulos.
+  - Una excepción de Python en el hijo sale con el código 3 y da su mensaje, sin reintento.
+  - Se descartaron:
+    - `multiprocessing`, porque en Windows reimporta `__main__` (`app.py`, con gradio);
+    - solo perturbar, porque no garantiza nada (con 1e-6 se sigue cayendo);
+    - compilar xatlas con el arreglo, porque sale del lock.
+- **Verificación**:
+  - `uv run pytest`: 442 pruebas en verde, 1 omitida (ya lo estaba).
+  - Con la icoesfera regular, el primer intento cae con 0xC0000005 en 0,66 s y el reintento da UV válidas en 29 s.
+  - `hornear`, con 20 480 caras: 0,40 s a 1024 px y 1,63 s a 2048 px. La 4.4 no se activa.
+  - Costo del hijo: ≈ 0,45 s.
+  - No se corrió `uv build`.
+- **Hallazgos**:
+  - La API de xatlas 0.0.11 se verificó en el módulo instalado: `Atlas.add_mesh`, `generate(pack_options=…)` y `get_mesh(0)`.
+  - Con `texels_per_unit = 0`, el atlas no mide R×R: mide entre 1,0 y 1,3 veces R por lado, con las UV normalizadas por ancho y por alto. Forzar R×R exige un segundo `generate`, que duplica el tiempo. Por eso se reescala.
+    - Consecuencia: el padding efectivo es `padding · R / lado mayor`, unos 1,5 texeles a 512 px. Es un desvío menor de B7; la dilatación sí usa los pasos completos.
+  - xatlas conserva el orden, el giro y aun las caras de área nula.
+  - En Windows, `ctypes.string_at(0)` no tumba el proceso: ctypes lo convierte en `OSError`.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos.
+  - Corregidos:
+    - las excepciones del hijo se informaban como caída, con un reintento inútil;
+    - faltaba esta entrada.
+  - Descartado con prueba: que xatlas descartara las caras casi degeneradas.
+  - Aceptados y documentados:
+    - el padding efectivo menor a 512 px;
+    - los ≈ 30 s de la prueba con la icoesfera regular, que pide la tarea.
+- **Incidente**: un `uvx ruff` para revisar el estilo descargó ruff (9,9 MiB) a la caché de uv, contra la regla de no descargar. No tocó el repo ni `models/`.
 - **Corrección humana**: ninguna por ahora.
