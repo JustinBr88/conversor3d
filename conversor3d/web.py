@@ -117,12 +117,15 @@ class FichaFoto:
     formato: str
 
 
-def ficha_foto(ruta: Path | str) -> FichaFoto | None:
+def ficha_foto(ruta: Path | str | None) -> FichaFoto | None:
     """Describe la foto ``ruta`` para la copia del cuenco, o ``None`` si no se puede leer.
 
-    No valida: rechazar un formato, un tamaño o un archivo dañado es trabajo de
-    ``entrada.cargar_imagen``, que lo dice al convertir. Solo lee la cabecera.
+    Sin foto (``None``, lo que Gradio entrega al vaciar el cuenco) también devuelve
+    ``None``. No valida: rechazar un formato, un tamaño o un archivo dañado es trabajo
+    de ``entrada.cargar_imagen``, que lo dice al convertir. Solo lee la cabecera.
     """
+    if ruta is None:
+        return None
     ruta = Path(ruta)
     try:
         with Image.open(ruta) as imagen:
@@ -175,7 +178,7 @@ def _tiempo(segundos: float) -> str:
 # Un mensaje de ErrorEntrada empieza con el nombre de la foto ("foto.bmp: formato no
 # admitido…"), un dato del usuario que no se puede cambiar de mayúsculas. Los demás
 # mensajes que traen una ruta ("falta el archivo de modelo C:\…") no empiezan con ella.
-_EMPIEZA_CON_NOMBRE: Final = re.compile(r"[^:]*\.[A-Za-z0-9]{1,5}: ")
+_EMPIEZA_CON_NOMBRE: Final = re.compile(r"[^:/\\]*\.[A-Za-z0-9]{1,5}: ")  # el nombre base: sin ruta
 
 
 def _con_mayuscula(texto: str) -> str:

@@ -305,6 +305,32 @@ def test_ficha_conserva_el_nombre_tal_cual_sin_escapar(archivo_imagen: Callable[
     assert ficha.nombre == "a&b.png"
 
 
+def test_ficha_sin_foto_es_none():
+    # Gradio entrega None cuando el cuenco se vacía (.clear): no es un error.
+    assert ficha_foto(None) is None
+
+
+def test_ficha_de_una_foto_de_telefono_mpo_dice_jpg(tmp_path: Path):
+    # Pillow nombra MPO a los JPEG de varios cuadros que guardan los teléfonos.
+    ruta = tmp_path / "telefono.jpg"
+    cuadros = [Image.new("RGB", (30, 20), color) for color in ("red", "blue")]
+    cuadros[0].save(ruta, format="MPO", save_all=True, append_images=cuadros[1:])
+    with Image.open(ruta) as abierta:
+        assert abierta.format == "MPO"  # con un solo cuadro Pillow lo guarda como JPEG
+
+    assert ficha_foto(ruta) == FichaFoto("telefono.jpg", 30, 20, "JPG")
+
+
+def test_ficha_de_una_bomba_de_descompresion_es_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    ruta = tmp_path / "enorme.png"
+    Image.new("RGB", (100, 100)).save(ruta)
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 10)  # 10 000 px > 2 × 10: Pillow lo rechaza
+
+    assert ficha_foto(ruta) is None
+
+
 def test_ficha_sin_archivo_legible_es_none(tmp_path: Path):
     (tmp_path / "texto.png").write_text("no es una imagen", encoding="utf-8")
     (tmp_path / "vacia.png").write_bytes(b"")
@@ -732,6 +758,10 @@ def test_cinta_de_error_no_lleva_boton_propio():
         (
             "no se puede escribir en C:\\salida.v2: Permiso denegado",
             "No se puede escribir en C:\\salida.v2: Permiso denegado",
+        ),
+        (
+            "no se puede escribir en /home/u/salida.v2: Permiso denegado",
+            "No se puede escribir en /home/u/salida.v2: Permiso denegado",
         ),
     ],
 )
