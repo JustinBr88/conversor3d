@@ -456,16 +456,40 @@ def test_glb_es_determinista(modelo: ModeloFinal):
     ],
 )
 def test_glb_rechaza_formas_equivocadas(campo: str, valor: np.ndarray):
+    with pytest.raises(ValueError, match=campo):
+        glb_bytes(_modelo_minimo(**{campo: valor}))
+
+
+def _modelo_minimo(**cambios: np.ndarray) -> ModeloFinal:
+    """Un triángulo de 5 vértices (dos sin usar), con los campos de ``cambios``."""
     campos = {
         "vertices": np.zeros((5, 3), np.float32),
         "normales": np.zeros((5, 3), np.float32),
         "uv": np.zeros((5, 2), np.float32),
-        "caras": np.zeros((1, 3), np.uint32),
+        "caras": np.array([[0, 1, 2]], np.uint32),
         "textura": np.zeros((4, 4, 3), np.uint8),
-    }
-    campos[campo] = valor
-    with pytest.raises(ValueError, match=campo):
-        glb_bytes(ModeloFinal(**campos))
+    } | cambios
+    return ModeloFinal(**campos)
+
+
+@pytest.mark.parametrize(
+    ("cambios", "mensaje"),
+    [
+        ({"uv": np.zeros((4, 2), np.float32)}, "mismas filas"),
+        ({"normales": np.zeros((6, 3), np.float32)}, "mismas filas"),
+        ({"caras": np.zeros((0, 3), np.uint32)}, "vacío"),
+        ({"caras": np.array([[0, 1, 5]], np.uint32)}, "fuera de"),
+        ({"caras": np.array([[0, 1, -1]], np.int64)}, "fuera de"),
+    ],
+    ids=["uv-corto", "normales-largo", "sin-caras", "indice-5", "indice-negativo"],
+)
+@pytest.mark.parametrize(
+    "serializar", [glb_bytes, lambda m: obj_texto(m, NOMBRE)], ids=["glb", "obj"]
+)
+def test_glb_y_obj_rechazan_lo_mismo(serializar, cambios: dict, mensaje: str):
+    # Los dos formatos describen el mismo modelo: ninguno escribe uno inválido.
+    with pytest.raises(ValueError, match=mensaje):
+        serializar(_modelo_minimo(**cambios))
 
 
 # --- OBJ, MTL y PNG ----------------------------------------------------------------

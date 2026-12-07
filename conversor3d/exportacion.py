@@ -108,15 +108,8 @@ def glb_bytes(m: ModeloFinal) -> bytes:
     dos trozos (JSON relleno con espacios y BIN con ceros) también miden un múltiplo
     de 4.
     """
-    posiciones = _matriz(m.vertices, "<f4", 3, "vertices")
-    normales = _matriz(m.normales, "<f4", 3, "normales")
-    uv = _matriz(m.uv, "<f4", 2, "uv")
-    indices = _matriz(m.caras, "<u4", 3, "caras").reshape(-1)
-    if not len(posiciones) == len(normales) == len(uv):
-        raise ValueError(
-            f"vertices, normales y uv deben tener las mismas filas: "
-            f"{len(posiciones)}, {len(normales)} y {len(uv)}"
-        )
+    posiciones, normales, uv, caras = _arrays(m)
+    indices = caras.reshape(-1)
 
     binario = bytearray()
     vistas: list[dict[str, int]] = []
@@ -221,10 +214,8 @@ def obj_texto(m: ModeloFinal, nombre: str) -> str:
 
     Las referencias van sin carpetas, y las resuelve el lector junto al ``.obj``.
     """
-    vertices = _matriz(m.vertices, np.float32, 3, "vertices")
-    normales = _matriz(m.normales, np.float32, 3, "normales")
-    uv = _matriz(m.uv, np.float32, 2, "uv").astype(np.float64)
-    caras = _matriz(m.caras, np.int64, 3, "caras") + 1
+    vertices, normales, uv32, caras = _arrays(m)
+    uv = uv32.astype(np.float64)
     uv[:, 1] = 1.0 - uv[:, 1]  # en float64, sin el redondeo que agregaría float32
 
     lineas = [f"# {GENERADOR}", f"mtllib {nombre}.mtl"]
@@ -232,7 +223,8 @@ def obj_texto(m: ModeloFinal, nombre: str) -> str:
     lineas += _filas("vt", uv)
     lineas += _filas("vn", normales)
     lineas.append(f"usemtl {MATERIAL}")
-    lineas += [f"f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}" for a, b, c in caras.tolist()]
+    esquinas = (caras.astype(np.int64) + 1).tolist()  # el OBJ cuenta desde 1
+    lineas += [f"f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}" for a, b, c in esquinas]
     return "\n".join(lineas) + "\n"
 
 
@@ -269,6 +261,32 @@ def png_bytes(textura: npt.NDArray[np.uint8]) -> bytes:
     salida = io.BytesIO()
     Image.fromarray(datos).save(salida, format="PNG")
     return salida.getvalue()
+
+
+def _arrays(m: ModeloFinal) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Vértices, normales y UV float32, y caras uint32, en little-endian y contiguos.
+
+    Lo comparten el glb y el OBJ, así los dos rechazan lo mismo: formas equivocadas,
+    filas distintas entre vértices, normales y UV, una malla sin caras (glTF no admite
+    un accesor con ``count`` 0) o un índice fuera de rango. El resto de las
+    invariantes (finitos, normales unitarias, UV en [0, 1]) es de
+    ``postproceso.validar_final`` (RNF-07), que corre antes de exportar.
+    """
+    vertices = _matriz(m.vertices, "<f4", 3, "vertices")
+    normales = _matriz(m.normales, "<f4", 3, "normales")
+    uv = _matriz(m.uv, "<f4", 2, "uv")
+    # Un índice negativo pasa a uint32 como un número enorme: lo atrapa el rango.
+    caras = _matriz(m.caras, "<u4", 3, "caras")
+    if not len(vertices) == len(normales) == len(uv):
+        raise ValueError(
+            f"vertices, normales y uv deben tener las mismas filas: "
+            f"{len(vertices)}, {len(normales)} y {len(uv)}"
+        )
+    if len(caras) == 0:
+        raise ValueError("caras está vacío: no hay triángulos que exportar")
+    if caras.max() >= len(vertices):
+        raise ValueError(f"caras tiene un índice fuera de [0, {len(vertices)})")
+    return vertices, normales, uv, caras
 
 
 def _matriz(array: npt.ArrayLike, dtype: npt.DTypeLike, columnas: int, campo: str) -> np.ndarray:
