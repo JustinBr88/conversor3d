@@ -710,3 +710,40 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - los ≈ 30 s de la prueba con la icoesfera regular, que pide la tarea.
 - **Incidente**: un `uvx ruff` para revisar el estilo descargó ruff (9,9 MiB) a la caché de uv, contra la regla de no descargar. No tocó el repo ni `models/`.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 5.2, publicación atómica)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `sdd-apply` y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 7-dic, en paralelo con 3.5, 4.2 y 10.1.
+- **Pedido**: tarea 5.2, issue [#25](https://github.com/JustinBr88/conversor3d/issues/25), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/exportacion.py`: `exportar` (§6.1 según 0.1; B9), sin tocar las funciones de la 5.1 ni `nombre_seguro`.
+    - Serializa en memoria; los textos van como bytes UTF-8 con `\n`.
+    - Staging en `.conversor3d-*` dentro de la salida, con `fsync` de cada archivo; respaldo de los homónimos con `copy2`; publicación con `os.replace`.
+    - Ante cualquier excepción (también `KeyboardInterrupt`), revierte lo publicado: restaura el respaldo o borra el archivo nuevo.
+    - Borra el staging y, si falló, las carpetas que creó y quedaron vacías (B9, extendido a los padres que creó).
+    - `ErrorSalida` con la ruta que falló y la causa de `strerror`, sin las rutas del staging. `Archivos` con rutas absolutas (`resolve`).
+  - `conversor3d/errores.py`: cuatro detalles `DETALLE_SALIDA_*` para los casos en que la reversión o la limpieza fallan.
+  - `tests/test_exportacion.py`: 50 pruebas nuevas (164 en el archivo), con monkeypatch de `_escribir`, `os.fsync`, `os.replace`, `os.remove`, `shutil.rmtree` y `tempfile.mkdtemp`. Valen igual en Windows y en Linux; dos son de un solo sistema (el archivo abierto en Windows y el `chmod 0o555` en POSIX).
+- **Decisiones propias** (para el Director):
+  - La limpieza no es un `finally` literal. Si un original no se pudo restaurar, el staging **no se borra**: tiene la única copia, y el mensaje dice dónde quedó. Es la única excepción a "nunca queda una carpeta `.conversor3d-*`".
+  - La limpieza nunca tapa el error que se propaga: reintenta 3 veces y, si no puede, lo agrega al mensaje.
+  - Si la limpieza falla **después** de publicar los cuatro archivos, `exportar` lanza `ErrorSalida` y aclara que se exportaron completos. La alternativa es devolver `Archivos` y dejar la carpeta.
+- **Verificación**:
+  - `uv sync --locked` y `uv run pytest`: 759 en verde y 2 omitidas.
+  - Verificado en este Windows (Python 3.12): `os.open` de una carpeta da `PermissionError` (por eso el `fsync` de la carpeta es "lo mejor posible"); `os.replace` sobre un archivo abierto o de solo lectura da WinError 5; `rmtree` no borra un archivo de solo lectura; `str` del error incluye las rutas del staging.
+  - Prueba de mutación a mano: las pruebas mataron los 20 defectos sembrados. La primera pasada dejó vivo "sin B9 tras el staging", y se sumó su prueba.
+  - No se corrió `uv build`.
+- **Hallazgos**:
+  - `copy2` copia el modo: el respaldo de un original de solo lectura queda de solo lectura, y en Windows dejaba la carpeta `.conversor3d-*`. Se resolvió con un manejador `onexc` que quita el atributo.
+  - En Windows, publicar sobre un original de solo lectura falla (WinError 5) y se revierte; en Linux se reemplaza.
+- **Revisión** (`code-review`, Revisor): 7 hallazgos.
+  - Corregidos:
+    - **importante**: un Ctrl+C entre un `os.replace` exitoso y su registro dejaba ese archivo sin revertir, y la limpieza borraba su respaldo;
+    - `Path.resolve` fuera del `try`: un byte NUL o un bucle de enlaces salía como "error interno";
+    - faltaba esta entrada.
+  - Aceptados y documentados:
+    - la limpieza fallida tras publicar da `ErrorSalida` (lo decide el Director);
+    - un enlace simbólico como destino se restaura como archivo común;
+    - los respaldos no llevan `fsync`, dentro del límite C1;
+    - en POSIX, el manejador de solo lectura cambia el modo de un archivo del staging antes de relanzar.
+- **Corrección humana**: ninguna por ahora.
