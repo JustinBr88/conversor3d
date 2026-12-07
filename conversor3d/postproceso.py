@@ -1,8 +1,8 @@
 """Post-proceso de la malla: de la malla densa del motor a un modelo utilizable.
 
-Spec postproceso-utilizable (RF-04), design §3.2, §6.5 y las decisiones B5 y B6 de
-§9. Esta parte (tarea 4.1) limpia y decima; la normalización, las normales y la
-validación final (tarea 4.2) van en este mismo archivo.
+Spec postproceso-utilizable (RF-04, RF-06 y RNF-07), design §2.2, §3.2, §6.3, §6.5
+y las decisiones B5 y B6 de §9. Limpia y decima (tarea 4.1), y normaliza, calcula
+las normales y valida el modelo final (tarea 4.2).
 
 Núcleo puro: NumPy, SciPy y fast-simplification, sin E/S. No importa torch, gradio,
 mcp, rembg ni transformers (RNF-05).
@@ -10,23 +10,49 @@ mcp, rembg ni transformers (RNF-05).
 
 from __future__ import annotations
 
+import math
 import threading
+from typing import Final
+
 import fast_simplification
 import numpy as np
 import numpy.typing as npt
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-from conversor3d.errores import ErrorGeometriaVacia, ErrorInterno, aviso_pocos_triangulos
+from conversor3d.errores import (
+    MOTIVO_CARAS_DEGENERADAS,
+    MOTIVO_FILAS,
+    MOTIVO_FORMA,
+    MOTIVO_INDICES,
+    MOTIVO_NO_FINITOS,
+    MOTIVO_NORMALES,
+    MOTIVO_SIN_CARAS,
+    MOTIVO_UV,
+    MOTIVO_VERTICES_SUELTOS,
+    ErrorGeometriaVacia,
+    ErrorInterno,
+    aviso_pocos_triangulos,
+)
 from conversor3d.tipos import (
     AREA_DEGENERADA,
     CARAS_MIN_COMPONENTE,
     TOLERANCIA_TRIANGULOS,
     Aviso,
     Malla,
+    ModeloFinal,
+    Similitud,
 )
 
-__all__ = ["decimar", "limpiar"]
+__all__ = [
+    "aplicar",
+    "decimar",
+    "inversa",
+    "limpiar",
+    "normales_vertice",
+    "normalizacion",
+    "validar_final",
+]
 
 Vertices = npt.NDArray[np.float64]  # (N, 3)
 Caras = npt.NDArray[np.int64]  # (M, 3)
@@ -202,3 +228,191 @@ def _simplificar(vertices: Vertices, caras: Caras, objetivo: int) -> tuple[Verti
     with _CANDADO_SIMPLIFICACION:
         puntos, triangulos = fast_simplification.simplify(vertices, caras, target_count=objetivo)
     return np.asarray(puntos, dtype=np.float64), np.asarray(triangulos, dtype=np.int64)
+
+
+# --- Normalización (RF-06, §6.3) --------------------------------------------------
+
+_TOLERANCIA_ROTACION: Final = 1e-6  # desvío admitido de R·Rᵀ respecto de la identidad
+_ARRIBA: Final = (0.0, 1.0, 0.0)  # +Y, el eje vertical de glTF
+
+
+def normalizacion(m: Malla, rotacion: npt.ArrayLike, dimension_max: float) -> Similitud:
+    """La similitud que deja la malla de pie, apoyada y a escala (RF-06).
+
+    Primero rota con ``rotacion`` y sobre la malla ya rotada mide la caja: la escala
+    uniforme lleva su lado mayor a ``dimension_max`` metros, y la traslación pone la
+    base en y = 0 y el centro de la caja en x = z = 0.
+
+    ``rotacion`` es la del motor (``rotacion_a_gltf``, §6.3): este módulo no conoce
+    sus ejes.
+
+    La malla tiene que llegar ya limpia, **también después de decimar**: la caja se
+    mide con todos sus vértices. Si una limpieza posterior quita una componente (la
+    decimación puede dejar una pieza plana por debajo del 1 % de las caras), la
+    caja medida deja de valer y el modelo sale chico o sin apoyar.
+
+    No transforma ``m``: eso lo hace ``aplicar``.
+
+    Raises:
+        ErrorGeometriaVacia: sin vértices, con NaN o infinitos, o con una extensión
+            nula o que desborda.
+        ValueError: si ``rotacion`` no es una rotación propia (det = +1; un reflejo
+            daría vuelta las caras) o ``dimension_max`` no es positiva y finita. El
+            rango de usuario lo valida antes ``pipeline.validar_parametros``.
+    """
+    r = np.array(rotacion, dtype=np.float64)  # copia: la Similitud no comparte el array
+    if not (
+        r.shape == (3, 3)
+        and np.allclose(r @ r.T, np.eye(3), rtol=0, atol=_TOLERANCIA_ROTACION)
+        and np.linalg.det(r) > 0
+    ):
+        raise ValueError(f"no es una rotación propia (ortonormal y con det = +1): {r.tolist()}")
+    if not (math.isfinite(dimension_max) and dimension_max > 0):
+        raise ValueError(f"la dimensión mayor debe ser positiva y finita: {dimension_max}")
+
+    vertices = np.asarray(m.vertices, dtype=np.float64)
+    if len(vertices) == 0 or not np.isfinite(vertices).all():
+        raise ErrorGeometriaVacia()
+    rotados = vertices @ r.T
+    minimo, maximo = rotados.min(axis=0), rotados.max(axis=0)
+    with np.errstate(over="ignore"):  # un desborde da infinito, que se rechaza abajo
+        mayor = float((maximo - minimo).max())
+    if not 0 < mayor < math.inf:
+        raise ErrorGeometriaVacia()
+
+    escala = float(dimension_max) / mayor
+    ancla = (minimo + maximo) / 2  # el punto de la malla rotada que va al origen
+    ancla[1] = minimo[1]
+    return Similitud(r, escala, -escala * ancla)
+
+
+def aplicar(t: Similitud, puntos: npt.ArrayLike) -> npt.NDArray[np.float64]:
+    """``escala · R · p + traslación`` para puntos ``(3,)`` o ``(K, 3)``. Devuelve float64."""
+    p = np.asarray(puntos, dtype=np.float64)
+    return t.escala * (p @ t.rotacion.T) + t.traslacion
+
+
+def inversa(t: Similitud) -> Similitud:
+    """La similitud que deshace ``t``: ``p = (1/escala) · Rᵀ · (p' − traslación)``.
+
+    El horneado la usa para consultar el color en el marco del motor (design §5).
+    """
+    r = t.rotacion.T.copy()
+    escala = 1.0 / t.escala
+    return Similitud(r, escala, -escala * (r @ t.traslacion))
+
+
+# --- Normales por vértice ---------------------------------------------------------
+
+
+def normales_vertice(m: Malla) -> npt.NDArray[np.float64]:
+    """Normales por vértice ``(N, 3)``, unitarias y ponderadas por el área de las caras.
+
+    Cada cara suma a sus tres vértices el producto vectorial de dos aristas, que
+    mide el doble de su área: sumarlo sin normalizar ya pondera. Con las caras en
+    sentido antihorario vistas desde afuera, las normales miran hacia afuera.
+
+    Un vértice sin dirección (sin caras con área, o con caras que se anulan) recibe
+    +Y: ahí cualquier dirección es arbitraria, y la longitud tiene que ser 1.
+
+    En el pipeline se calculan sobre la malla soldada y se reindexan con el
+    ``vmapping`` de xatlas, así las costuras no se notan (§6.2).
+    """
+    vertices = np.asarray(m.vertices, dtype=np.float64)
+    caras = np.asarray(m.caras, dtype=np.int64)
+    v0, v1, v2 = (vertices[caras[:, i]] for i in range(3))
+    por_cara = np.cross(v1 - v0, v2 - v0)
+
+    suma = np.zeros_like(vertices)
+    np.add.at(suma, caras, por_cara[:, None, :])
+    largo = np.linalg.norm(suma, axis=1, keepdims=True)
+    sin_direccion = largo[:, 0] == 0
+    suma[sin_direccion] = _ARRIBA
+    largo[sin_direccion] = 1.0
+    return suma / largo
+
+
+# --- Validación final (RNF-07, §2.2) ----------------------------------------------
+
+_TOLERANCIA_NORMAL: Final = 1e-5  # desvío admitido de la longitud 1, ya en float32
+
+
+def validar_final(m: ModeloFinal) -> None:
+    """Verifica los invariantes de ``ModeloFinal`` antes de exportar (RNF-07, §2.2).
+
+    En este orden, y se detiene en el primero que falla:
+
+    1. formas y dtypes de §2.2, textura cuadrada, al menos una cara y las mismas
+       filas en vértices, normales y UV;
+    2. sin NaN ni infinitos;
+    3. índices de cara en ``[0, N)``;
+    4. sin caras degeneradas, con el mismo criterio que ``limpiar``;
+    5. sin vértices sin referenciar;
+    6. normales unitarias;
+    7. UV en [0, 1].
+
+    Las áreas se miden en float32, que es lo que se exporta: una cara que apenas
+    supera el umbral en float64 puede quedar en cero al redondear. Por eso quien
+    arma el modelo redondea a float32 antes de la última limpieza.
+
+    Raises:
+        ErrorInterno: con el primer invariante que no se cumple.
+    """
+    _validar_formas(m)
+    for campo, valores in (("vertices", m.vertices), ("normales", m.normales), ("uv", m.uv)):
+        if not np.isfinite(valores).all():
+            raise ErrorInterno.modelo_invalido(MOTIVO_NO_FINITOS.format(campo=campo))
+
+    total = len(m.vertices)
+    caras = m.caras.astype(np.int64)
+    if caras.max() >= total:  # vienen de uint32: nunca son negativos
+        raise ErrorInterno.modelo_invalido(MOTIVO_INDICES.format(vertices=total))
+    degeneradas = int(_degeneradas(m.vertices.astype(np.float64), caras).sum())
+    if degeneradas:
+        raise ErrorInterno.modelo_invalido(MOTIVO_CARAS_DEGENERADAS.format(cantidad=degeneradas))
+    sueltos = total - len(np.unique(caras))
+    if sueltos:
+        raise ErrorInterno.modelo_invalido(MOTIVO_VERTICES_SUELTOS.format(cantidad=sueltos))
+
+    largos = np.linalg.norm(m.normales.astype(np.float64), axis=1)
+    no_unitarias = int((np.abs(largos - 1) > _TOLERANCIA_NORMAL).sum())
+    if no_unitarias:
+        raise ErrorInterno.modelo_invalido(MOTIVO_NORMALES.format(cantidad=no_unitarias))
+    if m.uv.min() < 0 or m.uv.max() > 1:
+        raise ErrorInterno.modelo_invalido(MOTIVO_UV)
+
+
+def _validar_formas(m: ModeloFinal) -> None:
+    """Formas, dtypes y cantidades de §2.2; lo demás se puede medir recién después."""
+    for campo, valores, columnas, tipo in (
+        ("vertices", m.vertices, 3, np.float32),
+        ("normales", m.normales, 3, np.float32),
+        ("uv", m.uv, 2, np.float32),
+        ("caras", m.caras, 3, np.uint32),
+    ):
+        if valores.ndim != 2 or valores.shape[1] != columnas or valores.dtype != tipo:
+            raise _forma_invalida(campo, valores, f"(n, {columnas}) {tipo.__name__}")
+
+    textura = m.textura
+    if not (
+        textura.ndim == 3
+        and textura.shape[0] == textura.shape[1] > 0
+        and textura.shape[2] == 3
+        and textura.dtype == np.uint8
+    ):
+        raise _forma_invalida("textura", textura, "(R, R, 3) uint8")
+
+    if len(m.caras) == 0:
+        raise ErrorInterno.modelo_invalido(MOTIVO_SIN_CARAS)
+    if not len(m.vertices) == len(m.normales) == len(m.uv):
+        motivo = MOTIVO_FILAS.format(
+            vertices=len(m.vertices), normales=len(m.normales), uv=len(m.uv)
+        )
+        raise ErrorInterno.modelo_invalido(motivo)
+
+
+def _forma_invalida(campo: str, valores: np.ndarray, esperado: str) -> ErrorInterno:
+    motivo = MOTIVO_FORMA.format(
+        campo=campo, esperado=esperado, forma=valores.shape, tipo=valores.dtype
+    )
+    return ErrorInterno.modelo_invalido(motivo)

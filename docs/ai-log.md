@@ -767,3 +767,28 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - el volumen de 512 MB a `mc_resolucion` 512, que mide la 9.1.
 - **Sin verificar**: `ROTACION_TRIPOSR` (la calibra la 3.6; la prueba no depende de ella); el camino de CUDA (`.to("cuda")` y `empty_cache`), que se prueba en Colab con la 3.7; el respaldo de B12 con un archivo real que no pase `weights_only` (solo con dobles); los tiempos sin otras sesiones en la PC (9.1).
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 4.2, normalización, normales y validación final)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor, en la misma sesión). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del lunes 7, en paralelo con 3.5, 5.2 y 10.1.
+- **Pedido**: tarea 4.2, issue [#21](https://github.com/JustinBr88/conversor3d/issues/21), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/postproceso.py`, sin tocar `limpiar` ni `decimar`:
+    - `normalizacion`: rota, mide la caja ya rotada, escala parejo y traslada (base en y = 0, centro en x = z = 0). Rechaza reflejos, cizallas y escalas (`ValueError`) y las mallas sin extensión (`ErrorGeometriaVacia`).
+    - `aplicar` e `inversa`.
+    - `normales_vertice`: ponderadas por área y unitarias. Un vértice sin dirección recibe +Y.
+    - `validar_final`: formas y dtypes de §2.2, valores finitos, índices, caras degeneradas (con el criterio de `limpiar`), vértices sueltos, normales unitarias y UV en [0, 1].
+  - `conversor3d/errores.py`: `DETALLE_VALIDACION`, nueve `MOTIVO_*` y `ErrorInterno.modelo_invalido`.
+  - `tests/test_postproceso.py`: 64 pruebas nuevas, 99 en total. La entrada de "Fragmentos sueltos" pasó a una ayuda para que "Verificación final" use las mismas mallas.
+- **Verificación**:
+  - `uv run pytest`: 774 en verde y 1 omitida (710 antes de la tarea).
+  - Se sembraron 18 defectos a mano, uno por vez: las pruebas detectaron los 18.
+  - No se corrió `uv build`.
+- **Hallazgos para la 6.1** (`design.md` no se cambió):
+  - Con el orden de design §5 (`limpiar → decimar → normalizacion → aplicar → limpiar`), la segunda limpieza puede borrar una pieza que la decimación dejó bajo el 1 %. Reproducido con una esfera de 81 920 caras más una placa de 1 152 y objetivo 20 000: el modelo sale de 0,667 m en vez de 1,0 m, y `validar_final` no puede verlo. Orden propuesto: `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`.
+  - Una cara apenas sobre el umbral de área en float64 puede quedar en cero al redondear a float32. Por eso el redondeo va antes de la última limpieza.
+- **Revisión** (`code-review`, Revisor): 3 hallazgos, los 3 corregidos:
+  - el docstring de `normalizacion` daba por buena la salida de `decimar` (el orden de arriba);
+  - una extensión que desborda a infinito daba una escala 0;
+  - faltaba esta entrada.
+- **Corrección humana**: ninguna por ahora.
