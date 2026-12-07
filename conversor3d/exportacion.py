@@ -4,16 +4,24 @@
   ``entrada``.
 - ``glb_bytes``, ``obj_texto``, ``mtl_texto`` y ``png_bytes`` serializan en memoria
   los cuatro archivos de la spec (A7, B8 y §4), sin tocar el disco.
-- La publicación atómica (``exportar``, §6.1) llega con la tarea 5.2.
+- ``exportar`` los publica en la carpeta de salida de forma atómica como conjunto
+  (§6.1 según la decisión 0.1, B9): es el único punto del programa que escribe el
+  modelo en disco.
 """
 
 from __future__ import annotations
 
 import io
 import json
+import os
 import re
+import shutil
+import stat
 import struct
-from pathlib import PurePath
+import tempfile
+import time
+from collections.abc import Callable
+from pathlib import Path, PurePath
 from typing import Final
 
 import numpy as np
@@ -21,12 +29,20 @@ import numpy.typing as npt
 from PIL import Image
 
 from conversor3d import __version__
-from conversor3d.tipos import ModeloFinal
+from conversor3d.errores import (
+    DETALLE_SALIDA_PUBLICADA,
+    DETALLE_SALIDA_RESPALDO,
+    DETALLE_SALIDA_SIN_REVERTIR,
+    DETALLE_SALIDA_TEMPORAL,
+    ErrorSalida,
+)
+from conversor3d.tipos import Archivos, ModeloFinal
 
 NOMBRE_POR_DEFECTO: Final = "modelo"
 SUFIJO_TEXTURA: Final = "_textura.png"  # <nombre>_textura.png (spec exportacion)
 GENERADOR: Final = f"conversor3d {__version__}"  # asset.generator del glb (B8)
 MATERIAL: Final = "material"  # newmtl del .mtl y usemtl del .obj
+PREFIJO_TEMPORAL: Final = ".conversor3d-"  # carpeta de staging dentro de la salida (§6.1)
 
 # Caracteres que Windows no admite en un nombre de archivo, más los de control. Se
 # usa la regla de Windows en todos los sistemas: los modelos se comparten entre PC.
@@ -308,3 +324,241 @@ def _filas(clave: str, valores: np.ndarray) -> list[str]:
 def _relleno(longitud: int, byte: bytes) -> bytes:
     """Los bytes ``byte`` que llevan ``longitud`` al siguiente múltiplo de 4."""
     return byte * (-longitud % 4)
+
+
+# --- Publicación atómica (§6.1 según la decisión 0.1, B9) ---------------------------
+#
+# Garantía: ante cualquier excepción que el proceso puede capturar, la carpeta de
+# salida queda con el conjunto anterior completo o con el nuevo completo, sin archivos
+# truncados ni temporales. Límite (C1, decisión 0.1): un corte de energía o un
+# ``kill`` durante la publicación puede dejar un conjunto mezclado y la carpeta
+# ``.conversor3d-*``; lo documenta el README (tarea 10.3).
+
+_RESPALDO: Final = "respaldo"  # subcarpeta del staging con las copias de los homónimos
+_INTENTOS_LIMPIEZA: Final = 3
+_PAUSA_LIMPIEZA: Final = 0.1  # s, multiplicada por el número de intento
+
+
+def exportar(m: ModeloFinal, salida: Path, nombre: str) -> Archivos:
+    """Escribe ``<nombre>.glb``, ``.obj``, ``.mtl`` y ``_textura.png`` en ``salida``.
+
+    Pasos (design §6.1):
+
+    1. serializa los cuatro archivos en memoria; un error aquí no toca el disco;
+    2. crea ``salida`` con sus padres, y dentro una carpeta de staging
+       ``.conversor3d-*``, en el mismo sistema de archivos que los destinos;
+    3. escribe cada archivo en el staging, con ``fsync``. Los textos van como bytes
+       UTF-8 con ``\\n``: en Windows, ``write_text`` los cambiaría por ``\\r\\n``;
+    4. copia con ``shutil.copy2`` a ``respaldo/`` los destinos que ya existen; los
+       originales no se tocan;
+    5. publica cada archivo con ``os.replace``, anotando cuáles publicó;
+    6. ante cualquier excepción de los pasos 3 a 5, deshace lo publicado: restaura el
+       respaldo con ``os.replace``, o borra el archivo si antes no existía;
+    7. borra el staging y, si la exportación falló, las carpetas que creó y quedaron
+       vacías (B9).
+
+    Devuelve ``Archivos`` con rutas absolutas. Un ``OSError`` llega como
+    ``ErrorSalida`` con la ruta que falló: la carpeta, o el destino del archivo en
+    curso (en Windows, el caso típico es un archivo abierto en otro programa). Las
+    demás excepciones (``KeyboardInterrupt``, por ejemplo) también se revierten, y
+    se relanzan sin cambios.
+
+    Dos excepciones a "sin temporales", que el mensaje explica:
+
+    - si un original no se puede restaurar, el staging no se borra, porque tiene la
+      única copia de ese archivo; el mensaje dice dónde quedó;
+    - si el staging no se puede borrar, el mensaje lo nombra. Tras una publicación
+      completa, eso también es un ``ErrorSalida``, que aclara que los cuatro
+      archivos se exportaron.
+
+    ``nombre`` sale de ``nombre_seguro`` (B4). Uno con una barra es un error del
+    llamador: ``ValueError``, sin tocar el disco.
+    """
+    if not nombre or "/" in nombre or "\\" in nombre:
+        raise ValueError(f"nombre debe ser un nombre de archivo, sin carpetas: {nombre!r}")
+    contenidos = {
+        f"{nombre}.glb": glb_bytes(m),
+        f"{nombre}.obj": obj_texto(m, nombre).encode("utf-8"),
+        f"{nombre}.mtl": mtl_texto(nombre).encode("utf-8"),
+        f"{nombre}{SUFIJO_TEXTURA}": png_bytes(m.textura),
+    }
+    carpeta = Path(salida).resolve()
+    creadas = _crear_carpeta(carpeta)
+    try:
+        temporal = Path(tempfile.mkdtemp(prefix=PREFIJO_TEMPORAL, dir=carpeta))
+    except BaseException as error:
+        _borrar_vacias(creadas)
+        if isinstance(error, OSError):
+            raise ErrorSalida.no_escribible(carpeta, _causa(error)) from error
+        raise
+
+    respaldo = temporal / _RESPALDO
+    respaldados: set[str] = set()
+    publicados: list[str] = []
+    ruta = carpeta  # el destino en curso: es la ruta que nombra el error
+    try:
+        for archivo, datos in contenidos.items():  # 3. staging
+            ruta = carpeta / archivo
+            _escribir(temporal / archivo, datos)
+        for archivo in contenidos:  # 4. respaldo de los homónimos
+            ruta = carpeta / archivo
+            if ruta.exists():
+                respaldo.mkdir(exist_ok=True)
+                shutil.copy2(ruta, respaldo / archivo)
+                respaldados.add(archivo)
+        for archivo in contenidos:  # 5. publicación
+            ruta = carpeta / archivo
+            os.replace(temporal / archivo, ruta)
+            publicados.append(archivo)
+    except BaseException as error:
+        sin_revertir = _revertir(carpeta, respaldo, publicados, respaldados)  # 6.
+        notas = []
+        if sin_revertir:
+            notas.append(DETALLE_SALIDA_SIN_REVERTIR.format(archivos=", ".join(sin_revertir)))
+        if respaldados.intersection(sin_revertir):
+            notas.append(DETALLE_SALIDA_RESPALDO.format(ruta=respaldo))
+        elif _borrar_temporal(temporal) is not None:  # 7.
+            notas.append(DETALLE_SALIDA_TEMPORAL.format(ruta=temporal))
+        _borrar_vacias(creadas)
+        if isinstance(error, OSError):
+            raise ErrorSalida.no_escribible(ruta, _causa(error, *notas)) from error
+        for nota in notas:
+            error.add_note(nota)
+        raise
+
+    error_limpieza = _borrar_temporal(temporal)  # 7.
+    if error_limpieza is not None:
+        causa = DETALLE_SALIDA_PUBLICADA.format(causa=_causa(error_limpieza))
+        raise ErrorSalida.no_escribible(temporal, causa) from error_limpieza
+    _sincronizar_carpeta(carpeta)
+    glb, obj, mtl, textura = (carpeta / archivo for archivo in contenidos)
+    return Archivos(glb=glb, obj=obj, mtl=mtl, textura=textura)
+
+
+def _crear_carpeta(carpeta: Path) -> list[Path]:
+    """Crea ``carpeta`` con sus padres; devuelve las que creó, de la más profunda arriba.
+
+    Si falla, borra las que alcanzó a crear (``mkdir`` crea los padres de a uno) y
+    lanza ``ErrorSalida`` con la ruta.
+    """
+    faltantes: list[Path] = []
+    try:
+        actual = carpeta
+        while not actual.exists() and actual.parent != actual:
+            faltantes.append(actual)
+            actual = actual.parent
+        carpeta.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        _borrar_vacias(faltantes)
+        raise ErrorSalida.no_escribible(carpeta, _causa(error)) from error
+    return faltantes
+
+
+def _escribir(ruta: Path, datos: bytes) -> None:
+    """Crea ``ruta`` con ``datos`` y los lleva al disco (``fsync``) antes de publicarla."""
+    with open(ruta, "xb") as archivo:
+        archivo.write(datos)
+        archivo.flush()
+        os.fsync(archivo.fileno())
+
+
+def _revertir(
+    carpeta: Path, respaldo: Path, publicados: list[str], respaldados: set[str]
+) -> list[str]:
+    """Deshace la publicación, del último archivo al primero (paso 6 de §6.1).
+
+    Restaura con ``os.replace`` el respaldo de cada archivo publicado, o lo borra si
+    antes no existía. Si uno falla, sigue con los demás. Devuelve los que no pudo
+    revertir, en el orden de publicación.
+    """
+    fallidos: list[str] = []
+    for archivo in reversed(publicados):
+        try:
+            if archivo in respaldados:
+                os.replace(respaldo / archivo, carpeta / archivo)
+            else:
+                os.remove(carpeta / archivo)
+        except OSError:
+            fallidos.insert(0, archivo)
+    return fallidos
+
+
+def _borrar_temporal(temporal: Path) -> OSError | None:
+    """Borra el staging. Si no puede, devuelve el último error sin lanzarlo.
+
+    No lanza para no tapar el error que ya se está propagando. Reintenta tras una
+    pausa breve, por si un antivirus o el indexador de Windows tiene abierto un
+    archivo recién escrito (caso sin verificar con este programa).
+    """
+    ultimo: OSError | None = None
+    for intento in range(_INTENTOS_LIMPIEZA):
+        if intento:
+            time.sleep(_PAUSA_LIMPIEZA * intento)
+        try:
+            shutil.rmtree(temporal, onexc=_quitar_solo_lectura)
+        except OSError as error:
+            if not os.path.lexists(temporal):
+                return None
+            ultimo = error
+        else:
+            return None
+    return ultimo
+
+
+def _quitar_solo_lectura(
+    funcion: Callable[[str], object], ruta: str, error: BaseException
+) -> None:
+    """Manejador de ``rmtree``: quita el atributo de solo lectura y reintenta.
+
+    En Windows, ``rmtree`` no borra un archivo de solo lectura (verificado con Python
+    3.12), y ``copy2`` le pasa ese atributo al respaldo de un original de solo
+    lectura. Con otros errores, o con una carpeta, relanza el error.
+    """
+    if not isinstance(error, PermissionError) or os.path.isdir(ruta):
+        raise error
+    os.chmod(ruta, stat.S_IWRITE)
+    funcion(ruta)
+
+
+def _borrar_vacias(carpetas: list[Path]) -> None:
+    """B9: borra las carpetas que creó esta exportación, si quedaron vacías.
+
+    Va de la más profunda a la más alta, y se detiene en la primera que no puede
+    borrar: si no está vacía, las de arriba tampoco lo están.
+    """
+    for carpeta in carpetas:
+        try:
+            carpeta.rmdir()
+        except FileNotFoundError:
+            continue  # mkdir falló antes de llegar a crearla
+        except OSError:
+            return
+
+
+def _sincronizar_carpeta(carpeta: Path) -> None:
+    """``fsync`` de la carpeta, para que los renombres sobrevivan a un corte de energía.
+
+    Es lo mejor posible y nunca falla: en Windows, ``os.open`` no abre una carpeta
+    (``PermissionError``, verificado), y hay sistemas de archivos que no admiten el
+    ``fsync`` de una carpeta. La atomicidad no depende de este paso; solo la
+    durabilidad ante un corte, que es el límite C1.
+    """
+    try:
+        descriptor = os.open(carpeta, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
+
+
+def _causa(error: OSError, *notas: str) -> str:
+    """La causa legible de ``error``, seguida de las ``notas``, separadas por "; ".
+
+    Usa ``strerror`` ("Acceso denegado", en el idioma del sistema): el ``str`` del
+    error agrega las rutas del staging, que no le sirven al usuario.
+    """
+    return "; ".join((error.strerror or str(error) or type(error).__name__, *notas))
