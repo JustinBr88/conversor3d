@@ -160,6 +160,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Con `prune-cache`, la caché que se guarda pesa ≈ 0,4 MB: solo la rueda de `antlr4-python3-runtime`, que uv construye desde el sdist.
   - En el CI, uv y Python no están fijados: el CI usa uv 0.13.13 y CPython 3.12.16, y esta PC, uv 0.11.32 y CPython 3.12.13. `uv sync --locked` aceptó el lock igual.
 - **Corrección humana**: ninguna. El Director autorizó el commit, el push y el PR de esta tarea.
+
 ## 2026-12-05 · Explorador (tarea 1.2, licencias y ruedas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `sdd-explore`. Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.4, 1.6 y 2.1.
@@ -189,6 +190,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Para 0.7 (b): `u2net.onnx` pesa 175 997 641 bytes y el `config.json` de DINO, 454. `tsr` llama a `hf_hub_download` para ese config, así que el parche P2 hace falta.
   - Engram no conectó en esta sesión; se siguió sin él.
 - **Corrección humana**: pendiente. E1 y E2 esperan la decisión del Director.
+
 ## 2026-12-05 · Explorador (tarea 1.6, determinismo de xatlas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó como sesión aparte el Orquestador, en paralelo con 1.2, 1.4 y 2.1. Usó un subagente para leer el código fuente de xatlas y de sus bindings, y los issues.
@@ -215,6 +217,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - las tres corridas completas del script (salidas 2, 0 y 0) y una de humo tras la revisión;
   - `uv run python -m pytest`: 2 pruebas en verde. `uv run pytest` no arrancó porque el Control de aplicaciones de Windows bloqueó el lanzador `pytest.exe` (error 4551); el código no tuvo que ver.
 - **Corrección humana**: pendiente de la revisión del PR por el Director.
+
 ## 2026-12-05 · Desarrollador (tarea 2.1, tipos, errores y base de pruebas)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 1.2, 1.4 y 1.6.
@@ -253,6 +256,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - rembg 2.0.89 rechaza un `model_path` de `u2net_custom` fuera de `U2NET_HOME` (`validate_model_path`). Por eso `activar_offline` fija `U2NET_HOME` siempre, aunque §6.8 pedía `setdefault` para todas: es un desvío del diseño, a revisión del Director, y afecta a la 2.4.
   - En esta PC, una directiva de Control de aplicaciones de Windows bloquea `pytest.exe`; `uv run python -m pytest` corre la misma suite.
 - **Revisión** (`code-review`, Revisor): 5 hallazgos. Se corrigieron 2: `sin_pesos` cambiaba la clase `InferenceSession` por una función, lo que rompía `isinstance` y las subclases (ahora se envuelve su `__init__`), y el cargador no toleraba cargadores sin `create_module`. Quedan anotados en el PR, sin cambios: el desvío de `U2NET_HOME`, los ≈ 15 s que suma la prueba que importa torch y una carpeta temporal vacía por prueba.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-05 · Desarrollador (tarea 2.3, entrada de imagen)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.4, sobre la rama de la 2.1 (todavía sin fusionar).
@@ -280,6 +285,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - espacios en el nombre frente a `mtllib` y `map_Kd` del OBJ;
     - plantilla para un archivo ilegible;
     - perfiles ICC ignorados.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-05 · Desarrollador (tarea 2.4, segmentación e imagen preparada)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en paralelo con 2.2 y 2.3, sobre la rama de la 2.1 (`e0612bb`).
@@ -408,6 +415,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - importante: con el `config.yaml` real, que nombra `facebook/dino-vitb16`, `from_pretrained` fallaba siempre. Ahora usa `<carpeta>/dino-vitb16/`;
   - importante: el wheel llevaba `tsr` sin el aviso MIT. Ahora va con `license-files`;
   - menores: el error encadenado de P1, la prueba estática con `from … import`, la ruta absoluta de DINO documentada y una frase inexacta de `ORIGEN.md`.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-06 · Desarrollador (tarea 3.3, obtener modelos)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.4 y 4.1.
@@ -451,6 +460,8 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - la prueba de Ctrl+C no interrumpía a mitad de la lectura.
 
   El quinto es el `git pull` del hallazgo anterior: queda anotado en el PR.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-06 · Desarrollador (tarea 4.1, limpieza y decimación)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 6-dic, en paralelo con 3.2, 3.3 y 3.4.
@@ -644,6 +655,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Todas las entradas de este log terminan con la misma línea ("Corrección humana"). Al resolver un conflicto con `merge=union`, o a mano en un merge, la resolución se queda con una sola copia: la entrada anterior pierde su cierre y la nueva queda pegada.
   - Pasó en #69, corregido antes del merge, y en #70, que se fusionó sin verlo; este commit devuelve el cierre a la entrada de la 3.4.
   - Para #71 y #72 se usó un driver de merge que solo acepta agregados al final del archivo. La unión se revisa antes de fusionar.
+  - Al revisar la integridad (cada entrada con su propio cierre) aparecieron cuatro cierres más, perdidos en los merges con `union` de la fase 2 y de la ola 1: los de 2.2, 2.3, 3.2 y 3.3, y la línea en blanco antes de siete encabezados. Un commit del Orquestador los devuelve en el PR de la 4.3 (#73), que además repetía la trampa con el merge manual de `main` en su rama; el rebase con el driver nuevo la deshizo.
 - **Corrección humana**: ninguna por ahora.
 
 ## 2026-12-06 · Desarrollador (tarea 4.3, UV y horneado)
