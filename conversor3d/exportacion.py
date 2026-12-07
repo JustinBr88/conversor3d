@@ -382,7 +382,11 @@ def exportar(m: ModeloFinal, salida: Path, nombre: str) -> Archivos:
         f"{nombre}.mtl": mtl_texto(nombre).encode("utf-8"),
         f"{nombre}{SUFIJO_TEXTURA}": png_bytes(m.textura),
     }
-    carpeta = Path(salida).resolve()
+    try:
+        carpeta = Path(salida).resolve()
+    except (OSError, RuntimeError, ValueError) as error:  # bucle de enlaces, byte NUL
+        causa = _causa(error) if isinstance(error, OSError) else error
+        raise ErrorSalida.no_escribible(salida, causa) from error
     creadas = _crear_carpeta(carpeta)
     try:
         temporal = Path(tempfile.mkdtemp(prefix=PREFIJO_TEMPORAL, dir=carpeta))
@@ -395,6 +399,7 @@ def exportar(m: ModeloFinal, salida: Path, nombre: str) -> Archivos:
     respaldo = temporal / _RESPALDO
     respaldados: set[str] = set()
     publicados: list[str] = []
+    en_curso: str | None = None  # el archivo que se está publicando
     ruta = carpeta  # el destino en curso: es la ruta que nombra el error
     try:
         for archivo, datos in contenidos.items():  # 3. staging
@@ -408,9 +413,20 @@ def exportar(m: ModeloFinal, salida: Path, nombre: str) -> Archivos:
                 respaldados.add(archivo)
         for archivo in contenidos:  # 5. publicación
             ruta = carpeta / archivo
+            en_curso = archivo
             os.replace(temporal / archivo, ruta)
             publicados.append(archivo)
+            en_curso = None
     except BaseException as error:
+        # Un Ctrl+C puede llegar entre un os.replace exitoso y el append. Si el archivo
+        # en curso ya no está en el staging, se publicó y hay que revertirlo: si no,
+        # el borrado del staging se llevaría su respaldo.
+        if (
+            en_curso is not None
+            and en_curso not in publicados
+            and not os.path.lexists(temporal / en_curso)
+        ):
+            publicados.append(en_curso)
         sin_revertir = _revertir(carpeta, respaldo, publicados, respaldados)  # 6.
         notas = []
         if sin_revertir:
@@ -476,7 +492,7 @@ def _revertir(
         try:
             if archivo in respaldados:
                 os.replace(respaldo / archivo, carpeta / archivo)
-            else:
+            elif os.path.lexists(carpeta / archivo):
                 os.remove(carpeta / archivo)
         except OSError:
             fallidos.insert(0, archivo)
