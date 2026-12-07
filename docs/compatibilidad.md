@@ -11,6 +11,7 @@ Registro de versiones, verificaciones y pruebas de compatibilidad del cambio `co
 | [Determinismo de xatlas (C2)](#16--determinismo-de-xatlas-c2) | 1.6 | [#7](https://github.com/JustinBr88/conversor3d/issues/7) |
 | [Calibración de ejes](#36--calibración-de-ejes) | 3.6 | [#17](https://github.com/JustinBr88/conversor3d/issues/17) |
 | [Primera conversión real: calidad](#63--primera-conversión-real-calidad) | 6.3 | [#29](https://github.com/JustinBr88/conversor3d/issues/29) |
+| [Tema de Gradio](#71--tema-de-gradio) | 7.1 | [#30](https://github.com/JustinBr88/conversor3d/issues/30) |
 | [Verificaciones de la web V1–V10](#75--verificaciones-de-la-web-v1v10) | 7.5 | [#34](https://github.com/JustinBr88/conversor3d/issues/34) |
 | [Cliente MCP real](#83--cliente-mcp-real) | 8.3 | [#37](https://github.com/JustinBr88/conversor3d/issues/37) |
 | [Compatibilidad del glb](#93--compatibilidad-del-glb) | 9.3 | [#40](https://github.com/JustinBr88/conversor3d/issues/40) |
@@ -152,6 +153,72 @@ Tarea 3.6, issue [#17](https://github.com/JustinBr88/conversor3d/issues/17).
 Tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29).
 
 **Pendiente.** Observaciones de calidad de la corrida manual con las 3 fotos de referencia en el i7: forma, textura y orientación (la botella de pie, con Y arriba). Registrar la fecha. Los tiempos van en `docs/mediciones.md`.
+
+---
+
+## 7.1 · Tema de Gradio
+
+Tarea 7.1, issue [#30](https://github.com/JustinBr88/conversor3d/issues/30). Verificado el 2026-12-06 contra **Gradio 6.17.3** (el del lock): leyendo `gradio.themes.Base` en `.venv` y con una app de prueba (no se commitea) abierta en el navegador del editor, que estaba en modo oscuro. Lo de V6 y V8 queda adelantado acá; la tarea 7.5 completa sus filas con `app.py` real.
+
+### Variables de tema
+
+Los 17 nombres de `MAPA_VARIABLES` existen en `Base.set` (firma leída con `inspect`). Trece son los de la tabla de design §6.7; 7.1 suma `layout_gap` y tres del botón primario (fondo en `hover`, texto en `hover` y sombra).
+
+| Variable de Gradio | Sale de | `_dark` en 6.17.3 |
+|---|---|---|
+| `body_background_fill` · `input_background_fill` | `--porcelana-honda` | sí |
+| `block_background_fill` | `--porcelana` | sí |
+| `block_border_width` | `0px` (literal) | sí |
+| `block_radius` | `--radius-card` | **no** |
+| `layout_gap` | `--junta-ancho` | **no** |
+| `button_primary_background_fill` · `…_hover` | `--esmalte-cobalto` · `--esmalte-cobalto-vivo` | sí |
+| `button_primary_text_color` · `…_hover` | `--porcelana` | sí |
+| `button_primary_shadow` | `--sombra-boton` | sí |
+| `slider_color` | `--cobalto` | sí |
+| `color_accent` | `--cobalto` | **no** |
+| `body_text_color` · `body_text_color_subdued` | `--grafito` · `--grafito-3` | sí |
+| `input_border_color` | `--borde-campo` | sí |
+| `input_radius` | `--radius-campo` | **no** |
+
+- **Cambia respecto de design §6.7.** El texto dice "cada variable se repite en su `_dark`", pero Gradio no define `_dark` para los radios, las medidas ni `color_accent` (59 variables en total, `SIN_VERSION_OSCURA` lista las cuatro que usamos). Se repite en las que lo tienen. Una prueba compara el mapa con la firma de `Base.set`, así que una versión nueva que sume un `_dark` la avisa.
+- **Se repite también lo que el mapa no toca.** `Base()` trae 104 variables `_dark`, 84 con valores oscuros propios, y 39 variables CSS distintas entre claro y oscuro (p. ej. `background_fill_primary_dark` es `neutral_950`). Con solo las del mapa, los componentes que `app.css` no re-estila (el `gr.Radio`, las etiquetas) saldrían oscuros con el sistema en oscuro. `construir_tema` copia entonces el valor claro a todas las `_dark`, y una prueba verifica que no queda ninguna distinta.
+- **Fuentes.** En 6.17.3 un `str` en `font` pasa tal cual al CSS: no se envuelve en `fonts.Font`, que entrecomillaría `ui-sans-serif` y `system-ui` y los dejaría de ser palabras clave. `--font-body` llega como `Segoe UI Variable Text, Segoe UI, ui-sans-serif, system-ui, -apple-system, Helvetica Neue, Arial, sans-serif`. Con Gradio 5 (la cota `>=5.0` de `pyproject.toml`) podría entrecomillarlos: sin verificar, porque el lock no lo instala. Sería inofensivo, solo pierden su sentido de palabra clave.
+
+### V8 · dónde van `theme` y `css`
+
+En 6.17.3 van en `launch(theme=…, css=…, css_paths=…, js=…, head=…)`. `Blocks.__init__` no tiene esos parámetros: su firma es `analytics_enabled`, `mode`, `title`, `fill_height`, `fill_width`, `delete_cache` y `**kwargs`. Qué hace con un `theme=` que le llegue por ahí no se verificó. Verificado con la firma y con un `launch(theme=tema, css=tokens.css + app.css)` real: las variables llegan resueltas al navegador (`--button-primary-text-color: #F6F8FB`, `--layout-gap: 6px`).
+
+### V6 · modo oscuro del sistema (adelanto)
+
+El panel del editor estaba en oscuro (Gradio puso la clase `dark` en `<body>`) y la página se vio clara, con `color-scheme: light` en `app.css` y las `_dark` iguales a las claras. Falta confirmarlo en la app completa (7.5) y en un navegador fuera del editor.
+
+### Cómo trata Gradio el CSS propio (para 7.4)
+
+- **Lo inyecta dos veces**: tal cual y con el prefijo `.gradio-container.gradio-container-6-17-3 .contain `. La copia prefijada sube la especificidad, así que las reglas de `app.css` ganan a las de los componentes sin `!important`. Un selector `:root` solo vale en la copia cruda.
+- **Lo reserializa** con `CSSStyleSheet` antes de insertarlo. Por eso no hay que escribir los alias `-webkit-mask-*`: los valores antiguos (`-webkit-mask-composite: source-in`) se escriben después como `mask-composite`, donde no valen, y la declaración se pierde en silencio. `app.css` usa solo `mask-*` sin prefijo (probado en Chromium; en Firefox y Safari, sin verificar).
+- **No usar CSS anidado**: el prefijado lo reescribe regla por regla.
+- `gr.HTML(elem_classes=[…])` pone la clase en el `.block` y otra vez en el `.prose` interior; `app.css` neutraliza `.losa .losa`, pero conviene `gr.Column(elem_classes="losa")` con los `gr.HTML` adentro.
+- `launch()` tiene `footer_links` para quitar "Usar vía API · Construido con Gradio · Configuración" del pie.
+
+### DOM de Gradio 6.17.3 (adelanto de V7)
+
+| Componente | Estructura | Para `app.css` |
+|---|---|---|
+| `gr.Column(elem_classes=…)` | `div.column.<clases>` | `.losa` |
+| `gr.Row(elem_classes=…)` | `div.row.<clases>` | `.azulejos`; el `gr.Row` se achica al contenido: hay que darle ancho explícito |
+| `gr.Button(elem_id=…, variant=…)` | `button#id.lg.primary` o `.secondary` | `#convertir.secondary` |
+| `gr.DownloadButton(variant="primary")` | `button.lg.primary.<clases>` | V4: la clase `primary` aparece; falta probar el evento |
+| `gr.File(elem_id="cuenco")` | `div#cuenco.block > button` (zona de soltar) | `#cuenco`, `#cuenco button` |
+| `gr.Model3D` | `div.block > label + button.center.boundedheight.flex` | sin tocar: sus selectores internos son de 7.4 y 7.5 (V7) |
+| `gr.Slider`, `gr.Radio`, `gr.Number` | dentro de `div.form` | `.losa .form` sin fondo; el aspecto sale del tema |
+
+`layout_gap` fija el `gap` de `gr.Row` y `gr.Column`: con `--junta-ancho` la junta de 6 px sale del tema, y `#pared` solo pone su fondo.
+
+### Sin verificar
+
+- Los estados con la app real: el cuenco al arrastrar una foto encima, el `Model3D` con un `.glb` cargado y sus selectores internos, `gr.Number` fuera de rango, el foco y el `aria-live` (V2, V3, V5, V7, V10; tarea 7.5).
+- El aspecto del `gr.Radio` y del `gr.Slider` frente a los segmentos y la perilla de la maqueta: el tema los deja en cobalto y porcelana, pero la forma de la maqueta no se porta.
+- Firefox y Safari: las máscaras de las vetas y `color-mix()` se probaron solo en Chromium.
 
 ---
 
