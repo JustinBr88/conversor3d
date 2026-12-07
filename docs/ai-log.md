@@ -6,9 +6,78 @@ Registro de cada sesión de agente que dejó un commit o un artefacto (regla del
 - **Herramienta y modelo**: con qué se hizo.
 - **Corrección humana**: qué decidió o corrigió el Director (Justin Barrios).
 
-Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el historial: los artefactos SDD v1 están en `2b1e5c2` y el replanteo v2 en `fd3226c`.
+Las cinco primeras entradas (del 2026-11-30 a la tarde del 2026-12-03) se reconstruyeron el 2026-12-07, desde el historial de git y las transcripciones locales de Claude Code, que no se publican. Lo que no se pudo confirmar dice "sin verificar".
 
 ---
+
+## 2026-11-30 · Ingeniería inversa (REA sobre Depth Anything V2 Small)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con REA (MCP, `inspect_model_artifact`). La conversación empezó el 2026-11-25 y siguió el 30.
+- **Pedido**: usar [REA](https://github.com/morluto/rea) para ver cómo funciona un conversor de imagen 2D a 3D y replicarlo, instalándolo si faltaba. Después, la vía más fácil y rápida, con su estimado.
+- **Producido**:
+  - propuesta: analizar un archivo de modelo y construir un conversor propio (estimado del agente: 5 a 8 h), con el aviso de que salía un relieve 2.5D y no un objeto completo;
+  - descarga de Depth Anything V2 Small a `models/depth-anything-v2-small/`;
+  - análisis del `model.safetensors` sin ejecutarlo: backbone DINOv2 ViT-S/14, neck DPT y head (`exploration.md` §7 en `2b1e5c2`);
+  - borrador de `pyproject.toml`.
+- **Hallazgos**: REA ya estaba disponible como plugin. Lee declaraciones de safetensors y GGUF, pero no un `.ckpt` en formato pickle.
+- **Corrección humana**: el Director pidió la opción más fácil y rápida, y aprobó la descarga del modelo.
+
+## 2026-11-30 · Orquestador, Explorador, Analista, Arquitecto y Planificador (SDD v1: relieve 2.5D)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Subagentes en segundo plano (Claude Opus 5.5) con las skills `sdd-*`, y uno de lectura web (Claude Haiku 5.5) para los datos de TripoSR.
+- **Pedido**: el proyecto quedó aprobado; hacer la especificación, el plan, el stack y el funcionamiento del sistema.
+- **Producido**:
+  - alcance v1: relieve 2.5D en CPU con Depth Anything V2 Small y modo de objeto 360° con TripoSR en Google Colab;
+  - `openspec/`: configuración, exploración, propuesta, 7 dominios de specs (30 requisitos y 51 escenarios), `design.md` (10 decisiones), `tasks.md` (38 tareas en 7 fases) y `state.yaml`;
+  - un documento de especificación para entregar, fuera del repo;
+  - `git init` y el commit base `2b1e5c2`.
+- **Incidente**: el primer subagente (init y propuesta) se colgó. Dejó la configuración y la exploración; la propuesta se relanzó con un encargo más acotado.
+- **Nota sobre la autoría**: `2b1e5c2` lo commiteó el agente sin trailer `Agente:`, porque la convención nació el 3-dic.
+- **Corrección humana**:
+  - pidió las dos cosas: documento para entregar y artefactos en el repo;
+  - eligió "2.5D + objeto 360°" y no la opción recomendada (solo relieve);
+  - pidió reintentar tras el fallo del subagente;
+  - amplió RNF-06 a licencias permisivas (suma BSD-3-Clause y MIT-CMU);
+  - aprobó el `git init` y el commit.
+
+## 2026-12-01 · Orquestador, Explorador y Analista (cambio de alcance a v2)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con subagentes (Claude Opus 5.5) para `sdd-propose`, `sdd-spec` y `sdd-design`.
+- **Pedido**: cambio drástico de objetivo. Ya no un relieve 2.5D, sino convertir el objeto de la imagen en un modelo 3D utilizable; "no imprimibles sino utilizables".
+- **Producido**:
+  - verificación de TripoSR, SF3D, TRELLIS y Hunyuan3D-2 en sus fuentes oficiales;
+  - `exploration.md` v2 (D1 a D7), propuesta nueva y 7 dominios de specs (33 requisitos y 48 escenarios), sin `profundidad`, `malla-relieve` ni `objeto-360`;
+  - `config.yaml`: en `models/` se pueden sumar carpetas de pesos sin tocar las que existen;
+  - el documento de entrega reescrito, fuera del repo.
+  - Todo entró recién el 3-dic, en `fd3226c`.
+- **Decisión**: TripoSR (MIT). La licencia de SF3D no cumple RNF-06, y TRELLIS y Hunyuan3D-2 piden 16 GB de VRAM.
+- **Incidente**: el subagente de diseño no llegó a escribir `design.md`, que siguió en la v1, igual que `tasks.md`.
+- **Corrección humana**:
+  - **el cambio de alcance**, de relieve 2.5D a modelo 3D utilizable, antes de que existiera código;
+  - la aclaración de que no es para impresión 3D;
+  - rechazó las preguntas sobre el motor, los objetos por foto y dónde corre. El agente siguió con valores marcados "[por defecto]". En la pregunta rechazada había recomendado SF3D; sin respuesta, eligió TripoSR por la licencia.
+
+## 2026-12-02 · Documentador (entregables de la etapa: outcome y arquitectura)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Un script de un solo uso generó el `.drawio` y el SVG; el PNG se renderizó con Edge.
+- **Pedido**: los dos entregables que pidió el profesor para ese día: problema y outcome en Markdown, y un diagrama de arquitectura de alto nivel.
+- **Producido**: `docs/entregables/01-problema-outcome.md` y `02-arquitectura.{drawio,svg,png}`, commiteados el 3-dic en `fd3226c`.
+- **Hallazgos**: el usuario objetivo lo definió el agente, porque la spec no lo nombraba, y quedó a revisar. Si se revisó y cuándo se enviaron: sin verificar.
+- **Corrección humana**: el agente había empezado a trabajar con documentos de otro proyecto; el Director lo frenó y aclaró que el pedido era para el conversor 3D.
+
+## 2026-12-03 · Orquestador (commit del replanteo v2 y relanzamiento del diseño)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con un subagente `sdd-design`.
+- **Pedido**: commitear el árbol de trabajo, seguir con el diseño, y explicar el plan, los casos de uso y el flujo del sistema.
+- **Producido**:
+  - commit `fd3226c`, con el replanteo del 1-dic y los entregables del 2-dic;
+  - `state.yaml` corregido: marcaba todo como terminado;
+  - un borrador v2 de `design.md`, que se cerró el 5-dic.
+- **Hallazgos**:
+  - `problematica.md` y `diagrama.png` eran copias idénticas (SHA-256) de los archivos numerados; quién las creó: sin verificar. Se borraron el 7-dic (tarea 10.1).
+  - El subagente de diseño se cortó al reiniciarse la sesión.
+  - `fd3226c` también lo commiteó el agente sin trailer.
+- **Corrección humana**: ninguna. El Director pidió el commit y aprobó seguir.
 
 ## 2026-12-03 · Orquestador y Analista
 
@@ -873,4 +942,14 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Corregidos: la ventana entre el hash y `weights_only=False`; las claves fuera de `state_dict` que se descartaban sin aviso; faltaban pruebas de los caminos de error (se sumaron 3); una afirmación del informe sin verificar sobre los IDs de Evidence; faltaba esta entrada.
   - Documentados: clonar solo los compartidos (informe §1.1 y PR) y la escritura en `models/triposr/`, que autorizan design §6.10 y el encargo.
   - Sin cambios: el ahorro de RAM depende de safetensors 0.8, que el lock fija.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Documentador (tarea 10.5, reconstrucción de las primeras sesiones)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 7-dic, en paralelo con 3.6 y 3.8.
+- **Pedido**: tarea 10.5, issue [#49](https://github.com/JustinBr88/conversor3d/issues/49), parte del 7-dic: reconstruir las sesiones anteriores al 3-dic, comprobar la cobertura de los PR, preparar un resumen en borrador, revisar, push y PR.
+- **Producido**: las cinco entradas reconstruidas. El límite de uso cortó la sesión: faltan el resumen, la prueba del log, la revisión y el PR.
+- **Hallazgos**:
+  - Cobertura: los 23 PR de agente fusionados (#1 y #55 a #76) tienen entrada; el encargo decía 18.
+  - Al corte `f51c31a` hay 73 commits con `Agente:` y 25 sin trailer. Los 25 los ejecutó un agente: 23 merges de PR, `2b1e5c2` y `fd3226c`. El comando del `CLAUDE.md` los cuenta como humanos.
 - **Corrección humana**: ninguna por ahora.
