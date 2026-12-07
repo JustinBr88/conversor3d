@@ -57,6 +57,7 @@ DETALLE_XATLAS_CAIDO: Final = (
     "xatlas se cerró al desplegar las UV ({codigo}), también al reintentar con la malla "
     "perturbada; prueba con otro número de triángulos"
 )
+DETALLE_XATLAS_EXCEPCION: Final = "xatlas falló al desplegar las UV: {causa}"
 DETALLE_XATLAS_TIEMPO: Final = "xatlas no terminó de desplegar las UV en {segundos} s"
 DETALLE_XATLAS_INVALIDO: Final = "xatlas devolvió un despliegue de UV inválido: {motivo}"
 DETALLE_COLOR_NO_FINITO: Final = "el campo de color devolvió valores no finitos"
@@ -191,6 +192,11 @@ class ErrorInterno(ErrorConversor):
     def xatlas_caido(cls, codigo: str) -> Self:
         """El proceso de xatlas se cayó dos veces; ``codigo`` ya viene legible."""
         return cls.con_detalle(DETALLE_XATLAS_CAIDO.format(codigo=codigo))
+
+    @classmethod
+    def xatlas_excepcion(cls, causa: str) -> Self:
+        """El proceso de xatlas terminó por una excepción de Python; ``causa`` la nombra."""
+        return cls.con_detalle(DETALLE_XATLAS_EXCEPCION.format(causa=causa))
 
     @classmethod
     def xatlas_sin_terminar(cls, segundos: float) -> Self:

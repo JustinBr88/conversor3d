@@ -28,6 +28,7 @@ import numpy as np
 import numpy.typing as npt
 from numpy.lib import format as formato_npy
 
+from conversor3d._proceso_xatlas import CODIGO_EXCEPCION
 from conversor3d.errores import ErrorGeometriaVacia, ErrorInterno
 from conversor3d.tipos import CampoColor, Malla
 
@@ -151,6 +152,9 @@ def _desplegar_aislado(
         )
     except subprocess.TimeoutExpired:
         raise ErrorInterno.xatlas_sin_terminar(SEGUNDOS_MAX_XATLAS) from None
+    if proceso.returncode == CODIGO_EXCEPCION:  # excepción de Python: reintentar no sirve
+        lineas = proceso.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise ErrorInterno.xatlas_excepcion(lineas[-1] if lineas else "sin detalle")
     if proceso.returncode != 0:
         raise _CaidaXatlas(proceso.returncode)
     salida = io.BytesIO(proceso.stdout)

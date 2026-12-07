@@ -247,6 +247,40 @@ def test_una_caida_real_del_hijo_da_error_interno_tras_un_reintento(
         assert "código 0xC0000005" in mensaje
 
 
+def test_una_excepcion_del_hijo_da_error_claro_sin_reintento(icosfera, tmp_path, monkeypatch):
+    # El hijo real, en un entorno donde no se puede importar xatlas.
+    sin_xatlas = _script(
+        tmp_path,
+        f"""
+        import sys
+        from pathlib import Path
+
+        contador = Path(__file__).with_name("intentos.txt")
+        contador.write_text(contador.read_text() + "x" if contador.exists() else "x")
+        sys.modules["xatlas"] = None  # import xatlas → ImportError
+        exec(Path({str(textura._SCRIPT_XATLAS)!r}).read_text(encoding="utf-8"))
+        """,
+    )
+    monkeypatch.setattr(textura, "_SCRIPT_XATLAS", sin_xatlas)
+    with pytest.raises(ErrorInterno) as error:
+        desplegar_uv(icosfera(1), 512)
+    assert _intentos(tmp_path) == 1  # una excepción se repetiría: no se reintenta
+    assert error.value.mensaje.startswith(
+        "error interno (xatlas falló al desplegar las UV: ModuleNotFoundError"
+    )
+
+
+def test_una_cara_astilla_conserva_todas_las_caras(icosfera):
+    # xatlas 0.0.11 no descarta las caras de área nula o casi nula (verificado): el
+    # contrato vmapping[caras] == m.caras se cumple igual.
+    malla = icosfera(2)
+    a, b = malla.vertices[malla.caras[0, :2]]
+    vertices = np.vstack([malla.vertices, (a + b) / 2 + 1e-11])
+    caras = np.vstack([malla.caras, [(malla.caras[0, 0], malla.caras[0, 1], len(vertices) - 1)]])
+    vmapping, nuevas, _ = desplegar_uv(Malla(vertices, caras), 512)
+    np.testing.assert_array_equal(vmapping[nuevas], caras)
+
+
 def test_el_reintento_perturba_solo_lo_que_ve_xatlas(icosfera, monkeypatch):
     malla = icosfera(2)
     real = textura._desplegar_aislado

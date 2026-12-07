@@ -69,15 +69,28 @@ def _sin_dialogos_de_error() -> None:
         )
 
 
+CODIGO_EXCEPCION = 3
+"""Código de salida cuando el hijo termina por una excepción de Python (no una caída).
+
+Va con ``Tipo: mensaje`` en la última línea de stderr. El padre no reintenta: una
+excepción (falta xatlas, memoria, datos inválidos) se repetiría igual."""
+
+
 def main() -> None:
     _sin_dialogos_de_error()
-    entrada = io.BytesIO(sys.stdin.buffer.read())
-    posiciones = formato_npy.read_array(entrada, allow_pickle=False)
-    caras = formato_npy.read_array(entrada, allow_pickle=False)
-    resolucion, padding = (int(v) for v in formato_npy.read_array(entrada, allow_pickle=False))
-    salida = io.BytesIO()
-    for arreglo in desplegar(posiciones, caras, resolucion, padding):
-        formato_npy.write_array(salida, np.ascontiguousarray(arreglo), allow_pickle=False)
+    try:
+        entrada = io.BytesIO(sys.stdin.buffer.read())
+        posiciones = formato_npy.read_array(entrada, allow_pickle=False)
+        caras = formato_npy.read_array(entrada, allow_pickle=False)
+        opciones = formato_npy.read_array(entrada, allow_pickle=False)
+        resolucion, padding = (int(v) for v in opciones)
+        salida = io.BytesIO()
+        for arreglo in desplegar(posiciones, caras, resolucion, padding):
+            formato_npy.write_array(salida, np.ascontiguousarray(arreglo), allow_pickle=False)
+    except Exception as exc:  # noqa: BLE001 — se informa al padre, que decide
+        sys.stderr.write(f"\n{type(exc).__name__}: {exc}\n")
+        sys.stderr.flush()
+        sys.exit(CODIGO_EXCEPCION)
     sys.stdout.buffer.write(salida.getvalue())
     sys.stdout.buffer.flush()
 
