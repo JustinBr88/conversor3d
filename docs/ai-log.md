@@ -525,6 +525,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Se difiere un límite: los fallos de reserva de cuBLAS/cuDNN en GPU no se reconocen como falta de memoria. No hay una GPU para verificar sus textos.
   - Uno era especulación mía: una superficie solo degenerada no lanza `RuntimeError` (se probó con cuatro casos de borde).
 - **Sin verificar**: `ROTACION_TRIPOSR` (la calibra la 3.6); el mensaje de CPU en Linux; los textos de cuBLAS/cuDNN; el comportamiento con `torch.cuda.OutOfMemoryError` real en una GPU.
+- **Corrección humana**: ninguna por ahora.
 
 ## 2026-12-06 · Desarrollador (tarea 7.2, regiones HTML de la web)
 
@@ -629,4 +630,18 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Pendientes:
     - **importante**: `nombre_seguro` conserva los espacios y el `#`. En `mtllib` y `map_Kd`, eso es ambiguo para los lectores OBJ que separan por espacios; trimesh lo lee bien y Blender está sin verificar. Lo decide el Director, porque cambia B4.
     - el PNG se codifica dos veces por exportación (≈ 0,6 s en el peor caso). Se mantiene la firma del design.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Orquestador (ola 2 tras el límite de uso; merges de 3.4, 7.2, 7.1 y 5.1)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, sesión principal.
+- **Pedido**: el Director pidió reintentar la ola 2 después del corte por límite de uso. Los merges siguen la decisión 0.9 (g).
+- **Producido**:
+  - Retomó las sesiones de 4.3, 5.1, 7.1 y 7.2 desde lo que tenían en sus worktrees, sin rehacer trabajo.
+  - Fusionó #69 (3.4) y #70 (7.2) con el CI en verde y la revisión del Revisor. Rebasó #71 (7.1) y #72 (5.1) apilados sobre `main` para fusionarlos en orden.
+  - Probó la quita de fondo del proyecto con 5 fotos de un control remoto que mandó el Director. En las vistas de frente y de espalda la mano queda fuera de la máscara; en las de la punta y de canto entra como parte del objeto. No dejó archivos en el repo.
+- **Hallazgos**:
+  - Todas las entradas de este log terminan con la misma línea ("Corrección humana"). Al resolver un conflicto con `merge=union`, o a mano en un merge, la resolución se queda con una sola copia: la entrada anterior pierde su cierre y la nueva queda pegada.
+  - Pasó en #69, corregido antes del merge, y en #70, que se fusionó sin verlo; este commit devuelve el cierre a la entrada de la 3.4.
+  - Para #71 y #72 se usó un driver de merge que solo acepta agregados al final del archivo. La unión se revisa antes de fusionar.
 - **Corrección humana**: ninguna por ahora.
