@@ -93,7 +93,8 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 
 - [AI Development Log](../ai-log.md): por sesión, la fecha, el rol, la herramienta y el modelo, lo que se pidió, lo que se produjo y lo que corrigió el humano.
 - [Roles de los agentes](../../CLAUDE.md#roles) y [commits humano o agente](../../CLAUDE.md#commits-humano-vs-agente), con el comando para listarlos.
-- **Pendiente**, [tarea 10.5](https://github.com/JustinBr88/conversor3d/issues/49): reconstruir las sesiones anteriores al 3 de diciembre y sumar el resumen.
+- [Resumen en borrador](../ai-log.md#resumen-borrador-se-cierra-el-10-dic): sesiones por rol, commits, PR, correcciones del Director y lecciones.
+- **Pendiente**, [tarea 10.5](https://github.com/JustinBr88/conversor3d/issues/49): cerrar el resumen el 10 de diciembre.
 
 ## extras
 
