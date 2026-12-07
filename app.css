@@ -1,0 +1,246 @@
+/* conversor3d · CSS propio de la web (tarea 7.1, design A20 y §6.7, guía de estilo §2 a §5).
+
+   app.py lo sirve DESPUÉS de tokens.css (css = tokens.css + app.css): acá solo hay
+   var(--…), ningún color, tipo ni medida a mano. Las variables de Gradio (fondos, texto,
+   botón primario, campos, junta) salen de tema.py; esto es lo que el tema no alcanza.
+   Se porta de docs/diseno/interfaz/index.html; el HTML de las regiones (marca, entorno,
+   etapas, resumen, cintas) lo generan web.py (7.2) y app.py (7.4) con estos nombres.
+
+   Gancho de cada pieza (elem_id o elem_classes):
+     #pared                 gr.Column que envuelve todo; su fondo es la junta
+     .losa                  gr.Column de cada losa; modificadores --marca, --entorno, --foto,
+                            --ajustes, --modelo (cuarzo con vetas), --resumen, --archivos
+     #cuenco                gr.File: el cuenco de la foto
+     #convertir             gr.Button; con la clase .bizcocho mientras no hay foto
+     .azulejos / .azulejo   gr.Row con los cuatro gr.DownloadButton; .azulejo--principal
+                            (el .glb) y .azulejo--vacio (sin modelo todavía)
+     .vacio, .en-curso, .cinta, .veta, .etapas, .cifras, ...   HTML de las regiones
+     .medallon              gr.Image del recorte; .controles-visor / .control-visor, la
+                            fila de botones de la vista
+
+   Gradio inyecta este archivo dos veces: tal cual y con el prefijo
+   ".gradio-container … .contain". La segunda copia sube la especificidad, así que estas
+   reglas ganan a las de los componentes sin !important. No usar CSS anidado. */
+
+/* Con el sistema en modo oscuro la página sigue clara: tema.py repite cada valor en
+   _dark y esto fija el esquema de los controles nativos (A20, guía §11). */
+:root, :root.dark, .dark { color-scheme: light; }
+
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ── La pared: las losas se tocan y la junta es la grilla ── */
+#pared {
+  width: 100%; max-width: var(--container); margin-inline: auto; min-height: 100dvh;
+  padding: var(--junta-ancho); gap: var(--junta-ancho);
+  background: var(--junta);
+}
+.losa {
+  position: relative; min-width: 0; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card);
+  background-color: var(--porcelana); background-image: var(--esmalte);
+}
+/* gr.HTML(elem_classes=…) pone la clase en el bloque y otra vez en su .prose interior */
+.losa .losa { padding: 0; border-radius: 0; background: none; }
+/* Lo que va dentro se apoya directo en la losa: sin un segundo fondo, borde ni sombra */
+.losa .block, .losa .form { background: transparent; border: 0; box-shadow: none; }
+
+.titulo { margin: 0; font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; line-height: 1.2; color: var(--grafito); }
+.titulo-fila { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
+.nota { margin: 0; font-size: var(--text-sm); color: var(--grafito-3); }
+.consejo { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--grafito-3); }
+
+/* ── Marca y entorno ── */
+.losa--marca { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-md); row-gap: var(--space-2xs); padding-block: var(--space-xs); }
+.marca-nombre { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-display); color: var(--grafito); }
+.marca-lema { margin: 0; font-size: var(--text-sm); color: var(--grafito-2); }
+.losa--entorno { justify-content: center; padding-block: var(--space-xs); }
+.ficha { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs) var(--space-lg); margin: 0; }
+.ficha div { display: grid; gap: var(--space-3xs); }
+.ficha dt { font-size: var(--text-xs); color: var(--grafito-3); }
+.ficha dd { margin: 0; font-size: var(--text-sm); color: var(--grafito); white-space: nowrap; }
+.ficha .es-aviso { color: var(--aviso); }
+
+/* ── Foto: un cuenco hundido con doble filete de cobalto, como un plato azul y blanco ── */
+#cuenco {
+  min-height: 128px; overflow: hidden; cursor: pointer;
+  border: 0; border-radius: var(--radius-cuenco);
+  background: var(--porcelana-honda); box-shadow: var(--sombra-hundida), var(--filete);
+  transition: box-shadow var(--dur-short) var(--ease-out);
+}
+#cuenco:hover, #cuenco:focus-within { box-shadow: var(--sombra-hundida), var(--filete-vivo); }
+#cuenco button { background: transparent; color: var(--grafito-2); }
+.cuenco-vacio strong { font-size: var(--text-lg); font-weight: 600; color: var(--cobalto); }
+.copia { border: var(--space-2xs) solid var(--porcelana-brillo); border-radius: var(--radius-card); box-shadow: var(--sombra-copia); }
+
+/* ── Convertir: esmalte de cobalto (lo pone el tema). Sin foto es bizcocho, la porcelana antes del esmalte ── */
+#convertir {
+  min-height: var(--alto-accion); border: 0; border-radius: var(--space-sm);
+  font-size: var(--text-md); font-weight: 600; cursor: pointer;
+  transition: transform var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+}
+#convertir:active { transform: translateY(1px); box-shadow: var(--sombra-boton-activa); }
+#convertir.bizcocho, #convertir.bizcocho:hover, #convertir.bizcocho:active {
+  cursor: not-allowed; transform: none; color: var(--grafito-2); background: var(--bizcocho); box-shadow: var(--sombra-bizcocho);
+}
+/* Con el modelo listo, lo siguiente es descargar: convertir de nuevo pasa a segundo plano hasta que cambie un ajuste */
+#convertir.secondary { color: var(--cobalto); background: var(--porcelana); box-shadow: inset 0 0 0 1px var(--cobalto); }
+#convertir.secondary:hover { background: var(--porcelana-brillo); }
+
+/* ── Modelo: la losa de cuarzo, con nubes y vetas ── */
+.losa--modelo {
+  isolation: isolate; overflow: hidden; min-height: 560px; padding: 0;
+  background-color: var(--cuarzo); background-image: var(--luz-cuarzo);
+}
+.losa--modelo > * { z-index: 1; margin-inline: var(--space-lg); }
+.losa--modelo > .block { position: static; }  /* lo absoluto de adentro se ancla a la losa */
+
+/* Las nubes y las vetas son máscaras (solo cuenta su transparencia) pintadas con tokens.
+   Nubes: ruido fractal. Vetas: líneas diagonales que feDisplacementMap deforma con ruido,
+   con un halo, y motas escasas. Las zonas de calma (detrás del texto grande y en la
+   banda de la veta de oro) son degradados de la misma máscara; --grafito solo hace de
+   "opaco". El SVG de cada una, sin codificar, es el de la maqueta:
+     nubes: <filter x=0 y=0 width=1 height=1><feTurbulence fractalNoise 0.0042 3 oct seed 5>
+            <feColorMatrix alfa = .4·R − .15></filter><rect 100% filter>
+     vetas: <filter userSpaceOnUse><feTurbulence 0.0035 0.006 4 oct seed 23>
+            <feDisplacementMap 90 R G><blur 3.5 → alfa .45><blur .35><merge></filter>
+            cinco <line> con trazo currentColor, más un <rect> de motas (ruido .7, alfa .3) */
+.losa--modelo::before, .losa--modelo::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  mask-repeat: no-repeat; mask-size: 100% 100%;
+}
+.losa--modelo::before {
+  background: var(--porcelana-brillo);
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0042' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .4 0 0 0 -.15'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.losa--modelo::after {
+  background: var(--veta-cuarzo);
+  mask-composite: intersect, intersect, add;
+  mask-image:
+    radial-gradient(ellipse 36% 36% at 29% 40%, color-mix(in srgb, var(--grafito) 6%, transparent) 0%, color-mix(in srgb, var(--grafito) 20%, transparent) 55%, var(--grafito) 100%),
+    linear-gradient(to bottom, var(--grafito) calc(100% - var(--banda-veta) - var(--space-xl)), color-mix(in srgb, var(--grafito) 10%, transparent) calc(100% - var(--banda-veta))),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cdefs%3E%3Cfilter id='v' filterUnits='userSpaceOnUse' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.006' numOctaves='4' seed='23' result='r'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='r' scale='90' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeGaussianBlur in='d' stdDeviation='3.5' result='h'/%3E%3CfeComponentTransfer in='h' result='s'%3E%3CfeFuncA type='linear' slope='.45'/%3E%3C/feComponentTransfer%3E%3CfeGaussianBlur in='d' stdDeviation='.35' result='f'/%3E%3CfeMerge%3E%3CfeMergeNode in='s'/%3E%3CfeMergeNode in='f'/%3E%3C/feMerge%3E%3C/filter%3E%3Cfilter id='m' x='0' y='0' width='1' height='1' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 0 0 0 -1.12'/%3E%3C/filter%3E%3C/defs%3E%3Cg filter='url(%23v)' stroke='currentColor' fill='none' stroke-linecap='round'%3E%3Cline x1='-8%25' y1='8%25' x2='108%25' y2='70%25' stroke-width='1.3' opacity='.55'/%3E%3Cline x1='30%25' y1='-6%25' x2='108%25' y2='34%25' stroke-width='.8' opacity='.4'/%3E%3Cline x1='-8%25' y1='52%25' x2='70%25' y2='106%25' stroke-width='1' opacity='.42'/%3E%3Cline x1='55%25' y1='40%25' x2='86%25' y2='58%25' stroke-width='.6' opacity='.32'/%3E%3Cline x1='-8%25' y1='30%25' x2='108%25' y2='96%25' stroke-width='7' opacity='.05'/%3E%3C/g%3E%3Crect width='100%25' height='100%25' filter='url(%23m)' opacity='.3'/%3E%3C/svg%3E");
+}
+
+.modelo-cabeza { display: flex; align-items: baseline; gap: var(--space-md); margin-top: var(--space-md); }
+.modelo-estado { margin: 0 0 0 auto; font-size: var(--text-sm); color: var(--grafito-2); }
+
+/* Mientras no hay modelo, y mientras convierte, el lugar del título lo ocupa un texto grande */
+.vacio, .en-curso { position: absolute; left: 8%; top: 24%; max-width: 560px; }
+.vacio-titulo, .en-curso-nombre { margin: 0; font-family: var(--font-display); font-size: clamp(var(--text-3xl), 4.2vw, var(--text-6xl)); font-weight: 400; line-height: 1; letter-spacing: var(--tracking-display); color: var(--cobalto); }
+.vacio-titulo span { display: block; text-indent: 1.1em; }
+.vacio p:not(.vacio-titulo) { margin: var(--space-lg) 0 0; max-width: 34ch; color: var(--grafito-2); }
+.en-curso-nombre { line-height: 1.05; }
+.en-curso-paso { margin: var(--space-md) 0 0; font-family: var(--font-outlier); font-size: var(--text-lg); font-variant-numeric: tabular-nums; color: var(--grafito-2); }
+
+/* ── Cintas: aviso de CPU y error ── */
+.cinta { max-width: min(520px, calc(100% - 210px)); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-campo); font-size: var(--text-sm); line-height: 1.45; }
+.cinta p { margin: 0; }
+.cinta--aviso { background: var(--aviso-fondo); color: var(--aviso); }
+/* El error ocupa el lugar del título: lo que sigue es elegir otra foto */
+.cinta--error { position: absolute; left: 8%; top: 24%; max-width: 440px; padding: 0; font-size: var(--text-md); line-height: 1.5; color: var(--grafito-2); }
+.cinta--error strong { display: block; margin-bottom: var(--space-sm); font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 400; line-height: 1.1; color: var(--error); }
+.cinta button, .otra-foto {
+  display: block; margin-top: var(--space-md); min-height: var(--alto-control); padding: 0 var(--space-md);
+  border: 0; border-radius: var(--space-xs); cursor: pointer;
+  background: var(--porcelana); color: var(--error); font-size: var(--text-sm); font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--borde-error);
+}
+.cinta button:hover, .otra-foto:hover { background: var(--porcelana-brillo); }
+.cinta button:active, .otra-foto:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-error); }
+
+/* ── Recorte (medallón) y controles de la vista ── */
+.medallon {
+  position: absolute; z-index: 3; top: 60px; right: var(--space-lg); width: 150px; margin: 0;
+  padding: var(--space-xs) var(--space-xs) var(--space-sm); border-radius: 6px;
+  background-color: var(--porcelana); background-image: var(--esmalte); box-shadow: var(--sombra-pieza);
+}
+.medallon figcaption { margin-top: var(--space-xs); display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-xs); color: var(--grafito-3); }
+.medallon figcaption b { font-weight: 600; color: var(--cobalto); }
+.controles-visor { align-items: center; gap: var(--space-2xs); }
+.control-visor {
+  display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: var(--radius-campo); cursor: pointer; color: var(--cobalto);
+  background-color: var(--porcelana); background-image: var(--esmalte);
+  box-shadow: var(--sombra-segmento), inset 0 0 0 1px var(--borde-control);
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.control-visor:hover { color: var(--cobalto-luz); background-color: var(--porcelana-brillo); }
+.control-visor:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-control); }
+.pista { margin: 0 0 0 var(--space-xs); max-width: 30ch; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-card); background: var(--velo-muestrario); line-height: 1.35; font-size: var(--text-sm); color: var(--grafito-2); }
+
+/* ── La veta de oro: la grieta ya está; el oro la va llenando (kintsugi) ── */
+.veta { position: absolute; z-index: 2; inset: auto 0 0 0; height: var(--banda-veta); pointer-events: none; }
+.veta svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.grieta { fill: none; stroke: var(--grieta-pendiente); stroke-width: 1.2; stroke-linecap: round; }
+.oro { fill: none; stroke: var(--oro); stroke-width: 2.4; stroke-linecap: round; transition: stroke-dashoffset var(--dur-veta) var(--ease-out); }
+.rama { fill: none; stroke: var(--oro); stroke-width: 1.4; stroke-linecap: round; transition: stroke-dashoffset 900ms var(--ease-out) 250ms; }
+.rama-grieta { fill: none; stroke: var(--grieta-fina); stroke-width: 0.8; stroke-linecap: round; }
+.nodo { fill: var(--cuarzo); stroke: var(--grieta); stroke-width: 1.2; transition: fill var(--dur-short), stroke var(--dur-short); }
+.nodo-halo { fill: var(--oro-halo); opacity: 0; transform-box: fill-box; transform-origin: center; transform: scale(0.4); transition: opacity var(--dur-short), transform 520ms var(--ease-out); }
+.nodo-g[data-e="hecha"] .nodo, .nodo-g[data-e="actual"] .nodo { fill: var(--oro); stroke: var(--oro); }
+.nodo-g[data-e="actual"] .nodo-halo { opacity: 0.28; transform: scale(1); animation: latido 1.6s ease-in-out infinite; }
+.nodo-g[data-e="error"] .nodo { fill: var(--error-fondo); stroke: var(--error); stroke-width: 1.6; }
+
+/* El estado de cada etapa va también en texto (guía §8): el color no es lo único que lo dice */
+.etapas { position: absolute; z-index: 3; inset: auto 0 0 0; height: var(--banda-veta); margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.etapas li { --x: 50; /* posición en %; cada <li> la fija con style="--x:…" */ position: absolute; top: 78px; left: calc(var(--x) * 1%); transform: translateX(-50%); white-space: nowrap; font-size: var(--text-sm); color: var(--grafito-3); transition: color var(--dur-short); }
+.etapas li[data-e="hecha"] { color: var(--oro-texto); }
+.etapas li[data-e="actual"] { color: var(--cobalto); font-weight: 600; }
+.etapas li[data-e="error"] { color: var(--error); font-weight: 600; }
+.destello { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--destello); transform: translateX(-100%); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Resumen ── */
+.cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm) var(--space-lg); margin: 0; }
+.cifras div { display: grid; gap: var(--space-2xs); min-width: 0; }
+.cifras dt { font-size: var(--text-sm); color: var(--grafito-3); }
+.cifras dd { margin: 0; font-family: var(--font-outlier); font-size: var(--text-xl); font-weight: 350; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--grafito); }
+.cifras dd small { margin-left: var(--space-3xs); font-size: var(--text-sm); color: var(--grafito-3); }
+.cifras dd[data-vacio]::before { content: ""; display: block; width: 2.5em; height: var(--rule-hair); margin-block: var(--space-sm); background: var(--borde-campo); }
+
+/* ── Archivos: la pared sigue adentro de la losa ── */
+.azulejos {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--junta-ancho);
+  /* llega a los bordes de la losa; el ancho es explícito porque el gr.Row se achica al contenido */
+  width: calc(100% + var(--space-lg) * 2); margin: 0 calc(var(--space-lg) * -1) calc(var(--space-md) * -1); padding-top: var(--junta-ancho);
+  background: var(--junta);
+}
+.azulejo {
+  min-height: 96px; padding: var(--space-sm) var(--space-md);
+  border: 0; border-radius: 0; text-align: left; justify-content: flex-start; cursor: pointer;
+  font-family: var(--font-outlier); font-size: var(--text-2xl); font-weight: 350; line-height: 1; color: var(--cobalto);
+  background-color: var(--porcelana); background-image: var(--esmalte); box-shadow: none;
+  transition: box-shadow var(--dur-micro) var(--ease-out);
+}
+.azulejo:hover { background-color: var(--porcelana-brillo); }
+.azulejo:active { box-shadow: var(--sombra-hundida); }
+.azulejo:focus-visible { outline-offset: -4px; }
+/* Sin modelo, el azulejo es bizcocho: porcelana sin esmalte */
+.azulejo--vacio, .azulejo:disabled, .azulejo--vacio:hover { cursor: not-allowed; background-color: var(--bizcocho); background-image: none; color: var(--grafito-3); }
+/* Con el modelo listo se esmalta el .glb: es el archivo que abren Blender, los motores y la web */
+.azulejo--principal, .azulejo--principal:hover { background-color: var(--cobalto); background-image: var(--esmalte-cobalto); color: var(--color-accent-ink); }
+.azulejo--principal:hover { background-image: var(--esmalte-cobalto-vivo); }
+.azulejo--principal:focus-visible { outline-color: var(--color-accent-ink); }
+
+@keyframes latido { 0%, 100% { opacity: 0.16; } 50% { opacity: 0.36; } }
+
+/* ── Pantallas chicas: la pared pasa a una columna ── */
+@media (max-width: 760px) {
+  #pared > .row { flex-direction: column; }
+  #pared > .row > * { width: 100%; flex: none; }
+  .ficha { justify-content: flex-start; }
+  .losa { padding: var(--space-md); }
+  .losa--modelo { min-height: 470px; }
+  .losa--modelo > * { margin-inline: var(--space-md); }
+  .vacio, .cinta--error, .en-curso { left: var(--space-md); right: var(--space-md); max-width: none; }
+  .medallon { width: 104px; right: var(--space-md); }
+  .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .azulejos { grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc(100% + var(--space-md) * 2); margin-inline: calc(var(--space-md) * -1); }
+  .etapas li:not([data-e="actual"]):not([data-e="error"]) { opacity: 0; }
+  .pista { display: none; }
+}
+
+/* Con movimiento reducido no hay latido ni transiciones largas (guía §6) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
