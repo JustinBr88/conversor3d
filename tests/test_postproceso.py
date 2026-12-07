@@ -552,6 +552,20 @@ def test_una_malla_plana_se_normaliza():
     _assert_apoyada_y_centrada(aplicar(t, plana.vertices), 1.0)
 
 
+def test_la_caja_se_mide_con_la_malla_ya_limpia(icosfera):
+    # Un tetraedro (4 de 1 284 caras, menos del 1 %) lejos de la esfera, como la
+    # pieza que la decimación puede dejar por debajo del umbral. Si se limpia
+    # después de normalizar, la caja medida lo incluía y el modelo queda chico.
+    sucia = _unir(icosfera(3), _tetraedro((0.0, 5.0, 0.0)))
+
+    antes = limpiar(_transformar(sucia, normalizacion(sucia, np.eye(3), 1.0)))
+    limpia = limpiar(sucia)
+    despues = _transformar(limpia, normalizacion(limpia, np.eye(3), 1.0))
+
+    assert _dimensiones(antes.vertices).max() < 0.5
+    _assert_apoyada_y_centrada(despues.vertices, 1.0)
+
+
 def test_la_similitud_no_comparte_la_rotacion_recibida(caja):
     rotacion = np.eye(3)
 
@@ -592,6 +606,10 @@ def test_rechaza_una_dimension_que_no_es_positiva(caja, dimension_max):
         pytest.param(np.full((3, 3), 2.0), id="un-solo-punto"),
         pytest.param(np.array([(0.0, 0.0, 0.0), (1.0, np.nan, 0.0), (0.0, 1.0, 0.0)]), id="nan"),
         pytest.param(np.array([(0.0, 0.0, 0.0), (np.inf, 0.0, 0.0), (0.0, 1.0, 0.0)]), id="inf"),
+        pytest.param(
+            np.array([(-1e308, 0.0, 0.0), (1e308, 0.0, 0.0), (0.0, 1.0, 0.0)]),
+            id="extension-que-desborda",
+        ),
     ],
 )
 def test_normalizar_una_malla_degenerada(vertices):
@@ -708,11 +726,12 @@ def test_normales_no_modifica_la_malla(icosfera):
 
 
 def _finalizar(malla: Malla, dimension_max: float = 1.0) -> Malla:
-    """El tramo de design §5 que sigue a decimar: normalizar y limpiar otra vez.
+    """El tramo de design §5 que sigue a decimar: limpiar, normalizar y limpiar.
 
-    Redondea a float32 antes de la última limpieza, así se limpia la misma
-    geometría que se exporta.
+    La primera limpieza hace que la caja se mida sobre lo que de verdad queda. La
+    última va sobre la geometría redondeada a float32, que es la que se exporta.
     """
+    malla = limpiar(malla)
     t = normalizacion(malla, np.eye(3), dimension_max)
     return limpiar(Malla(aplicar(t, malla.vertices).astype(np.float32), malla.caras))
 

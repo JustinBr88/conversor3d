@@ -244,13 +244,18 @@ def normalizacion(m: Malla, rotacion: npt.ArrayLike, dimension_max: float) -> Si
     base en y = 0 y el centro de la caja en x = z = 0.
 
     ``rotacion`` es la del motor (``rotacion_a_gltf``, §6.3): este módulo no conoce
-    sus ejes. La caja se mide con todos los vértices, así que la malla tiene que
-    llegar sin vértices sin referenciar, como la dejan ``limpiar`` y ``decimar``.
+    sus ejes.
+
+    La malla tiene que llegar ya limpia, **también después de decimar**: la caja se
+    mide con todos sus vértices. Si una limpieza posterior quita una componente (la
+    decimación puede dejar una pieza plana por debajo del 1 % de las caras), la
+    caja medida deja de valer y el modelo sale chico o sin apoyar.
 
     No transforma ``m``: eso lo hace ``aplicar``.
 
     Raises:
-        ErrorGeometriaVacia: sin vértices, con NaN o infinitos, o sin extensión.
+        ErrorGeometriaVacia: sin vértices, con NaN o infinitos, o con una extensión
+            nula o que desborda.
         ValueError: si ``rotacion`` no es una rotación propia (det = +1; un reflejo
             daría vuelta las caras) o ``dimension_max`` no es positiva y finita. El
             rango de usuario lo valida antes ``pipeline.validar_parametros``.
@@ -270,8 +275,9 @@ def normalizacion(m: Malla, rotacion: npt.ArrayLike, dimension_max: float) -> Si
         raise ErrorGeometriaVacia()
     rotados = vertices @ r.T
     minimo, maximo = rotados.min(axis=0), rotados.max(axis=0)
-    mayor = float((maximo - minimo).max())
-    if not mayor > 0:
+    with np.errstate(over="ignore"):  # un desborde da infinito, que se rechaza abajo
+        mayor = float((maximo - minimo).max())
+    if not 0 < mayor < math.inf:
         raise ErrorGeometriaVacia()
 
     escala = float(dimension_max) / mayor
