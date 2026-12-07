@@ -188,7 +188,7 @@ def iou(a: npt.ArrayLike, b: npt.ArrayLike) -> float:
 # --- Puntajes -----------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Puntaje:
     """Los puntajes de una rotación; ``None`` es un criterio sin foto (pendiente)."""
 
