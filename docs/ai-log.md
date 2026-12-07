@@ -830,7 +830,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - reconstruye cada foto una sola vez y guarda la malla en una caché `.npz`, cuyo nombre lleva el SHA-256 de la foto;
     - puntúa las 24 rotaciones con los dos criterios, multiplica los puntajes disponibles y avisa si dos totales empatan;
     - para la silueta, reusa `textura.rasterizar_uv`.
-  - `tests/test_calibrar_ejes.py`: 27 pruebas sin pesos. La más importante arma una taza sintética, la lleva a un marco "nativo" con una rotación conocida y comprueba que el script la recupera.
+  - `tests/test_calibrar_ejes.py`: 30 pruebas sin pesos. La más importante arma una taza sintética, la lleva a un marco "nativo" con una rotación conocida y comprueba que el script la recupera.
   - `tests/integracion/test_orientacion.py`: la prueba de la taza (IoU ≥ 0,8, sin empate) y la de la botella, que se salta mientras falte la foto.
   - `ROTACION_TRIPOSR` no cambió, porque la calibración confirmó la hipótesis de §6.3. Su docstring dice ahora que está calibrada y con qué datos.
   - La sección 3.6 de `docs/compatibilidad.md`, con la matriz y los puntajes de las 24 rotaciones.
@@ -839,3 +839,13 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - El asa, que está por encima del centro, desempata arriba y abajo.
   - `to_gradio_3d_orientation` (`(−y, z, −x)`) da 0,4993: espeja el asa.
 - **Pendiente**: el criterio (a), porque no hay `tests/datos/botella.jpg` (tarea 3.1). Por eso la 3.6 queda `[ ]` en `tasks.md` y el PR dice `Refs #17`.
+- **Verificación**:
+  - `CONVERSOR3D_MODELOS=… uv run pytest -m integracion -k orientacion`: 1 en verde (la taza, con los mismos puntajes que la calibración) y 1 omitida (la botella, porque falta la foto).
+  - `uv run pytest`: 850 en verde y 1 omitida, que ya lo estaba. No carga pesos.
+  - No se corrió `uv build`.
+- **Revisión** (`code-review`, Revisor): 4 hallazgos menores, los 4 corregidos:
+  - `--siluetas` guardaba los PNG a 256 px aunque `--lado` pidiera otro tamaño;
+  - un `.npz` de caché dañado cortaba el script con una traza: ahora se vuelve a producir;
+  - sin la foto de la taza, `--siluetas` no hacía nada y no lo decía;
+  - a esta entrada le faltaban la revisión y la corrección humana.
+- **Corrección humana**: ninguna por ahora.

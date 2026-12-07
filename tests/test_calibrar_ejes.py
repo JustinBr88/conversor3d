@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from conversor3d.modelos import ARCHIVOS_OBLIGATORIOS
 from conversor3d.reconstruccion import ROTACION_TRIPOSR
@@ -288,6 +289,21 @@ def test_la_malla_se_produce_una_sola_vez(tmp_path, caja):
     assert sorted(p.name for p in ruta.parent.iterdir()) == ["taza.npz"]  # sin temporales
 
 
+def test_una_cache_ilegible_se_vuelve_a_producir(tmp_path, caja, capsys):
+    ruta = tmp_path / "taza.npz"
+    ruta.write_bytes(b"no es un npz")
+    malla, mascara = caja(), _mascara_frente()
+    leida, _, de_cache = cal.malla_en_cache(ruta, lambda: (malla, mascara))
+    assert not de_cache
+    np.testing.assert_array_equal(leida.vertices, malla.vertices)
+    assert "cache ilegible" in capsys.readouterr().err
+    np.savez(ruta, vertices=malla.vertices, caras=malla.caras)  # de otra versión: sin "mascara"
+    _, _, de_cache = cal.malla_en_cache(ruta, lambda: (malla, mascara))
+    assert not de_cache
+    _, _, de_cache = cal.malla_en_cache(ruta, lambda: (malla, mascara))
+    assert de_cache  # la reescrita ya se lee
+
+
 def test_si_producir_falla_no_queda_cache(tmp_path):
     def producir():
         raise RuntimeError("TripoSR se cayó")
@@ -361,3 +377,50 @@ def test_main_puntua_desde_la_cache_sin_reconstruir(tmp_path, capsys, caja, sin_
     assert cal.codigo_python(ROTACION_TRIPOSR) in salida
     assert len(list(siluetas.glob("rotacion-*.png"))) == 24
     assert (siluetas / "mascara.png").is_file()
+
+
+def test_main_guarda_las_siluetas_al_lado_pedido(tmp_path, caja, sin_offline):
+    foto = tmp_path / "taza.jpg"
+    foto.write_bytes(b"foto de la taza")
+    cache = tmp_path / "cache"
+    nativa = _al_marco_nativo(_taza_gltf(caja), ROTACION_TRIPOSR)
+    cal.malla_en_cache(cal.ruta_cache(cache, foto, 256), lambda: (nativa, _mascara_frente()))
+    siluetas = tmp_path / "siluetas"
+    codigo = cal.main(
+        [
+            "--taza", str(foto),
+            "--botella", str(tmp_path / "no.jpg"),
+            "--modelos", str(_modelos_falsos(tmp_path / "models")),
+            "--cache", str(cache),
+            "--lado", "64",
+            "--siluetas", str(siluetas),
+        ]
+    )  # fmt: skip
+    assert codigo == 0
+    for nombre in ("mascara.png", "rotacion-13.png"):
+        with Image.open(siluetas / nombre) as png:
+            assert png.size == (64, 64)
+
+
+def test_main_sin_taza_avisa_que_no_hay_siluetas(tmp_path, capsys, caja, sin_offline):
+    botella = tmp_path / "botella.jpg"
+    botella.write_bytes(b"foto de la botella")
+    cache = tmp_path / "cache"
+    cal.malla_en_cache(
+        cal.ruta_cache(cache, botella, 256), lambda: (caja((0.5, 0.5, 2.0)), _mascara_frente())
+    )
+    siluetas = tmp_path / "siluetas"
+    codigo = cal.main(
+        [
+            "--taza", str(tmp_path / "no.jpg"),
+            "--botella", str(botella),
+            "--modelos", str(_modelos_falsos(tmp_path / "models")),
+            "--cache", str(cache),
+            "--siluetas", str(siluetas),
+        ]
+    )  # fmt: skip
+    assert codigo == 0
+    salida = capsys.readouterr().out
+    assert "sin la foto de la taza no hay siluetas" in salida
+    assert "EMPATE" in salida  # (a) no distingue entre las 8 que ponen Z sobre ±Y
+    assert not siluetas.exists()

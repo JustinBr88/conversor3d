@@ -39,6 +39,7 @@ import itertools
 import os
 import sys
 import tempfile
+import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -264,13 +265,20 @@ def malla_en_cache(
     """La malla nativa y la máscara de ``ruta``; si no está (o ``rehacer``), las produce.
 
     La escritura es atómica (temporal y ``os.replace``): una corrida cortada no deja un
-    ``.npz`` a medias. Devuelve ``(malla, mascara, de_cache)``.
+    ``.npz`` a medias. Un ``.npz`` que no se puede leer (dañado, o de otra versión sin
+    alguna clave) se descarta y se vuelve a producir. Devuelve
+    ``(malla, mascara, de_cache)``.
     """
     ruta = Path(ruta)
     if ruta.is_file() and not rehacer:
-        with np.load(ruta) as datos:
-            malla = Malla(datos["vertices"].astype(np.float64), datos["caras"].astype(np.int64))
-            return malla, datos["mascara"].astype(bool), True
+        try:
+            with np.load(ruta) as datos:
+                malla = Malla(
+                    datos["vertices"].astype(np.float64), datos["caras"].astype(np.int64)
+                )
+                return malla, datos["mascara"].astype(bool), True
+        except (OSError, ValueError, KeyError, zipfile.BadZipFile) as error:
+            print(f"cache ilegible ({ruta}: {error}); se vuelve a producir", file=sys.stderr)
     malla, mascara = producir()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     temporal = ruta.with_name(f".{ruta.stem}-{os.getpid()}.tmp.npz")
@@ -338,12 +346,15 @@ def codigo_python(r: npt.ArrayLike) -> str:
     return f"ROTACION_TRIPOSR = np.array(\n    [\n{filas},\n    ]\n)"
 
 
-def _guardar_siluetas(carpeta: Path, puntajes: Sequence[Puntaje], taza: tuple[Malla, Mascara]):
-    """PNG de la máscara y de la silueta de cada rotación, para mirarlas a ojo."""
+def _guardar_siluetas(
+    carpeta: Path, puntajes: Sequence[Puntaje], taza: tuple[Malla, Mascara], lado: int
+) -> None:
+    """PNG de la máscara y de la silueta de cada rotación, al ``lado`` con que se puntuaron."""
     carpeta.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(silueta_mascara(taza[1]).astype(np.uint8) * 255).save(carpeta / "mascara.png")
+    mascara = silueta_mascara(taza[1], lado)
+    Image.fromarray(mascara.astype(np.uint8) * 255).save(carpeta / "mascara.png")
     for p in puntajes:
-        silueta = silueta_malla(taza[0], p.rotacion)
+        silueta = silueta_malla(taza[0], p.rotacion, lado)
         nombre = f"rotacion-{p.numero:02d}.png"
         Image.fromarray(silueta.astype(np.uint8) * 255).save(carpeta / nombre)
 
@@ -401,9 +412,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     puntajes = puntuar(taza, botella, args.lado)
     print()
     print(tabla(puntajes))
-    if args.siluetas is not None and taza is not None:
-        _guardar_siluetas(args.siluetas, puntajes, taza)
-        print(f"\nsiluetas en {args.siluetas}")
+    if args.siluetas is not None:
+        if taza is None:
+            print("\nsin la foto de la taza no hay siluetas que guardar")
+        else:
+            _guardar_siluetas(args.siluetas, puntajes, taza, args.lado)
+            print(f"\nsiluetas en {args.siluetas}")
 
     mejores = empatadas(puntajes)
     print()
