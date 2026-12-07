@@ -805,7 +805,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Las 48 anclas hacia otros archivos existen en el HTML que GitHub renderiza de `main`.
   - Escenarios contados en las specs: 58, para 41 requisitos; 10 son del servidor MCP, fuera del plan.
 - **Hallazgos**:
-  - `problematica.md` y `diagrama.png` tienen el mismo SHA-256 que `01-problema-outcome.md` y `02-arquitectura.png`. No se borraron: lo decide el Director. Solo los nombra la línea de la 10.1 en `tasks.md`.
+  - `problematica.md` y `diagrama.png` tenían el mismo SHA-256 que `01-problema-outcome.md` y `02-arquitectura.png`, y solo los nombraba la línea de la 10.1 en `tasks.md`. El Director decidió borrarlos (2026-12-07), después de abierto el PR.
   - `02-arquitectura.*` todavía nombra `torchmcubes`, `moderngl` y `trimesh`: el índice lo presenta como el diagrama original.
   - design §12 muestra como abiertas decisiones y verificaciones que `tasks.md` ya da por cerradas. No se tocó.
   - En un worktree recién creado, `uv run --no-sync pytest` crea un entorno vacío y termina usando un pytest global. El entorno se armó con `uv sync --offline --locked`, desde la caché y sin descargas.
