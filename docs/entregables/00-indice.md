@@ -26,6 +26,8 @@ Todo está en [`design.md`](../../openspec/changes/conversor-2d-3d/design.md):
 - [§6 Decisiones de arquitectura](../../openspec/changes/conversor-2d-3d/design.md#6-decisiones-de-arquitectura): cada decisión con lo que se descartó y por qué.
 - Complementos: [§4 Flujo de datos](../../openspec/changes/conversor-2d-3d/design.md#4-flujo-de-datos) y [§5 Secuencia del pipeline](../../openspec/changes/conversor-2d-3d/design.md#5-secuencia-del-pipeline-completo).
 
+El diseño incluye una tercera puerta, el servidor MCP, que quedó fuera del plan ([decisión 0.9 (a)](../../openspec/changes/conversor-2d-3d/tasks.md#fase-0-decisiones-del-director-sdd-apply-no-las-ejecuta-sin-él)): no se implementa en esta entrega.
+
 Diagramas:
 
 - **Original**, de alto nivel: [PNG](02-arquitectura.png) · [SVG](02-arquitectura.svg) · [fuente draw.io](02-arquitectura.drawio). Es anterior al diseño técnico: todavía nombra `torchmcubes`, `moderngl` y `trimesh`, que el diseño reemplazó (§6, A3, A4, A5 y A7).
@@ -41,10 +43,10 @@ Las reglas son los requisitos de las specs. `MUST`, `SHOULD` y `MAY` indican si 
 | Tamaño máximo | Si el lado largo pasa de 4096 px, se reduce a 4096 px y se avisa | [entrada-imagen: tamaño](../../openspec/changes/conversor-2d-3d/specs/entrada-imagen/spec.md#requisito-tamaño-máximo-rf-01) |
 | Máscara del objeto | Se usa el alfa si tiene píxeles transparentes; si no, se quita el fondo. Se descartan las partes menores al 1 % de la máscara; con menos del 0,1 % de la imagen no hay objeto | [entrada-imagen: máscara](../../openspec/changes/conversor-2d-3d/specs/entrada-imagen/spec.md#requisito-máscara-del-objeto-rf-02) |
 | Imagen preparada | Cuadrada, con el objeto centrado al 85 % del lado sobre gris | [entrada-imagen: imagen preparada](../../openspec/changes/conversor-2d-3d/specs/entrada-imagen/spec.md#requisito-imagen-preparada-rf-02) |
-| Rangos | Triángulos 1 000–100 000 (20 000 por defecto); textura 512, 1024 o 2048 px (1024); dimensión mayor 0,01–100 m (1,0). Fuera de rango no se procesa | [postproceso: parámetros](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-parámetros-rf-04-rf-05-rf-06) y, con `--mc-resolucion`, [cli: sintaxis](../../openspec/changes/conversor-2d-3d/specs/cli/spec.md#requisito-sintaxis-rf-09) |
+| Rangos | Triángulos 1 000–100 000 (20 000 por defecto); textura 512, 1024 o 2048 px (1024); dimensión mayor 0,01–100 m (1,0); en la CLI, además, `--mc-resolucion` 64–512 (256). Fuera de rango no se procesa | [postproceso: parámetros](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-parámetros-rf-04-rf-05-rf-06) y [cli: sintaxis](../../openspec/changes/conversor-2d-3d/specs/cli/spec.md#requisito-sintaxis-rf-09) |
 | Geometría | Se limpia la malla y se simplifica al objetivo ± 10 %; si ya tiene menos, no se toca y se avisa | [limpieza](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-limpieza-rf-04) y [simplificación](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-simplificación-rf-04) |
 | Textura y escala | UV sin solapamiento y textura horneada; Y arriba, base en el suelo y la dimensión mayor elegida | [UV y textura](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-uv-y-textura-horneada-rf-05) y [normalización](../../openspec/changes/conversor-2d-3d/specs/postproceso-utilizable/spec.md#requisito-normalización-rf-06) |
-| Dispositivo y memoria | GPU si hay; si no, CPU con aviso. Sin memoria se falla, sin reintentar en otro dispositivo | [elección de dispositivo](../../openspec/changes/conversor-2d-3d/specs/reconstruccion-3d/spec.md#requisito-elección-de-dispositivo-rf-10) y [memoria](../../openspec/changes/conversor-2d-3d/specs/reconstruccion-3d/spec.md#requisito-memoria-insuficiente-rnf-03) |
+| Dispositivo y memoria | GPU CUDA si hay; si no, CPU con aviso. Sin memoria se falla, sin reintentar en otro dispositivo | [elección de dispositivo](../../openspec/changes/conversor-2d-3d/specs/reconstruccion-3d/spec.md#requisito-elección-de-dispositivo-rf-10) y [memoria](../../openspec/changes/conversor-2d-3d/specs/reconstruccion-3d/spec.md#requisito-memoria-insuficiente-rnf-03) |
 | Avisos | CPU, imagen reducida, varios objetos y pocos triángulos: informan y la conversión sigue | [design §2.4](../../openspec/changes/conversor-2d-3d/design.md#24-avisos) y [cli: avisos](../../openspec/changes/conversor-2d-3d/specs/cli/spec.md#requisito-avisos-no-fatales-rf-10) |
 | Errores | Mensaje claro, sin traza ni archivos parciales; en la CLI, código 2 para argumentos y 1 para el resto | [design §2.5](../../openspec/changes/conversor-2d-3d/design.md#25-errores), [cli: errores](../../openspec/changes/conversor-2d-3d/specs/cli/spec.md#requisito-errores-con-código-de-salida-rf-09) y [web: errores y avisos](../../openspec/changes/conversor-2d-3d/specs/interfaz-web/spec.md#requisito-errores-y-avisos-legibles-rf-08-rf-10) |
 | Archivos de salida | `.glb` con la textura dentro, más `.obj`, `.mtl` y `.png` con referencias relativas | [exportacion: archivos](../../openspec/changes/conversor-2d-3d/specs/exportacion/spec.md#requisito-conjunto-de-archivos-rf-07) |
@@ -53,7 +55,7 @@ Las reglas son los requisitos de las specs. `MUST`, `SHOULD` y `MAY` indican si 
 Además:
 
 - [design §9](../../openspec/changes/conversor-2d-3d/design.md#9-decisiones-de-comportamiento-añadidas-a-las-specs): decisiones B1–B18, el comportamiento que las specs no fijaban.
-- [design §10](../../openspec/changes/conversor-2d-3d/design.md#10-conflictos-con-las-specs): interpretaciones C1–C3. El Director las aprobó en las [decisiones 0.1, 0.2 y 0.5](../../openspec/changes/conversor-2d-3d/tasks.md#fase-0-decisiones-del-director-sdd-apply-no-las-ejecuta-sin-él); por ejemplo, la atomicidad cubre los errores que el proceso puede capturar, no un corte de energía.
+- [design §10](../../openspec/changes/conversor-2d-3d/design.md#10-conflictos-con-las-specs): tres puntos en conflicto con las specs. El Director aprobó las interpretaciones de C1 (la atomicidad cubre los errores que el proceso puede capturar, no un corte de energía) y C3 (solo afecta al servidor MCP) en las [decisiones 0.1 y 0.2](../../openspec/changes/conversor-2d-3d/tasks.md#fase-0-decisiones-del-director-sdd-apply-no-las-ejecuta-sin-él). C2 no se aplicó: [xatlas resultó determinista](../compatibilidad.md#16--determinismo-de-xatlas-c2), así que la paridad entre la CLI y la web no se relaja (decisión 0.5).
 
 ## api
 
@@ -80,7 +82,7 @@ Cada requisito de las specs trae escenarios «Dado, Cuando, Entonces». Son 58 e
 | [interfaz-web](../../openspec/changes/conversor-2d-3d/specs/interfaz-web/spec.md) | RF-02, RF-08, RF-10 | 5 | 7 |
 | [cli](../../openspec/changes/conversor-2d-3d/specs/cli/spec.md) | RF-09, RF-10 | 4 | 5 |
 | [calidad](../../openspec/changes/conversor-2d-3d/specs/calidad/spec.md) | RNF-01, RNF-04–RNF-07 | 5 | 7 |
-| [servidor-mcp](../../openspec/changes/conversor-2d-3d/specs/servidor-mcp/spec.md) (fuera del plan) | RF-11 (opcional) | 8 | 10 |
+| [servidor-mcp](../../openspec/changes/conversor-2d-3d/specs/servidor-mcp/spec.md) (fuera del plan) | RF-11 (opcional), RNF-01, RNF-06 | 8 | 10 |
 | **Total** | | **41** | **58** |
 
 Sin el servidor MCP quedan 48 escenarios dentro del plan.

@@ -76,6 +76,23 @@ def problema(destino: str, origen: Path, raiz: Path) -> str | None:
     return None
 
 
+def sin_comprobar(markdown: str) -> int:
+    """Enlaces que `ENLACE` no sabe leer (con espacios, paréntesis o título)."""
+    texto = sin_codigo(markdown)
+    return texto.count("](") - len(ENLACE.findall(texto))
+
+
+def archivos_enlazados(markdown: str, origen: Path, raiz: Path) -> list[str]:
+    """Enlaces que llevan a un archivo; una carpeta o un ancla propia no cuentan."""
+    return [
+        destino
+        for destino in enlaces_locales(markdown)
+        if not destino.startswith("#")
+        and not problema(destino, origen, raiz)
+        and (origen.parent / unquote(destino).partition("#")[0]).is_file()
+    ]
+
+
 def apartados(markdown: str) -> dict[str, str]:
     """Texto de cada apartado `## Título`, indexado por el título."""
     partes = re.split(r"^## (.+?)[ \t]*$", sin_codigo(markdown), flags=re.MULTILINE)
@@ -115,11 +132,28 @@ def test_detecta_un_enlace_roto(tmp_path, destino, motivo):
     assert problema(destino, tmp_path / "indice.md", tmp_path) == motivo
 
 
+@pytest.mark.parametrize(
+    "markdown", ["[x](mi archivo.md)", '[x](a.md "título")', "[x](a(1).md)"]
+)
+def test_avisa_de_los_enlaces_que_no_sabe_leer(markdown):
+    assert sin_comprobar(markdown) == 1
+
+
+def test_una_carpeta_no_cuenta_como_archivo(tmp_path):
+    (tmp_path / "carpeta").mkdir()
+    (tmp_path / "archivo.md").write_text("", encoding="utf-8")
+    markdown = "[a](carpeta/) [b](archivo.md)"
+
+    assert archivos_enlazados(markdown, tmp_path / "indice.md", tmp_path) == ["archivo.md"]
+
+
 def test_los_enlaces_del_indice_funcionan():
-    destinos = enlaces_locales(INDICE.read_text(encoding="utf-8"))
+    markdown = INDICE.read_text(encoding="utf-8")
+    destinos = enlaces_locales(markdown)
     rotos = {d: p for d in destinos if (p := problema(d, INDICE, RAIZ))}
 
     assert destinos, "el índice no tiene enlaces locales"
+    assert sin_comprobar(markdown) == 0, "hay enlaces que esta prueba no sabe leer"
     assert rotos == {}
 
 
@@ -128,8 +162,6 @@ def test_cada_nombre_del_profesor_enlaza_un_archivo(nombre):
     texto = apartados(INDICE.read_text(encoding="utf-8")).get(nombre)
     assert texto is not None, f"falta el apartado '## {nombre}'"
 
-    archivos = [
-        d for d in enlaces_locales(texto)
-        if not d.startswith("#") and not problema(d, INDICE, RAIZ)
-    ]
-    assert archivos, f"'{nombre}' no enlaza ningún archivo del repo"
+    assert archivos_enlazados(texto, INDICE, RAIZ), (
+        f"'{nombre}' no enlaza ningún archivo del repo"
+    )
