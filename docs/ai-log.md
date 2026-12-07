@@ -556,3 +556,39 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
 
   El cuarto queda como verificación para 7.4: que `gr.HTML` conserve el `style` en línea y los atributos SVG (`pathLength`). Está **sin verificar** contra la versión fijada de Gradio.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 7.1, tema desde tokens.css)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 6-dic, en paralelo con 4.3, 5.1 y 7.2.
+- **Pedido**: tarea 7.1, issue [#30](https://github.com/JustinBr88/conversor3d/issues/30), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/tema.py` (A20), sin gradio a nivel de módulo:
+    - `leer_tokens` resuelve `var()` encadenadas, también dentro de `color-mix()` y `linear-gradient()`, con respaldo; nombra el token que falta y detecta ciclos;
+    - `familias` separa un `--font-*` en nombres sin comillas;
+    - `variables_tema` mapea 17 variables de Gradio a sus tokens (`MAPA_VARIABLES`) y repite cada una en `_dark`, salvo las que Gradio define sin `_dark` (`SIN_VERSION_OSCURA`); el texto del botón primario sale de `--porcelana`;
+    - `construir_tema` importa gradio adentro, arma `Base(...).set(...)` y copia el valor claro a todas las demás `_dark` del tema base.
+  - `app.css`: solo `var(--…)` y `color-scheme: light`. Losas, junta, nubes y vetas del cuarzo (máscaras SVG pintadas con `--veta-cuarzo`), veta de oro, bizcocho, azulejos, cintas, medallón y controles de la vista, portados de la maqueta a los selectores de Gradio.
+  - `tests/test_tema.py`: 57 pruebas con el `tokens.css` real. Una sola importa gradio; otra verifica en un proceso aparte que importar `conversor3d.tema` no lo carga. Un detector de colores literales (hex, funciones y nombres) comprueba `app.css`, y se prueba a sí mismo.
+  - `docs/compatibilidad.md`: sección 7.1, con la verificación contra Gradio 6.17.3.
+- **Verificación**:
+  - `uv sync --locked` y `uv run pytest`: 455 pruebas en verde y 1 omitida (el validador glTF, que ya se omitía).
+  - Gradio 6.17.3, leído en `.venv` con `inspect` y con una app de prueba (fuera del repo) abierta en el navegador del editor, en modo oscuro y en claro, a 1440 px y a 375 px.
+  - `tokens.css` sin cambios. No se corrió `uv build`.
+- **Hallazgos**:
+  - `block_radius`, `input_radius`, `color_accent` y `layout_gap` no tienen `_dark` en Gradio 6.17.3: design §6.7 dice "cada variable en su `_dark`" y vale solo para las que Gradio define.
+  - `Base()` trae 39 variables que cambian entre claro y oscuro: repetir solo las del mapa dejaría oscuros los componentes sin re-estilar. De ahí la copia en `construir_tema`.
+  - `theme` y `css` van en `launch()` (V8). Gradio inyecta el CSS dos veces (la copia prefijada gana en especificidad) y lo reserializa: los alias `-webkit-mask-*` se pierden en silencio, así que `app.css` no los usa.
+  - `gr.HTML(elem_classes=…)` pone la clase en el bloque y en el `.prose` interior: para las losas conviene `gr.Column`.
+  - Con el panel en modo oscuro la página se vio clara (V6, adelanto).
+- **Revisión** (`code-review`, Revisor, nivel `high`): 9 hallazgos menores. Se corrigieron 8:
+  - `!important` con espacios o en mayúsculas no se quitaba del valor;
+  - un `*` pegado a una palabra en un valor lo reescribe Gradio como referencia: ahora se rechaza;
+  - un token de fuente vacío dejaba el texto sin familia: ahora lanza `ValueError`;
+  - la prueba de selectores aceptaba `.azulejo` por `.azulejos`: ahora exige el nombre entero;
+  - `position: static` solo en los bloques `gr.HTML`, no en el de `Model3D`;
+  - dos reglas muertas (`.cuenco-vacio`, `.copia`) y el `min-height: 100dvh` de la pared, fuera;
+  - esta entrada y la casilla de `tasks.md`.
+
+  Queda sin corregir: con una versión de Gradio sin alguno de los 17 nombres, `construir_tema` falla con `TypeError`. `pyproject.toml` pide `gradio>=5.0` y la cota no es de esta tarea.
+- **Sin verificar**: los estados con la app real (el cuenco al arrastrar, `Model3D` con un `.glb`, `gr.Number` fuera de rango, foco y `aria-live`; tarea 7.5); `Radio` y `Slider` quedan en cobalto y porcelana pero sin la forma de la maqueta; Firefox y Safari; Gradio 5.
+- **Corrección humana**: ninguna por ahora.
