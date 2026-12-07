@@ -62,6 +62,17 @@ DETALLE_XATLAS_TIEMPO: Final = "xatlas no terminó de desplegar las UV en {segun
 DETALLE_XATLAS_INVALIDO: Final = "xatlas devolvió un despliegue de UV inválido: {motivo}"
 DETALLE_COLOR_NO_FINITO: Final = "el campo de color devolvió valores no finitos"
 DETALLE_HORNEADO_VACIO: Final = "el horneado no cubrió ningún texel de la textura"
+# Detalle y motivos de la validación final (tarea 4.2, design §2.2; RNF-07).
+DETALLE_VALIDACION: Final = "la malla final no pasó la validación: {motivo}"
+MOTIVO_FORMA: Final = "{campo} debe ser {esperado} y es {forma} {tipo}"
+MOTIVO_SIN_CARAS: Final = "no tiene caras"
+MOTIVO_FILAS: Final = "hay {vertices} vértices, {normales} normales y {uv} UV"
+MOTIVO_NO_FINITOS: Final = "{campo} tiene valores NaN o infinitos"
+MOTIVO_INDICES: Final = "hay índices de cara fuera de [0, {vertices})"
+MOTIVO_CARAS_DEGENERADAS: Final = "caras degeneradas: {cantidad}"
+MOTIVO_VERTICES_SUELTOS: Final = "vértices sin referenciar: {cantidad}"
+MOTIVO_NORMALES: Final = "normales que no son unitarias: {cantidad}"
+MOTIVO_UV: Final = "hay UV fuera de [0, 1]"
 
 # --- Textos de avisos (§2.4) ------------------------------------------------------
 
@@ -217,6 +228,11 @@ class ErrorInterno(ErrorConversor):
     def horneado_vacio(cls) -> Self:
         """Ninguna cara cubrió el centro de un texel: no hay color que hornear."""
         return cls.con_detalle(DETALLE_HORNEADO_VACIO)
+
+    @classmethod
+    def modelo_invalido(cls, motivo: str) -> Self:
+        """El modelo no pasó ``postproceso.validar_final``; ``motivo`` sale de un ``MOTIVO_*``."""
+        return cls.con_detalle(DETALLE_VALIDACION.format(motivo=motivo))
 
 
 def mensaje_error_inesperado(exc: BaseException) -> str:
