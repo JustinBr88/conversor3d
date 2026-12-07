@@ -592,3 +592,41 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   Queda sin corregir: con una versión de Gradio sin alguno de los 17 nombres, `construir_tema` falla con `TypeError`. `pyproject.toml` pide `gradio>=5.0` y la cota no es de esta tarea.
 - **Sin verificar**: los estados con la app real (el cuenco al arrastrar, `Model3D` con un `.glb`, `gr.Number` fuera de rango, foco y `aria-live`; tarea 7.5); `Radio` y `Slider` quedan en cobalto y porcelana pero sin la forma de la maqueta; Firefox y Safari; Gradio 5.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 5.1, serialización GLB, OBJ, MTL y PNG)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 6-dic, en paralelo con 4.3, 7.1 y 7.2. Un corte por límite de uso interrumpió la sesión al empezar; se retomó desde la rama limpia.
+- **Pedido**: tarea 5.1, issue [#24](https://github.com/JustinBr88/conversor3d/issues/24), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/exportacion.py` (sin tocar `nombre_seguro`):
+    - `glb_bytes` (A7, B8): escritor propio con `struct` y `json`.
+      - Una escena, un nodo y una malla de un primitivo con `POSITION` (con `min` y `max` exactos), `NORMAL`, `TEXCOORD_0` e índices uint32.
+      - Material PBR con `baseColorTexture`, `metallicFactor` 0, `roughnessFactor` 1 y `doubleSided: false`. El PNG va en un `bufferView` `image/png`, con un sampler `CLAMP_TO_EDGE`.
+      - `asset.generator = "conversor3d 0.2.0"`. Ningún buffer ni imagen tiene `uri`.
+      - Cada `bufferView` empieza en un múltiplo de 4. El trozo JSON se rellena con espacios y el BIN con ceros.
+    - `obj_texto`: 9 cifras significativas, `vt u (1−v)`, `mtllib <nombre>.mtl`, `usemtl material` y caras `a/a/a`.
+    - `mtl_texto`: `Kd 1 1 1`, `Ks 0 0 0`, `Ns 0`, `d 1`, `illum 1` y `map_Kd <nombre>_textura.png`.
+    - `png_bytes`: PNG RGB determinista con Pillow.
+    - `_arrays`: la validación que comparten el glb y el OBJ. Rechaza formas equivocadas, filas distintas, una malla sin caras y los índices fuera de rango.
+  - `tests/test_exportacion.py`: 39 pruebas nuevas (114 en el archivo). Cubren:
+    - "Inspección del glb", con un parser propio que comprueba la estructura binaria y con trimesh 4.x como lector independiente;
+    - "glb contra obj": triángulos, posiciones a 1e-6, textura píxel a píxel y el color en el UV de cada vértice, con el parser propio y con trimesh;
+    - los rellenos de 0 a 3 bytes de los dos trozos, los índices mayores que 65 535, el determinismo y las entradas inválidas.
+- **Verificación**:
+  - `uv sync --locked` y `uv run pytest`: 437 pruebas en verde y 1 omitida.
+  - Prueba de mutación a mano: las pruebas detectaron los 22 defectos sembrados, entre ellos vt sin invertir, 6 cifras, relleno JSON con ceros, índices uint16 y `uri` en el buffer. La primera pasada dejó vivos los dos mutantes de relleno; la prueba de rellenos los mata.
+  - El PNG de una textura de 2048 px con ruido tarda ≈ 0,6 s.
+  - No se corrió `uv build`, y el glTF Validator no se descargó.
+- **Hallazgos**:
+  - trimesh 4.x lee `mtllib` y `map_Kd` hasta el fin de línea, así que admite espacios y `#` en el nombre. Al leer glTF, voltea v (`1 − v`).
+  - El lector OBJ de trimesh descarta los vértices sin referenciar.
+  - En Windows, `write_text` cambia `\n` por `\r\n`. La 5.2 debería escribir los textos como bytes UTF-8.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos.
+  - Corregidos:
+    - el OBJ no validaba las filas como el glb;
+    - faltaba rechazar una malla vacía y los índices fuera de rango;
+    - faltaba esta entrada.
+  - Pendientes:
+    - **importante**: `nombre_seguro` conserva los espacios y el `#`. En `mtllib` y `map_Kd`, eso es ambiguo para los lectores OBJ que separan por espacios; trimesh lo lee bien y Blender está sin verificar. Lo decide el Director, porque cambia B4.
+    - el PNG se codifica dos veces por exportación (≈ 0,6 s en el peor caso). Se mantiene la firma del design.
+- **Corrección humana**: ninguna por ahora.
