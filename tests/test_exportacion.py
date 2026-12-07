@@ -979,6 +979,32 @@ def test_una_interrupcion_al_publicar_tambien_se_revierte(
     assert _foto(salida) == antes
 
 
+@pytest.mark.parametrize("existentes", [(), ARCHIVOS], ids=["nuevos", "reemplazados"])
+def test_una_interrupcion_justo_despues_de_publicar_tambien_se_revierte(
+    modelo: ModeloFinal,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    existentes: tuple[str, ...],
+):
+    # Ctrl+C llega después de que el 2.º os.replace movió el archivo y antes de que
+    # exportar lo anote: ese archivo también se revierte, y su respaldo no se pierde.
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, *existentes)
+    original = os.replace
+    llamadas: list[str] = []
+
+    def falso(origen: os.PathLike[str], destino: os.PathLike[str]) -> None:
+        original(origen, destino)
+        llamadas.append(Path(origen).name)
+        if len(llamadas) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(exportacion.os, "replace", falso)
+    with pytest.raises(KeyboardInterrupt):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == antes
+
+
 def test_si_no_puede_restaurar_un_original_conserva_el_respaldo(
     modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
@@ -1172,6 +1198,14 @@ def test_carpeta_que_no_se_puede_crear(
     with pytest.raises(ErrorSalida) as fallo:
         exportar(modelo, salida, NOMBRE)
     assert str(fallo.value) == f"no se puede escribir en {salida.resolve()}: permiso denegado"
+    assert _foto(tmp_path) == {}
+
+
+def test_salida_con_un_byte_nulo(modelo: ModeloFinal, tmp_path: Path):
+    # Path.resolve lanza ValueError: llega como ErrorSalida, no como "error interno".
+    salida = tmp_path / "o\0ut"
+    with pytest.raises(ErrorSalida, match="no se puede escribir en"):
+        exportar(modelo, salida, NOMBRE)
     assert _foto(tmp_path) == {}
 
 
