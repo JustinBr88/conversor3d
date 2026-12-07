@@ -645,3 +645,56 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - Pasó en #69, corregido antes del merge, y en #70, que se fusionó sin verlo; este commit devuelve el cierre a la entrada de la 3.4.
   - Para #71 y #72 se usó un driver de merge que solo acepta agregados al final del archivo. La unión se revisa antes de fusionar.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 4.3, UV y horneado)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 6-dic, en paralelo con 5.1, 7.1 y 7.2. Se cortó por el límite de uso y se retomó desde cero en el mismo worktree.
+- **Pedido**: tarea 4.3, issue [#22](https://github.com/JustinBr88/conversor3d/issues/22), con la mitigación de la caída de xatlas (sección 1.6 de `docs/compatibilidad.md`), commit, push y PR.
+- **Producido**:
+  - `conversor3d/textura.py`:
+    - `desplegar_uv`:
+      - corre xatlas en un proceso hijo, con `resolution = R` y `padding = max(2, R/256)`;
+      - valida su salida: un atlas, mismas caras con el mismo giro y UV en [0, 1];
+      - reescala las UV con un solo factor.
+    - `rasterizar_uv`: NumPy determinista, con centro de texel, cajas agrupadas por potencias de 2, lotes de hasta 4 M candidatos (en franjas si una caja sola no entra) y empate a la cara de menor índice.
+    - `hornear`: campo en lotes de float32, `round(c·255)`, dilatación del frente y color medio en los vacíos.
+  - `conversor3d/_proceso_xatlas.py`: el script del hijo. Solo importa NumPy y xatlas, se lanza con `python -I`, intercambia arrays `.npy` sin pickle por stdin y stdout, y apaga el diálogo de error de Windows.
+  - `conversor3d/errores.py`: cinco detalles `DETALLE_*` y sus fábricas en `ErrorInterno`, para la caída, la excepción, el tiempo, la salida inválida, el color no finito y el horneado vacío.
+  - `tests/test_textura.py`: 45 pruebas. Cubren:
+    - el escenario de la spec;
+    - el no solapamiento, contra una rasterización independiente;
+    - la icoesfera regular de 81 920 caras;
+    - una caída real del hijo (`faulthandler._read_null`);
+    - una excepción en el hijo, el tiempo máximo y la salida ilegible;
+    - los lotes, el empate, la dilatación, los errores y el aislamiento de xatlas.
+  - `docs/mediciones.md`, sección 4.3: los tiempos.
+- **Mitigación elegida**: proceso hijo, más un reintento perturbado.
+  - Una caída del hijo (0xC0000005 o una señal) se reintenta una vez, con las posiciones perturbadas solo para xatlas (σ = 1e-4 de la diagonal, semilla 0). `vmapping` apunta a los vértices originales, así que la geometría no cambia.
+  - Si se cae de nuevo, `ErrorInterno`, con la sugerencia de cambiar los triángulos.
+  - Una excepción de Python en el hijo sale con el código 3 y da su mensaje, sin reintento.
+  - Se descartaron:
+    - `multiprocessing`, porque en Windows reimporta `__main__` (`app.py`, con gradio);
+    - solo perturbar, porque no garantiza nada (con 1e-6 se sigue cayendo);
+    - compilar xatlas con el arreglo, porque sale del lock.
+- **Verificación**:
+  - `uv run pytest`: 442 pruebas en verde, 1 omitida (ya lo estaba).
+  - Con la icoesfera regular, el primer intento cae con 0xC0000005 en 0,66 s y el reintento da UV válidas en 29 s.
+  - `hornear`, con 20 480 caras: 0,40 s a 1024 px y 1,63 s a 2048 px. La 4.4 no se activa.
+  - Costo del hijo: ≈ 0,45 s.
+  - No se corrió `uv build`.
+- **Hallazgos**:
+  - La API de xatlas 0.0.11 se verificó en el módulo instalado: `Atlas.add_mesh`, `generate(pack_options=…)` y `get_mesh(0)`.
+  - Con `texels_per_unit = 0`, el atlas no mide R×R: mide entre 1,0 y 1,3 veces R por lado, con las UV normalizadas por ancho y por alto. Forzar R×R exige un segundo `generate`, que duplica el tiempo. Por eso se reescala.
+    - Consecuencia: el padding efectivo es `padding · R / lado mayor`, unos 1,5 texeles a 512 px. Es un desvío menor de B7; la dilatación sí usa los pasos completos.
+  - xatlas conserva el orden, el giro y aun las caras de área nula.
+  - En Windows, `ctypes.string_at(0)` no tumba el proceso: ctypes lo convierte en `OSError`.
+- **Revisión** (`code-review`, Revisor): 5 hallazgos.
+  - Corregidos:
+    - las excepciones del hijo se informaban como caída, con un reintento inútil;
+    - faltaba esta entrada.
+  - Descartado con prueba: que xatlas descartara las caras casi degeneradas.
+  - Aceptados y documentados:
+    - el padding efectivo menor a 512 px;
+    - los ≈ 30 s de la prueba con la icoesfera regular, que pide la tarea.
+- **Incidente**: un `uvx ruff` para revisar el estilo descargó ruff (9,9 MiB) a la caché de uv, contra la regla de no descargar. No tocó el repo ni `models/`.
+- **Corrección humana**: ninguna por ahora.
