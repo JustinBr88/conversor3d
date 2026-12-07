@@ -93,6 +93,11 @@ def test_leer_tokens_no_corta_en_punto_y_coma_dentro_de_comillas_ni_parentesis()
     }
 
 
+@pytest.mark.parametrize("sufijo", ["!important", " ! important", " !IMPORTANT "])
+def test_leer_tokens_quita_el_important(sufijo):
+    assert leer_tokens(f":root {{ --a: 1px {sufijo}; --b: 2px; }}") == {"--a": "1px", "--b": "2px"}
+
+
 def test_leer_tokens_nombra_el_token_que_no_existe():
     with pytest.raises(ValueError, match=r"--falta"):
         leer_tokens(":root { --a: var(--falta); }")
@@ -234,6 +239,14 @@ def test_variables_tema_cambia_con_los_tokens_y_no_con_valores_propios():
         assert variables[variable] == esperado
 
 
+def test_variables_tema_rechaza_un_asterisco_pegado_a_una_palabra(tokens):
+    # Gradio lee "*12px" como referencia a una variable y lo reescribe en silencio.
+    peligroso = dict(tokens, **{"--porcelana": "calc(2*12px)"})
+    with pytest.raises(ValueError, match=r"block_background_fill.*\*"):
+        variables_tema(peligroso)
+    assert variables_tema(dict(tokens, **{"--porcelana": "calc(2 * 12px)"}))["block_background_fill"]
+
+
 def test_variables_tema_nombra_el_token_y_la_variable_que_faltan(tokens):
     sin_porcelana = {n: v for n, v in tokens.items() if n != "--porcelana"}
     with pytest.raises(ValueError, match=r"--porcelana.*block_background_fill"):
@@ -331,7 +344,7 @@ def test_app_css_solo_usa_tokens_que_existen(tokens):
         ".losa--modelo",  # cuarzo con vetas
         ".losa--modelo::after",  # vetas del cuarzo (máscara de líneas con ruido)
         ".oro",  # veta de oro
-        ".bizcocho",  # botón sin foto
+        "#convertir.bizcocho",  # botón sin foto
         ".azulejo",  # archivos
         ".cinta--aviso",  # cintas
         ".cinta--error",
@@ -339,7 +352,8 @@ def test_app_css_solo_usa_tokens_que_existen(tokens):
 )
 def test_app_css_trae_las_piezas_de_la_maqueta(selector):
     css = _sin_comentarios(RUTA_APP_CSS.read_text(encoding="utf-8"))
-    assert selector in css
+    # Entero: ".azulejo" no se cumple con ".azulejos" ni ".losa" con ".losa--modelo".
+    assert re.search(rf"(?<![\w-]){re.escape(selector)}(?![\w-])", css)
 
 
 def test_app_css_no_nombra_ninguna_familia_de_fuente():
@@ -402,3 +416,7 @@ def test_construir_tema_con_gradio(tokens, monkeypatch):
     # El tema se serializa a CSS sin error (es lo que hace launch()).
     css = tema._get_theme_css()
     assert tokens["--cobalto"] in css
+
+    # Un token de fuente vacío no deja el texto sin familia en silencio.
+    with pytest.raises(ValueError, match="--font-body"):
+        construir_tema(dict(tokens, **{"--font-body": " "}))

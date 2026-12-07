@@ -13,6 +13,7 @@ paquete no lo cargue.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
@@ -65,6 +66,9 @@ MAPA_VARIABLES: Final[Mapping[str, str]] = MappingProxyType(
 SIN_VERSION_OSCURA: Final = frozenset({"block_radius", "color_accent", "input_radius", "layout_gap"})
 
 _SUFIJO_OSCURO: Final = "_dark"
+_IMPORTANTE: Final = re.compile(r"\s*!\s*important\s*$", re.I)
+# Gradio lee "*nombre" dentro de un valor como referencia a otra variable del tema.
+_REFERENCIA_GRADIO: Final = re.compile(r"\*\w")
 
 
 # --- Lectura de tokens.css ---------------------------------------------------------
@@ -92,7 +96,7 @@ def leer_tokens(css: str) -> dict[str, str]:
         nombre, dos_puntos, valor = sentencia.partition(":")
         nombre = nombre.strip()
         if dos_puntos and nombre.startswith("--") and len(nombre) > 2:
-            crudos[nombre] = " ".join(valor.removesuffix("!important").split())
+            crudos[nombre] = " ".join(_IMPORTANTE.sub("", valor).split())
     resueltos: dict[str, str] = {}
     for nombre in crudos:
         _resolver_token(nombre, crudos, resueltos, ())
@@ -138,6 +142,11 @@ def variables_tema(t: dict[str, str]) -> dict[str, str]:
     variables: dict[str, str] = {}
     for variable, origen in MAPA_VARIABLES.items():
         valor = _token(t, origen, variable) if origen.startswith("--") else origen
+        if _REFERENCIA_GRADIO.search(valor):
+            raise ValueError(
+                f"el valor de {origen} para la variable de Gradio {variable} tiene un "
+                f"'*' pegado a una palabra, que Gradio lee como referencia a otra variable: {valor!r}"
+            )
         variables[variable] = valor
         if variable not in SIN_VERSION_OSCURA:
             variables[variable + _SUFIJO_OSCURO] = valor
@@ -154,13 +163,14 @@ def construir_tema(t: dict[str, str]) -> gr.themes.Base:
     re-estila se verían oscuros con el sistema en modo oscuro.
 
     Raises:
-        ValueError: faltan en ``t`` los tokens de fuente o los que pide el mapa.
+        ValueError: faltan en ``t`` los tokens de fuente o los que pide el mapa, un token
+            de fuente no nombra ninguna familia, o un valor tiene un ``*`` pegado a una palabra.
     """
     import gradio as gr  # adentro a propósito: ver el docstring del módulo
 
     tema = gr.themes.Base(
-        font=familias(_token(t, "--font-body", "font")),
-        font_mono=familias(_token(t, "--font-outlier", "font_mono")),
+        font=_familias_de(t, "--font-body", "font"),
+        font_mono=_familias_de(t, "--font-outlier", "font_mono"),
     ).set(**variables_tema(t))
     return tema.set(**_iguales_en_oscuro(tema))
 
@@ -175,6 +185,13 @@ def _token(t: Mapping[str, str], nombre: str, variable: str) -> str:
         raise ValueError(
             f"falta el token {nombre} en tokens.css (lo pide la variable de Gradio {variable})"
         ) from None
+
+
+def _familias_de(t: Mapping[str, str], nombre: str, variable: str) -> list[str]:
+    lista = familias(_token(t, nombre, variable))
+    if not lista:
+        raise ValueError(f"el token {nombre} no nombra ninguna familia de fuente")
+    return lista
 
 
 def _iguales_en_oscuro(tema: gr.themes.Base) -> dict[str, str]:

@@ -30,7 +30,7 @@
 
 /* ── La pared: las losas se tocan y la junta es la grilla ── */
 #pared {
-  width: 100%; max-width: var(--container); margin-inline: auto; min-height: 100dvh;
+  width: 100%; max-width: var(--container); margin-inline: auto;
   padding: var(--junta-ancho); gap: var(--junta-ancho);
   background: var(--junta);
 }
@@ -69,8 +69,6 @@
 }
 #cuenco:hover, #cuenco:focus-within { box-shadow: var(--sombra-hundida), var(--filete-vivo); }
 #cuenco button { background: transparent; color: var(--grafito-2); }
-.cuenco-vacio strong { font-size: var(--text-lg); font-weight: 600; color: var(--cobalto); }
-.copia { border: var(--space-2xs) solid var(--porcelana-brillo); border-radius: var(--radius-card); box-shadow: var(--sombra-copia); }
 
 /* ── Convertir: esmalte de cobalto (lo pone el tema). Sin foto es bizcocho, la porcelana antes del esmalte ── */
 #convertir {
@@ -92,7 +90,7 @@
   background-color: var(--cuarzo); background-image: var(--luz-cuarzo);
 }
 .losa--modelo > * { z-index: 1; margin-inline: var(--space-lg); }
-.losa--modelo > .block { position: static; }  /* lo absoluto de adentro se ancla a la losa */
+.losa--modelo > .block:has(> .html-container) { position: static; }  /* lo absoluto de los gr.HTML se ancla a la losa */
 
 /* Las nubes y las vetas son máscaras (solo cuenta su transparencia) pintadas con tokens.
    Nubes: ruido fractal. Vetas: líneas diagonales que feDisplacementMap deforma con ruido,
