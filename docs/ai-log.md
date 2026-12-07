@@ -710,3 +710,60 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - los ≈ 30 s de la prueba con la icoesfera regular, que pide la tarea.
 - **Incidente**: un `uvx ruff` para revisar el estilo descargó ruff (9,9 MiB) a la caché de uv, contra la regla de no descargar. No tocó el repo ni `models/`.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 3.5, adaptador TripoSR y primera malla real)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del lunes 7, en paralelo con 4.2, 5.2 y 10.1, sobre `main` en `787f879`.
+- **Pedido**: tarea 3.5, issue [#16](https://github.com/JustinBr88/conversor3d/issues/16), hito H2: el adaptador real de TripoSR y la primera malla con los pesos en el i7. El Orquestador pidió el commit, el push y el PR en el encargo.
+- **Producido**:
+  - `conversor3d/reconstruccion.py`, todavía sin torch a nivel de módulo:
+    - `cargar_triposr(dir_modelos, dispositivo, extractor)`. Comprueba los tres archivos de TripoSR antes de importar torch (`ErrorModelo` con la ruta). Después lee `config.yaml` con OmegaConf, apunta el tokenizador a la ruta absoluta de `dino-vitb16/`, arma `TSR(cfg)`, carga los pesos, fija el chunk en 8192 y hace `.to(dispositivo).eval()`. La caché es un `lru_cache(maxsize=1)` por carpeta resuelta, como `quitador_rembg`.
+    - `_leer_pesos`: `torch.load(weights_only=True)`, con `mmap=True` si el archivo es un zip. Si da `pickle.UnpicklingError`, compara el SHA-256 con el `SHA256SUMS` **versionado** en git; solo si coincide relee con `weights_only=False`, y si no, `ErrorModelo` (B12).
+    - `ReconstructorTripoSR`, que cumple `Reconstructor`:
+      - `codificar` valida la imagen (512, 512, 3) `uint8`;
+      - `extraer_malla` arma una grilla propia `linspace(−radio, radio, R)`, consulta la densidad de a un corte en X bajo `no_grad`, extrae en el umbral 25,0 y pasa los índices a coordenadas con `indices_a_coordenadas`;
+      - `consultar_color` consulta en lotes de 262 144 puntos;
+      - `liberar` suelta los triplanos (y en CUDA llama a `empty_cache`). Una escena liberada da `ValueError`.
+  - `tests/test_adaptador_triposr.py`: 26 pruebas sin pesos. El modelo falso imita `query_triplane` con un elipsoide de semiejes distintos, así se detecta una permutación de ejes. Cubren:
+    - los archivos faltantes, sin importar torch;
+    - la caché, también con la carpeta escrita como ruta relativa;
+    - todas las ramas del respaldo de B12: carga directa, SHA-256 que coincide, que no coincide, registro ausente, registro sin la entrada y otro error de lectura;
+    - los ejes y el tamaño de la malla, las caras hacia afuera y el volumen;
+    - la consulta por cortes y los lotes de color;
+    - la malla vacía, `liberar` y el contrato.
+  - `tests/integracion/test_reconstruccion_real.py` (marcador `integracion`): el escenario "Objeto de referencia" con `tests/datos/taza.jpg`. Arma la imagen preparada como el pipeline (`cargar_imagen`, rembg y `preparar_imagen`) y exige:
+    - caras, vértices finitos e índices en rango;
+    - las tres extensiones ≥ 25 % de la mayor, así no depende de cuál sea el eje de la cámara (lo fija la 3.6);
+    - volumen con signo positivo;
+    - colores en [0, 1] con más azul que rojo, porque la taza es azul y así se detecta un cambio de orden RGB;
+    - la segunda carga desde la caché.
+
+    Si faltan la foto o los pesos, se salta con un mensaje que los nombra. `sin_red` sigue activa, así que también comprueba que no se usa la red (RNF-01).
+  - `docs/mediciones.md`, sección 3.5: los tiempos. `design.md` §12: la pregunta de compatibilidad, resuelta.
+- **Verificación**:
+  - `CONVERSOR3D_MODELOS=<checkout principal>/models uv run pytest -m integracion -k reconstruccion` pasó en el i7, en CPU, las dos veces que se corrió.
+  - `uv run pytest`: 736 pruebas en verde y 1 omitida (ya lo estaba). La de integración queda fuera, como pide `addopts`.
+  - La foto de la taza se copió del worktree de la 3.1 para la corrida y **no** se commiteó: la sube el Director con un commit humano.
+  - No se corrió `uv build`, no se descargó nada y no se escribió en `models/`.
+- **Respaldos de design §6.4 y §12**: ninguno hizo falta. Con transformers 4.57.6, NumPy 2.5.5 y torch 2.15.0, `weights_only=True` carga `model.ckpt` y la red funciona sin cambios. No se tocó `vendor/`.
+- **Hallazgos**:
+  - **`mmap=True` en `torch.load`**: design §6.6 no lo pedía. `model.ckpt` tiene el formato zip de `torch.save` (553 entradas), así que el archivo se mapea en lugar de copiarse, y no conviven dos copias de 1,7 GB en RAM. Al arrancar la corrida quedaban entre 1,8 y 2,3 GiB libres, con otras tres sesiones abiertas.
+  - **La primera malla es una taza reconocible**: el asa, el logo "Esc" al frente y el interior crema, con 88 016 vértices y 176 028 caras. Es estanca y tiene dos componentes: la taza y una de 32 caras. Las dos corridas dieron la misma malla.
+  - **Para la 3.6, la taza sale inclinada**:
+    - el eje del cuerpo, estimado con las normales, forma 23,0° con +Z y se inclina hacia +X, el lado de la cámara;
+    - la foto se tomó desde arriba, y TripoSR reconstruye en el marco de la cámara sin corregir esa elevación;
+    - la vista desde +X sí coincide con la foto, con el asa a la derecha (+Y), lo que apoya la hipótesis de §6.3.
+
+    Una rotación alineada a los ejes no endereza 23°. La calibración, el criterio "eje largo sobre Y" y RF-06 tienen que contar con eso (sin verificar con la botella).
+  - **El recorte pesa más que TripoSR en frío**: 102,6 s en la primera corrida, contra 36,7 s de carga del modelo. En la segunda bajó a 7,7 s: el costo es leer del disco rembg, onnxruntime, numba y los 176 MB de u2net, con la PC paginando. Lo tienen que mirar la 6.3 y la 9.1, porque la primera conversión de la web lo paga.
+  - **La carpeta temporal de pytest no sirve para guardar artefactos**: pytest conserva solo las 3 últimas, y con varias sesiones corriendo pytest en paralelo, la de la primera corrida desapareció en minutos. La segunda corrida usó `--basetemp` en una carpeta propia.
+- **Revisión** (`code-review` en nivel alto, Revisor): 5 hallazgos menores, ninguno bloqueante.
+  - Se corrigieron dos:
+    - con `mmap=True` fijo, un `model.ckpt` en el formato antiguo de torch (no zip) ya no cargaba: torch lanza `RuntimeError` y no se llegaba al respaldo de B12. Ahora `mmap` se pide solo si el archivo es un zip. El real lo es, así que la corrida verificada no cambia;
+    - la docstring de la prueba de integración prometía la malla en la carpeta temporal de pytest, que rota. Ahora recomienda `--basetemp`.
+  - Quedan documentados tres:
+    - que la prueba se salte si faltan los pesos, como pidió el encargo: un "skipped" no es un verde;
+    - que `reconstruccion.py` ahora importa scikit-image, por el extractor por defecto;
+    - el volumen de 512 MB a `mc_resolucion` 512, que mide la 9.1.
+- **Sin verificar**: `ROTACION_TRIPOSR` (la calibra la 3.6; la prueba no depende de ella); el camino de CUDA (`.to("cuda")` y `empty_cache`), que se prueba en Colab con la 3.7; el respaldo de B12 con un archivo real que no pase `weights_only` (solo con dobles); los tiempos sin otras sesiones en la PC (9.1).
+- **Corrección humana**: ninguna por ahora.
