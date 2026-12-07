@@ -792,3 +792,28 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - una extensión que desborda a infinito daba una escala 0;
   - faltaba esta entrada.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Documentador (tarea 10.1, mapeo de las specs a los nombres del profesor)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 7-dic, en paralelo con 3.5, 4.2 y 5.2.
+- **Pedido**: tarea 10.1, issue [#45](https://github.com/JustinBr88/conversor3d/issues/45): índice de entregables, comparación de los posibles duplicados, chequeo de enlaces, commit, push y PR.
+- **Producido**:
+  - `docs/entregables/00-indice.md`: un apartado por cada nombre del profesor (outcome, architecture, business-rules, api, acceptance criteria, ai-log y extras), con enlaces relativos y los pendientes marcados.
+  - `tests/test_indice_entregables.py`: enlaces locales, anclas y un archivo por cada nombre, sin red ni pesos.
+- **Verificación**:
+  - `uv run pytest`: 730 pruebas en verde, 1 omitida (ya lo estaba).
+  - Las 48 anclas hacia otros archivos existen en el HTML que GitHub renderiza de `main`.
+  - Escenarios contados en las specs: 58, para 41 requisitos; 10 son del servidor MCP, fuera del plan.
+- **Hallazgos**:
+  - `problematica.md` y `diagrama.png` tienen el mismo SHA-256 que `01-problema-outcome.md` y `02-arquitectura.png`. No se borraron: lo decide el Director. Solo los nombra la línea de la 10.1 en `tasks.md`.
+  - `02-arquitectura.*` todavía nombra `torchmcubes`, `moderngl` y `trimesh`: el índice lo presenta como el diagrama original.
+  - design §12 muestra como abiertas decisiones y verificaciones que `tasks.md` ya da por cerradas. No se tocó.
+  - En un worktree recién creado, `uv run --no-sync pytest` crea un entorno vacío y termina usando un pytest global. El entorno se armó con `uv sync --offline --locked`, desde la caché y sin descargas.
+- **Revisión** (`code-review`, Revisor): 7 hallazgos.
+  - Corregidos:
+    - el índice daba por aprobada la relajación de C2, que nunca se activó;
+    - architecture mostraba el servidor MCP sin decir que quedó fuera;
+    - faltaban datos de las specs en dos tablas;
+    - la prueba aceptaba una carpeta como archivo y saltaba los enlaces que no sabía leer.
+  - Sin cambios: design §12 (ya estaba) y las mayúsculas en Windows, que detecta el CI en Linux.
+- **Corrección humana**: ninguna por ahora.
