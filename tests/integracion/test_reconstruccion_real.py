@@ -12,8 +12,10 @@ Corre aparte del CI (``addopts`` excluye el marcador ``integracion``)::
 
 Usa ``dir_modelos()``: la variable ``CONVERSOR3D_MODELOS`` o ``<repo>/models``. Si faltan
 la foto (``tests/datos/taza.jpg``, tarea 3.1) o los pesos (tarea 3.3), se salta con un
-mensaje que los nombra. Con ``-s`` imprime el tiempo de cada paso y deja la malla con
-color por vértice en ``taza.ply``, dentro de la carpeta temporal de pytest.
+mensaje que los nombra: un "skipped" no es un verde. Con ``-s`` imprime el tiempo de cada
+paso y deja la malla con color por vértice en ``taza.ply``, dentro de la carpeta temporal
+de pytest. pytest conserva solo las 3 últimas, y otras corridas en paralelo la borran:
+para guardarla, hay que sumar ``--basetemp=<carpeta propia fuera del repo>``.
 """
 
 from __future__ import annotations

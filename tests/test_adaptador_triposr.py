@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import pickle
 import sys
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -129,14 +130,27 @@ def _sha(ruta: Path) -> str:
     return hashlib.sha256(ruta.read_bytes()).hexdigest()
 
 
-def test_lee_los_pesos_con_weights_only_y_mmap(tmp_path):
+def test_lee_los_pesos_con_weights_only_y_mmap_si_son_un_zip(tmp_path):
+    # model.ckpt tiene el formato zip de torch.save: se mapea en lugar de copiarse.
     pesos, registro = _pesos_y_registro(tmp_path, sha_registrado=None)
+    with zipfile.ZipFile(pesos, "w") as archivo:
+        archivo.writestr("model/data.pkl", b"")
     cargar = _CargaFalsa(rechaza_weights_only=False)
 
     assert reconstruccion._leer_pesos(pesos, registro, cargar) == {"peso": "valor"}
     assert cargar.llamadas == [
         {"ruta": pesos, "map_location": "cpu", "weights_only": True, "mmap": True}
     ]
+
+
+def test_con_el_formato_antiguo_de_torch_no_pide_mmap(tmp_path):
+    # torch.load(mmap=True) lanza RuntimeError con el formato que no es zip.
+    pesos, registro = _pesos_y_registro(tmp_path, sha_registrado=None)
+    cargar = _CargaFalsa(rechaza_weights_only=False)
+
+    reconstruccion._leer_pesos(pesos, registro, cargar)
+
+    assert [llamada["mmap"] for llamada in cargar.llamadas] == [False]
 
 
 def test_si_weights_only_falla_y_el_sha256_coincide_lee_sin_weights_only(tmp_path):

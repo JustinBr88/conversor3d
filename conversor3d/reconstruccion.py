@@ -22,6 +22,7 @@ import hashlib
 import pickle
 import re
 import sys
+import zipfile
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any, Final, Protocol, runtime_checkable
@@ -275,8 +276,9 @@ def _leer_pesos(
     excepciones (archivo dañado, sin permiso) se propagan sin el respaldo.
 
     ``mmap=True`` mapea el archivo en lugar de copiarlo a la RAM: así no conviven dos
-    copias de 1,7 GB (los parámetros del modelo y el ``state_dict``). Exige el formato zip
-    de ``torch.save``, que es el de ``model.ckpt`` (verificado el 2026-12-07).
+    copias de 1,7 GB (los parámetros del modelo y el ``state_dict``). Solo se pide con el
+    formato zip de ``torch.save``, que es el de ``model.ckpt`` (verificado el 2026-12-07):
+    con el formato antiguo, torch lanza ``RuntimeError`` y el archivo no cargaría.
 
     ``cargar`` es ``torch.load``; las pruebas inyectan un doble.
     """
@@ -284,13 +286,14 @@ def _leer_pesos(
         import torch
 
         cargar = torch.load
+    mmap = zipfile.is_zipfile(ruta)
     try:
-        return cargar(ruta, map_location="cpu", weights_only=True, mmap=True)
+        return cargar(ruta, map_location="cpu", weights_only=True, mmap=mmap)
     except pickle.UnpicklingError:
         pass
     if _sha256_archivo(ruta) != _sha256_registrado(registro, ruta.name):
         raise ErrorModelo.sha256_distinto(ruta)
-    return cargar(ruta, map_location="cpu", weights_only=False, mmap=True)
+    return cargar(ruta, map_location="cpu", weights_only=False, mmap=mmap)
 
 
 def _sha256_archivo(ruta: Path) -> str:
