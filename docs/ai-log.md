@@ -498,3 +498,34 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - el mensaje no decía que hubo un reintento;
   - faltaba esta entrada.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-06 · Desarrollador (tarea 7.2, regiones HTML de la web)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 6-dic, en paralelo con 4.3, 5.1 y 7.1.
+- **Pedido**: tarea 7.2, issue [#31](https://github.com/JustinBr88/conversor3d/issues/31), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/web.py`, solo la parte pura y sin importar gradio:
+    - los cinco `Evento*` y `MENSAJE_SIN_FOTO`;
+    - `FichaFoto` y `ficha_foto`: lee solo la cabecera, aplica la orientación EXIF al tamaño y nombra el formato para la persona ("JPG", "PNG", "WebP");
+    - `html_entorno`: dispositivo, conexión y motor; sin CUDA dice "CPU, sin GPU CUDA", y con pesos faltantes lo dice con palabras;
+    - `html_etapas`: la veta de oro como SVG, con el estado de cada etapa en texto ("completada", "en curso", "pendiente", "falló"), `aria-current="step"` en la etapa en curso y el nodo fallido en rojo;
+    - `html_resumen`: espacio de miles y coma decimal como la maqueta (B18), el tiempo en segundos o en minutos, y los avisos de la conversión debajo (design §6.7);
+    - `html_cinta`: aviso (`role="status"`) o error (`role="alert"`), con mayúscula inicial al mostrar (design §2.5).
+  - `tests/test_web.py`: 116 pruebas. Parsean cada fragmento como XML, así miran elementos y atributos y no cadenas. Cubren los estados de las etapas, que la veta y sus nodos coinciden con una lectura independiente de la curva, los formatos de números, el escape con una carga hostil y que el módulo no importa gradio, en un proceso aparte.
+- **Decisiones** (a confirmar por 7.3 y 7.4):
+  - `html_etapas` suma `completa`, solo por nombre y con valor por defecto: la firma de design §3.5 no puede decir "las cinco hechas" (estado `listo`). Es compatible con esa firma. `fallida` manda sobre `actual`, porque el generador llega a `EventoFallo` con la última etapa anunciada como actual.
+  - `html_cinta` no trae el botón "Elegir otra foto": un `<button>` suelto en `gr.HTML` no tiene evento. Es un `gr.Button` de `app.py`.
+  - La mayúscula inicial no se aplica a los mensajes que empiezan con el nombre de la foto ("foto.bmp: formato no admitido…"), que es un dato del usuario.
+  - Las etiquetas de las etapas se acotan a 70 px de cada borde con un `clamp` en línea, como la maqueta, para que "Exportación" no se salga de la losa en el teléfono.
+- **Verificación**:
+  - `uv sync --locked` y `uv run pytest`: 514 pruebas en verde y 1 omitida, con `test_humo` (de ellas, 116 son de `tests/test_web.py`; 112 antes de la revisión).
+  - 19 defectos sembrados a mano (sin escape, sin coma decimal, sin `aria-current`, oro hasta el nodo equivocado, rama siempre llena, importar gradio, etc.): las pruebas los detectaron todos.
+  - Revisión visual en el navegador integrado, con una página de prueba que usa el CSS de la maqueta: los nodos caen sobre la grieta, el oro llega al nodo de la etapa en curso y, a 375 px, la etiqueta del borde no se recorta. No es la app Gradio.
+  - No se corrió `uv build`.
+- **Revisión** (`code-review`, Revisor): 4 hallazgos menores, 3 corregidos:
+  - la expresión del nombre de archivo cruzaba los separadores de ruta, y un mensaje con una ruta POSIX con punto quedaba en minúscula;
+  - `ficha_foto(None)` lanzaba `TypeError`, y Gradio entrega `None` al vaciar el cuenco;
+  - faltaban pruebas del formato MPO y de la bomba de descompresión.
+
+  El cuarto queda como verificación para 7.4: que `gr.HTML` conserve el `style` en línea y los atributos SVG (`pathLength`). Está **sin verificar** contra la versión fijada de Gradio.
+- **Corrección humana**: ninguna por ahora.
