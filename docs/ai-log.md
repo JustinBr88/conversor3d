@@ -817,3 +817,25 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - la prueba aceptaba una carpeta como archivo y saltaba los enlaces que no sabía leer.
   - Sin cambios: design §12 (ya estaba) y las mayúsculas en Windows, que detecta el CI en Linux.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 3.6, calibración de ejes)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 7-dic, en paralelo con 3.8 y 10.5. El límite de uso de la cuenta cortó la sesión a mitad de camino, y se retomó cuando se reinició.
+- **Pedido**: tarea 3.6, issue [#17](https://github.com/JustinBr88/conversor3d/issues/17).
+  - Escribir `scripts/calibrar_ejes.py`, que puntúa las 24 rotaciones propias con (a) el eje largo de la botella y (b) el IoU de la silueta de la taza.
+  - Copiar la mejor matriz en `ROTACION_TRIPOSR`.
+  - Fijarla con `tests/integracion/test_orientacion.py`.
+- **Producido**:
+  - `scripts/calibrar_ejes.py`:
+    - reconstruye cada foto una sola vez y guarda la malla en una caché `.npz`, cuyo nombre lleva el SHA-256 de la foto;
+    - puntúa las 24 rotaciones con los dos criterios, multiplica los puntajes disponibles y avisa si dos totales empatan;
+    - para la silueta, reusa `textura.rasterizar_uv`.
+  - `tests/test_calibrar_ejes.py`: 27 pruebas sin pesos. La más importante arma una taza sintética, la lleva a un marco "nativo" con una rotación conocida y comprueba que el script la recupera.
+  - `tests/integracion/test_orientacion.py`: la prueba de la taza (IoU ≥ 0,8, sin empate) y la de la botella, que se salta mientras falte la foto.
+  - `ROTACION_TRIPOSR` no cambió, porque la calibración confirmó la hipótesis de §6.3. Su docstring dice ahora que está calibrada y con qué datos.
+  - La sección 3.6 de `docs/compatibilidad.md`, con la matriz y los puntajes de las 24 rotaciones.
+- **Resultado**:
+  - Gana `(x, y, z) → (y, z, x)`, con un IoU de 0,8429. La segunda, `(y, −z, −x)`, es la taza dada vuelta y da 0,7825.
+  - El asa, que está por encima del centro, desempata arriba y abajo.
+  - `to_gradio_3d_orientation` (`(−y, z, −x)`) da 0,4993: espeja el asa.
+- **Pendiente**: el criterio (a), porque no hay `tests/datos/botella.jpg` (tarea 3.1). Por eso la 3.6 queda `[ ]` en `tasks.md` y el PR dice `Refs #17`.
