@@ -52,6 +52,15 @@ DETALLE_DECIMACION: Final = (
     "la decimación quedó fuera de ± {tolerancia} % tras el reintento: {triangulos} "
     "triángulos para un objetivo de {objetivo}"
 )  # detalle de ErrorInterno.decimacion_fuera_de_rango (B6)
+# Detalles del despliegue de UV y del horneado (tarea 4.3, design §6.2).
+DETALLE_XATLAS_CAIDO: Final = (
+    "xatlas se cerró al desplegar las UV ({codigo}), también al reintentar con la malla "
+    "perturbada; prueba con otro número de triángulos"
+)
+DETALLE_XATLAS_TIEMPO: Final = "xatlas no terminó de desplegar las UV en {segundos} s"
+DETALLE_XATLAS_INVALIDO: Final = "xatlas devolvió un despliegue de UV inválido: {motivo}"
+DETALLE_COLOR_NO_FINITO: Final = "el campo de color devolvió valores no finitos"
+DETALLE_HORNEADO_VACIO: Final = "el horneado no cubrió ningún texel de la textura"
 
 # --- Textos de avisos (§2.4) ------------------------------------------------------
 
@@ -161,7 +170,7 @@ class ErrorSalida(ErrorConversor):
 
 
 class ErrorInterno(ErrorConversor):
-    """Falló una verificación interna (validación final o decimación fuera de rango)."""
+    """Falló una verificación interna (validación final, decimación, UV u horneado)."""
 
     @classmethod
     def con_detalle(cls, detalle: str) -> Self:
@@ -177,6 +186,31 @@ class ErrorInterno(ErrorConversor):
             objetivo=objetivo,
         )
         return cls.con_detalle(detalle)
+
+    @classmethod
+    def xatlas_caido(cls, codigo: str) -> Self:
+        """El proceso de xatlas se cayó dos veces; ``codigo`` ya viene legible."""
+        return cls.con_detalle(DETALLE_XATLAS_CAIDO.format(codigo=codigo))
+
+    @classmethod
+    def xatlas_sin_terminar(cls, segundos: float) -> Self:
+        """El proceso de xatlas superó el tiempo máximo y se cortó."""
+        return cls.con_detalle(DETALLE_XATLAS_TIEMPO.format(segundos=f"{segundos:g}"))
+
+    @classmethod
+    def xatlas_invalido(cls, motivo: str) -> Self:
+        """xatlas terminó, pero su salida no cumple el contrato de ``desplegar_uv``."""
+        return cls.con_detalle(DETALLE_XATLAS_INVALIDO.format(motivo=motivo))
+
+    @classmethod
+    def color_no_finito(cls) -> Self:
+        """El campo de color devolvió NaN o infinitos."""
+        return cls.con_detalle(DETALLE_COLOR_NO_FINITO)
+
+    @classmethod
+    def horneado_vacio(cls) -> Self:
+        """Ninguna cara cubrió el centro de un texel: no hay color que hornear."""
+        return cls.con_detalle(DETALLE_HORNEADO_VACIO)
 
 
 def mensaje_error_inesperado(exc: BaseException) -> str:
