@@ -105,7 +105,7 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 | Mediciones | [mediciones.md](../mediciones.md): tiempos y memoria | En curso; las formales son las tareas [9.1](https://github.com/JustinBr88/conversor3d/issues/38) y [9.2](https://github.com/JustinBr88/conversor3d/issues/39) |
 | Compatibilidad | [compatibilidad.md](../compatibilidad.md): versiones y verificaciones, una sección por tarea | En curso |
 | Licencias | [licencias.md](../licencias.md), con [los puntos escalados al Director](../licencias.md#5-contraste-con-rnf-06-escalado-al-director) | Disponible; la [tarea 9.5](https://github.com/JustinBr88/conversor3d/issues/42) actualiza las versiones |
-| Ingeniería inversa (REA) | [exploration §7](../../openspec/changes/conversor-2d-3d/exploration.md#7-rea) y [design §6.10](../../openspec/changes/conversor-2d-3d/design.md#610-plan-rea-punto-12) | Plan disponible; el informe (`docs/rea_triposr.md`) está **pendiente**, [tarea 3.8](https://github.com/JustinBr88/conversor3d/issues/19) |
+| Ingeniería inversa (REA) | [exploration §7](../../openspec/changes/conversor-2d-3d/exploration.md#7-rea) y [design §6.10](../../openspec/changes/conversor-2d-3d/design.md#610-plan-rea-punto-12) | Informe: [`docs/rea_triposr.md`](../rea_triposr.md), con la arquitectura observada (bloques, formas y parámetros), [tarea 3.8](https://github.com/JustinBr88/conversor3d/issues/19) |
 | Diseño de interfaz | [Guía «Porcelana y cuarzo»](../diseno/estilo-porcelana-cuarzo.md), [maqueta](../diseno/interfaz/index.html) (se abre en el navegador tras clonar) y [`tokens.css`](../diseno/interfaz/tokens.css) | Disponible |
 
 ## Comprobación de enlaces
