@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from test_indice_entregables import anclas
+from test_indice_entregables import anclas, sin_codigo
 
 RAIZ = Path(__file__).resolve().parents[1]
 LOG = RAIZ / "docs" / "ai-log.md"
@@ -28,6 +28,7 @@ ANCLA_PROPIA = re.compile(r"\]\(#([^)]+)\)")
 
 def apartados(markdown: str) -> list[tuple[str, str, bool]]:
     """(título, cuerpo, hay línea en blanco antes) de cada apartado `## `."""
+    markdown = sin_codigo(markdown)
     cortes = list(re.finditer(r"^## (.+?)[ \t]*$", markdown, re.MULTILINE))
     finales = [c.start() for c in cortes[1:]] + [len(markdown)]
     return [
@@ -45,7 +46,9 @@ def roles_del_repo(claude_md: str) -> set[str]:
 
 def roles_de(titulo: str) -> list[str]:
     """Roles que nombra el encabezado de una entrada, sin lo que va entre paréntesis."""
-    nombres = re.sub(r"\([^()]*\)", "", ENTRADA.fullmatch(titulo)[1])
+    nombres, quitados = ENTRADA.fullmatch(titulo)[1], 1
+    while quitados:  # de adentro hacia afuera, por los paréntesis anidados
+        nombres, quitados = re.subn(r"\([^()]*\)", "", nombres)
     return [rol.strip() for rol in re.split(r",| y ", nombres) if rol.strip()]
 
 
@@ -94,6 +97,13 @@ def entrada(titulo: str, *campos: str) -> str:
 ROLES = {"Desarrollador", "Revisor"}
 UNA = entrada("2026-12-06 · Desarrollador (tarea 1.1, algo y algo más)")
 OTRA = entrada("2026-12-07 · Desarrollador y Revisor")
+
+
+def test_ignora_los_parentesis_anidados_y_el_codigo():
+    cita = "algo.\n\n```markdown\n## no es un encabezado\n```\n\n"
+    markdown = entrada("2026-12-07 · Revisor (tarea 3.8, REA (MCP))").replace("algo.\n", cita, 1)
+
+    assert problemas(f"# Log\n\n{markdown}", ROLES) == []
 
 
 def test_un_log_bien_formado_no_tiene_fallos():

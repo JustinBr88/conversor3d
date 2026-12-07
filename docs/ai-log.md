@@ -52,7 +52,7 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - `config.yaml`: en `models/` se pueden sumar carpetas de pesos sin tocar las que existen;
   - el documento de entrega reescrito, fuera del repo.
   - Todo entró recién el 3-dic, en `fd3226c`.
-- **Decisión**: TripoSR (MIT). La licencia de SF3D no cumple RNF-06, y TRELLIS y Hunyuan3D-2 piden 16 GB de VRAM.
+- **Decisión**: TripoSR (MIT). La licencia de SF3D no cumple RNF-06, TRELLIS pide 16 GB de VRAM, y Hunyuan3D-2, 16 GB para generar la textura.
 - **Incidente**: el subagente de diseño no llegó a escribir `design.md`, que siguió en la v1, igual que `tasks.md`.
 - **Corrección humana**:
   - **el cambio de alcance**, de relieve 2.5D a modelo 3D utilizable, antes de que existiera código;
@@ -959,7 +959,12 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Hallazgos**:
   - Cobertura: los 23 PR de agente fusionados (#1 y #55 a #76) tienen entrada; el encargo decía 18.
   - Al corte `f51c31a` hay 73 commits con `Agente:` y 25 sin trailer. Los 25 los ejecutó un agente: 23 merges de PR, `2b1e5c2` y `fd3226c`. El comando del `CLAUDE.md` los cuenta como humanos.
-- **Revisión** (`code-review`, Revisor): pendiente.
+- **Revisión** (`code-review` en nivel alto, Revisor): 7 hallazgos.
+  - Corregidos:
+    - la prueba fallaba con paréntesis anidados en un título y con un `## ` dentro de un bloque de código;
+    - el resumen atribuía al Director autorizaciones que en varias entradas dio el Orquestador, y decía que ninguna sesión cortada rehizo trabajo, contra lo que dice la 4.3;
+    - dos precisiones: la VRAM de Hunyuan3D-2 y quién hizo los commits.
+  - Anotado sin corregir, porque es la entrada de otra sesión: la de la 10.1 cierra con "ninguna por ahora", aunque el Director decidió borrar los duplicados.
 - **Corrección humana**: ninguna por ahora.
 
 <!-- Las entradas nuevas van antes de este resumen. -->
@@ -1003,7 +1008,7 @@ git log f51c31a --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"
 - Por rol: Desarrollador 51, Orquestador 10, Documentador 5, Explorador 3, Arquitecto 2, Analista 1 y Planificador 1.
 - Por modelo: Claude Opus 5.5 en 50 y Claude Sonnet 5.5 en 23.
 - **Los 25 sin trailer no son trabajo hecho a mano.** El comando los da como humanos, pero los ejecutó un agente: los dos primeros commits son anteriores a la convención, y los merges los corrió el Orquestador con `gh`, con la cuenta del Director.
-- Al corte no hay ningún commit escrito por una persona. El primero previsto es el de las fotos de referencia ([tarea 3.1](https://github.com/JustinBr88/conversor3d/issues/12), abierta).
+- Al corte, ningún commit lo hizo una persona. El primero previsto es el de las fotos de referencia ([tarea 3.1](https://github.com/JustinBr88/conversor3d/issues/12), abierta).
 
 ### PR
 
@@ -1054,7 +1059,7 @@ Las que cambiaron el rumbo; las aprobaciones de commits, PR y merges están en c
 | 6-dic | Aprobó los recortes de la 0.9 (el MCP queda fuera, entre otros) y decidió no cambiar todavía los nombres de archivo del OBJ: lo prueba la 9.3 en Blender |
 | 7-dic | Mandó borrar las copias duplicadas de `docs/entregables/` |
 
-- 22 de las 33 entradas cierran con "ninguna" o "pendiente": en las tareas de código, el Director autorizó de antemano el commit, el push y el PR, y no quedó registrada una corrección posterior.
+- 22 de las 33 entradas cierran con "ninguna" o "pendiente". En muchas, el commit, el push y el PR venían autorizados en el encargo, y no se registró una corrección posterior. Una de las 22, la de la 10.1, sí tuvo una decisión del Director: figura en sus hallazgos y en la tabla de arriba.
 - Siguen abiertas: E1 y E2 de [`licencias.md`](licencias.md), los 16 temas de laboratorio (0.6) y las fotos de referencia (3.1).
 
 ### Lecciones
@@ -1064,4 +1069,4 @@ Las que cambiaron el rumbo; las aprobaciones de commits, PR y merges están en c
 3. **Una prueba vale si falla cuando debe.** Varias tareas sembraron defectos a mano, y en 2.4, 3.4 y 5.1 la primera versión de las pruebas dejó pasar alguno.
 4. **Paralelizar exige cuidar la unión.** El merge `union` borró cierres de entradas de este log sin avisar; ahora lo detecta `tests/test_ai_log.py`.
 5. **La marca de autoría tiene que existir antes del primer commit y cubrir los merges.** Si no, la ausencia de trailer no prueba que haya trabajado una persona.
-6. **El límite de uso es parte del plan.** Cortó sesiones el 5, el 6 y el 7-dic; se retomaron desde su rama sin rehacer el trabajo.
+6. **El límite de uso es parte del plan.** Cortó sesiones el 5, el 6 y el 7-dic; se retomaron desde su rama o su worktree.
