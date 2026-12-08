@@ -47,6 +47,14 @@ PLANTILLA_MEMORIA: Final = (
     "o cierra otros programas"
 )
 PLANTILLA_SALIDA: Final = "no se puede escribir en {ruta}: {causa}"
+# Detalles que la exportación suma a la causa de ErrorSalida (tarea 5.2, design §6.1).
+DETALLE_SALIDA_SIN_REVERTIR: Final = "no se pudo deshacer el cambio en {archivos}"
+DETALLE_SALIDA_RESPALDO: Final = "los archivos anteriores quedaron en {ruta}"
+DETALLE_SALIDA_TEMPORAL: Final = "quedó la carpeta temporal {ruta}, que se puede borrar"
+DETALLE_SALIDA_PUBLICADA: Final = (
+    "los cuatro archivos se exportaron completos, pero no se pudo borrar la carpeta "
+    "temporal ({causa})"
+)
 PLANTILLA_INTERNO: Final = "error interno ({detalle})"
 DETALLE_DECIMACION: Final = (
     "la decimación quedó fuera de ± {tolerancia} % tras el reintento: {triangulos} "

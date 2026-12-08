@@ -4,12 +4,20 @@
 - La serialización en memoria (tarea 5.1): escenarios "Inspección del glb" y "glb
   contra obj". El glb se lee con un parser propio, que también comprueba la
   estructura binaria de glTF 2.0, y con trimesh como lector independiente.
-
-La publicación atómica (tarea 5.2) amplía este archivo.
+- La publicación atómica (tarea 5.2, design §6.1 y B9): escenarios "Exportación por
+  defecto", "Carpeta movida", "Falla a mitad de la escritura" y "Carpeta no
+  escribible", más la reversión al fallar cada publicación. Las fallas se simulan
+  con monkeypatch de ``_escribir``, ``os.replace``, ``os.remove`` y ``shutil.rmtree``,
+  así las pruebas valen igual en Windows y en Linux (el CI).
 """
 
+import dataclasses
+import errno
 import io
 import json
+import os
+import shutil
+import stat
 import struct
 import subprocess
 import sys
@@ -23,18 +31,21 @@ from PIL import Image
 
 import conversor3d.exportacion as exportacion
 from conversor3d import __version__
+from conversor3d.errores import ErrorSalida
 from conversor3d.exportacion import (
     GENERADOR,
     MATERIAL,
     NOMBRE_POR_DEFECTO,
+    PREFIJO_TEMPORAL,
     SUFIJO_TEXTURA,
+    exportar,
     glb_bytes,
     mtl_texto,
     nombre_seguro,
     obj_texto,
     png_bytes,
 )
-from conversor3d.tipos import Malla, ModeloFinal
+from conversor3d.tipos import Archivos, Malla, ModeloFinal
 
 PESADAS = ("torch", "gradio", "mcp", "rembg", "transformers")
 
@@ -283,7 +294,7 @@ def _color_en(textura: np.ndarray, u: np.ndarray, fila: np.ndarray) -> np.ndarra
 
 
 def _escribir_archivos(m: ModeloFinal, carpeta: Path, nombre: str = NOMBRE) -> Path:
-    """Escribe los cuatro archivos como lo hará ``exportar`` (5.2): bytes, sin CRLF."""
+    """Escribe los cuatro archivos como ``exportar`` (5.2), pero sin staging: bytes, sin CRLF."""
     (carpeta / f"{nombre}.glb").write_bytes(glb_bytes(m))
     (carpeta / f"{nombre}.obj").write_bytes(obj_texto(m, nombre).encode("utf-8"))
     (carpeta / f"{nombre}.mtl").write_bytes(mtl_texto(nombre).encode("utf-8"))
@@ -642,3 +653,583 @@ def test_obj_con_espacios_en_el_nombre(modelo: ModeloFinal, tmp_path: Path):
     obj = _malla_trimesh(carpeta / f"{nombre}.obj")
     textura = np.asarray(obj.visual.material.image.convert("RGB"))
     np.testing.assert_array_equal(textura, modelo.textura)
+
+
+# --- Publicación atómica (tarea 5.2) ------------------------------------------------
+
+ARCHIVOS = tuple(f"{NOMBRE}{sufijo}" for sufijo in SUFIJOS_SALIDA)  # en orden de publicación
+ERROR_EN_USO = "el archivo está abierto en otro programa"
+
+
+def _foto(carpeta: Path) -> dict[str, bytes | None]:
+    """Todo lo que hay bajo ``carpeta``, también lo oculto: ruta relativa → bytes.
+
+    Las carpetas valen ``None``. Comparar dos fotos comprueba a la vez el contenido,
+    que no haya archivos nuevos y que no quede ninguna carpeta ``.conversor3d-*``.
+    """
+    foto: dict[str, bytes | None] = {}
+    for raiz, carpetas, archivos in os.walk(carpeta):
+        for nombre in carpetas:
+            foto[(Path(raiz) / nombre).relative_to(carpeta).as_posix()] = None
+        for nombre in archivos:
+            ruta = Path(raiz) / nombre
+            foto[ruta.relative_to(carpeta).as_posix()] = ruta.read_bytes()
+    return foto
+
+
+def _temporales(carpeta: Path) -> list[str]:
+    return [nombre for nombre in os.listdir(carpeta) if nombre.startswith(PREFIJO_TEMPORAL)]
+
+
+def _esperados(m: ModeloFinal, nombre: str = NOMBRE) -> dict[str, bytes]:
+    """Los cuatro archivos que publica ``exportar``, con su contenido exacto."""
+    return {
+        f"{nombre}.glb": glb_bytes(m),
+        f"{nombre}.obj": obj_texto(m, nombre).encode("utf-8"),
+        f"{nombre}.mtl": mtl_texto(nombre).encode("utf-8"),
+        f"{nombre}{SUFIJO_TEXTURA}": png_bytes(m.textura),
+    }
+
+
+def _anteriores(carpeta: Path, *archivos: str) -> dict[str, bytes | None]:
+    """Crea ``carpeta`` con una versión anterior de cada archivo y devuelve su foto."""
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for archivo in archivos:
+        (carpeta / archivo).write_bytes(f"{archivo} anterior".encode())
+    return _foto(carpeta)
+
+
+def _replace_que_falla(
+    monkeypatch: pytest.MonkeyPatch, *fallos: int, error: BaseException | None = None
+) -> list[tuple[str, str]]:
+    """Cambia ``os.replace`` por uno que falla en las llamadas ``fallos`` (desde 1).
+
+    Devuelve las llamadas como (origen, archivo): "staging" al publicar y "respaldo"
+    al revertir. El error por defecto es el de Windows con un archivo abierto.
+    """
+    original = os.replace
+    llamadas: list[tuple[str, str]] = []
+
+    def falso(origen: os.PathLike[str], destino: os.PathLike[str]) -> None:
+        ruta = Path(origen)
+        llamadas.append(("respaldo" if ruta.parent.name == "respaldo" else "staging", ruta.name))
+        if len(llamadas) in fallos:
+            raise error if error is not None else PermissionError(errno.EACCES, ERROR_EN_USO)
+        original(origen, destino)
+
+    monkeypatch.setattr(exportacion.os, "replace", falso)
+    return llamadas
+
+
+def _rmtree_que_falla(monkeypatch: pytest.MonkeyPatch, veces: int | None = None) -> list[Path]:
+    """Cambia ``shutil.rmtree`` por uno que falla ``veces`` veces (``None``: siempre)."""
+    original = shutil.rmtree
+    llamadas: list[Path] = []
+
+    def falso(ruta: Path, *args: object, **opciones: object) -> None:
+        llamadas.append(Path(ruta))
+        if veces is None or len(llamadas) <= veces:
+            raise PermissionError(errno.EACCES, "lo usa otro proceso")
+        original(ruta, *args, **opciones)
+
+    monkeypatch.setattr(exportacion.shutil, "rmtree", falso)
+    monkeypatch.setattr(exportacion.time, "sleep", lambda _segundos: None)
+    return llamadas
+
+
+def _mkdtemp_que_falla(monkeypatch: pytest.MonkeyPatch) -> None:
+    def falso(*_args: object, **_opciones: object) -> str:
+        raise PermissionError(errno.EACCES, "permiso denegado")
+
+    monkeypatch.setattr(exportacion.tempfile, "mkdtemp", falso)
+
+
+# --- Escenario "Exportación por defecto" ---------------------------------------------
+
+
+def test_exportacion_por_defecto(modelo: ModeloFinal, tmp_path: Path):
+    # taza.jpg con textura de 1024 px, exportado a out/, donde ya hay un archivo ajeno.
+    textura = np.random.default_rng(3).integers(0, 256, (1024, 1024, 3), dtype=np.uint8)
+    m = dataclasses.replace(modelo, textura=textura)
+    nombre = nombre_seguro(Path("taza.jpg"))
+    salida = tmp_path / "out"
+    salida.mkdir()
+    (salida / "notas.txt").write_bytes(b"notas del usuario\r\n")
+
+    archivos = exportar(m, salida, nombre)
+
+    assert _foto(salida) == {"notas.txt": b"notas del usuario\r\n", **_esperados(m, nombre)}
+    carpeta = salida.resolve()
+    assert archivos == Archivos(
+        glb=carpeta / "taza.glb",
+        obj=carpeta / "taza.obj",
+        mtl=carpeta / "taza.mtl",
+        textura=carpeta / "taza_textura.png",
+    )
+
+
+def test_los_textos_se_escriben_con_saltos_de_linea_unix(modelo: ModeloFinal, tmp_path: Path):
+    # En Windows, write_text cambiaría "\n" por "\r\n" (hallazgo de la 5.1).
+    archivos = exportar(modelo, tmp_path, NOMBRE)
+    for ruta in (archivos.obj, archivos.mtl):
+        assert b"\r" not in ruta.read_bytes()
+
+
+def test_rutas_absolutas_con_una_salida_relativa(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.chdir(tmp_path)
+    archivos = exportar(modelo, Path("out"), NOMBRE)
+    rutas = (archivos.glb, archivos.obj, archivos.mtl, archivos.textura)
+    assert all(ruta.is_absolute() and ruta.is_file() for ruta in rutas)
+    assert rutas == tuple((tmp_path / "out").resolve() / archivo for archivo in ARCHIVOS)
+
+
+def test_crea_la_carpeta_con_sus_padres(modelo: ModeloFinal, tmp_path: Path):
+    salida = tmp_path / "a" / "b" / "out"
+    exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == _esperados(modelo)
+
+
+def test_reemplaza_los_archivos_anteriores(modelo: ModeloFinal, tmp_path: Path):
+    salida = tmp_path / "out"
+    _anteriores(salida, *ARCHIVOS)
+    exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == _esperados(modelo)
+
+
+def test_carpeta_y_nombre_con_espacios(modelo: ModeloFinal, tmp_path: Path):
+    # nombre_seguro conserva los espacios y el "#" (B4, decisión del Director del 6-dic).
+    nombre = nombre_seguro(Path("mi taza #2.jpg"))
+    salida = tmp_path / "mis modelos" / "salida 1"
+    archivos = exportar(modelo, salida, nombre)
+    assert _foto(salida) == _esperados(modelo, nombre)
+    assert archivos.obj == salida.resolve() / "mi taza #2.obj"
+    textura = _malla_trimesh(archivos.obj).visual.material.image.convert("RGB")
+    np.testing.assert_array_equal(np.asarray(textura), modelo.textura)
+
+
+# --- Escenario "Carpeta movida" ------------------------------------------------------
+
+
+def test_carpeta_movida(modelo: ModeloFinal, tmp_path: Path):
+    archivos = exportar(modelo, tmp_path / "out", NOMBRE)
+    otra = tmp_path / "otra carpeta"
+    otra.mkdir()
+    for ruta in (archivos.glb, archivos.obj, archivos.mtl, archivos.textura):
+        shutil.copy2(ruta, otra)
+    shutil.rmtree(tmp_path / "out")  # nada puede seguir apuntando a la carpeta original
+
+    obj = _leer_obj((otra / f"{NOMBRE}.obj").read_text(encoding="utf-8"))
+    assert obj["mtllib"] == [f"{NOMBRE}.mtl"]  # relativas y sin carpetas
+    assert _leer_mtl((otra / f"{NOMBRE}.mtl").read_text(encoding="utf-8"))["map_Kd"] == (
+        f"{NOMBRE}{SUFIJO_TEXTURA}"
+    )
+    # trimesh resuelve el material y la textura desde la carpeta nueva.
+    malla_obj = _malla_trimesh(otra / f"{NOMBRE}.obj")
+    textura_obj = np.asarray(malla_obj.visual.material.image.convert("RGB"))
+    np.testing.assert_array_equal(textura_obj, modelo.textura)
+    malla_glb = _malla_trimesh(otra / f"{NOMBRE}.glb")
+    textura_glb = np.asarray(malla_glb.visual.material.baseColorTexture.convert("RGB"))
+    np.testing.assert_array_equal(textura_glb, modelo.textura)
+
+
+# --- Escenario "Falla a mitad de la escritura" ---------------------------------------
+
+
+@pytest.mark.parametrize("sufijo", SUFIJOS_SALIDA)
+def test_falla_a_mitad_de_la_escritura(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sufijo: str
+):
+    # La spec simula la falla en el .obj; aquí también en cada uno de los otros.
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, f"{NOMBRE}.glb")
+    original = exportacion._escribir
+
+    def falso(ruta: Path, datos: bytes) -> None:
+        if ruta.name == f"{NOMBRE}{sufijo}":
+            ruta.write_bytes(datos[: len(datos) // 2])  # queda truncado en el staging
+            raise OSError(errno.ENOSPC, "no queda espacio en el disco")
+        original(ruta, datos)
+
+    monkeypatch.setattr(exportacion, "_escribir", falso)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value) == (
+        f"no se puede escribir en {salida.resolve() / f'{NOMBRE}{sufijo}'}: "
+        "no queda espacio en el disco"
+    )
+    assert _foto(salida) == antes  # el .glb anterior, intacto, y ningún temporal
+
+
+def test_falla_del_fsync(modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, *ARCHIVOS)
+
+    def falso(_descriptor: int) -> None:
+        raise OSError(errno.EIO, "error de entrada/salida")
+
+    monkeypatch.setattr(exportacion.os, "fsync", falso)
+    with pytest.raises(ErrorSalida, match="error de entrada/salida"):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == antes
+
+
+def test_cada_archivo_llega_al_disco_antes_de_publicarse(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    eventos: list[str] = []
+    fsync, replace = os.fsync, os.replace
+
+    def fsync_falso(descriptor: int) -> None:
+        eventos.append("fsync")
+        fsync(descriptor)
+
+    def replace_falso(origen: os.PathLike[str], destino: os.PathLike[str]) -> None:
+        eventos.append("replace")
+        replace(origen, destino)
+
+    monkeypatch.setattr(exportacion.os, "fsync", fsync_falso)
+    monkeypatch.setattr(exportacion.os, "replace", replace_falso)
+    exportar(modelo, tmp_path / "out", NOMBRE)
+    # Después puede venir el fsync de la carpeta, que Windows no permite.
+    assert eventos[:8] == ["fsync"] * 4 + ["replace"] * 4
+
+
+def test_sincronizar_la_carpeta_nunca_falla(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    exportacion._sincronizar_carpeta(tmp_path)  # en Windows, os.open no abre carpetas
+    exportacion._sincronizar_carpeta(tmp_path / "no existe")
+
+    def falso(_descriptor: int) -> None:
+        raise OSError(errno.EINVAL, "no admitido")
+
+    monkeypatch.setattr(exportacion.os, "fsync", falso)
+    exportacion._sincronizar_carpeta(tmp_path)
+
+
+def test_un_error_al_serializar_no_toca_el_disco(tmp_path: Path):
+    with pytest.raises(ValueError, match="vacío"):
+        exportar(_modelo_minimo(caras=np.zeros((0, 3), np.uint32)), tmp_path / "out", NOMBRE)
+    assert _foto(tmp_path) == {}
+
+
+@pytest.mark.parametrize("nombre", ["", "fotos/taza", "..\\taza"])
+def test_rechaza_un_nombre_con_carpetas(modelo: ModeloFinal, tmp_path: Path, nombre: str):
+    with pytest.raises(ValueError, match="sin carpetas"):
+        exportar(modelo, tmp_path / "out", nombre)
+    assert _foto(tmp_path) == {}
+
+
+# --- Falla al publicar, con reversión ------------------------------------------------
+
+
+def test_falla_al_publicar_el_tercer_archivo(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # El .glb y el .mtl ya existían; el .obj y la textura no. Falla el .mtl.
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, f"{NOMBRE}.glb", f"{NOMBRE}.mtl")
+    llamadas = _replace_que_falla(monkeypatch, 3)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value) == (
+        f"no se puede escribir en {salida.resolve() / f'{NOMBRE}.mtl'}: {ERROR_EN_USO}"
+    )
+    assert isinstance(fallo.value.__cause__, PermissionError)
+    # Se publicaron el .glb y el .obj; al revertir, el .glb vuelve del respaldo y el
+    # .obj, que no existía, se borra.
+    assert llamadas == [
+        ("staging", f"{NOMBRE}.glb"),
+        ("staging", f"{NOMBRE}.obj"),
+        ("staging", f"{NOMBRE}.mtl"),
+        ("respaldo", f"{NOMBRE}.glb"),
+    ]
+    assert _foto(salida) == antes
+
+
+@pytest.mark.parametrize("fallo", [1, 2, 3, 4])
+@pytest.mark.parametrize(
+    "existentes",
+    [(), ARCHIVOS, (f"{NOMBRE}.obj", f"{NOMBRE}{SUFIJO_TEXTURA}")],
+    ids=["ninguno", "todos", "algunos"],
+)
+def test_si_falla_cualquier_publicacion_queda_el_conjunto_anterior(
+    modelo: ModeloFinal,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    fallo: int,
+    existentes: tuple[str, ...],
+):
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, *existentes)
+    _replace_que_falla(monkeypatch, fallo)
+    with pytest.raises(ErrorSalida, match=ERROR_EN_USO):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == antes
+
+
+def test_una_interrupcion_al_publicar_tambien_se_revierte(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, f"{NOMBRE}.glb")
+    _replace_que_falla(monkeypatch, 2, error=KeyboardInterrupt())
+    with pytest.raises(KeyboardInterrupt):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == antes
+
+
+@pytest.mark.parametrize("existentes", [(), ARCHIVOS], ids=["nuevos", "reemplazados"])
+def test_una_interrupcion_justo_despues_de_publicar_tambien_se_revierte(
+    modelo: ModeloFinal,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    existentes: tuple[str, ...],
+):
+    # Ctrl+C llega después de que el 2.º os.replace movió el archivo y antes de que
+    # exportar lo anote: ese archivo también se revierte, y su respaldo no se pierde.
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, *existentes)
+    original = os.replace
+    llamadas: list[str] = []
+
+    def falso(origen: os.PathLike[str], destino: os.PathLike[str]) -> None:
+        original(origen, destino)
+        llamadas.append(Path(origen).name)
+        if len(llamadas) == 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(exportacion.os, "replace", falso)
+    with pytest.raises(KeyboardInterrupt):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(salida) == antes
+
+
+def test_si_no_puede_restaurar_un_original_conserva_el_respaldo(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # Falla la publicación del .mtl (3.ª llamada) y la restauración del .glb (4.ª).
+    # Borrar el staging perdería la única copia del .glb anterior: se conserva.
+    salida = tmp_path / "out"
+    _anteriores(salida, f"{NOMBRE}.glb")
+    _replace_que_falla(monkeypatch, 3, 4)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    (temporal,) = _temporales(salida)
+    respaldo = salida.resolve() / temporal / "respaldo"
+    assert str(fallo.value) == (
+        f"no se puede escribir en {salida.resolve() / f'{NOMBRE}.mtl'}: {ERROR_EN_USO}; "
+        f"no se pudo deshacer el cambio en {NOMBRE}.glb; "
+        f"los archivos anteriores quedaron en {respaldo}"
+    )
+    assert (respaldo / f"{NOMBRE}.glb").read_bytes() == f"{NOMBRE}.glb anterior".encode()
+    # El .glb nuevo quedó completo, y el .obj, que no existía, se borró.
+    assert sorted(os.listdir(salida)) == sorted([temporal, f"{NOMBRE}.glb"])
+    assert (salida / f"{NOMBRE}.glb").read_bytes() == glb_bytes(modelo)
+
+
+def test_si_no_puede_borrar_un_archivo_nuevo_lo_dice(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # No hay ningún original en riesgo: el staging se borra igual.
+    salida = tmp_path / "out"
+    salida.mkdir()
+    _replace_que_falla(monkeypatch, 3)
+    original = os.remove
+
+    def falso(ruta: os.PathLike[str]) -> None:
+        if Path(ruta).name == f"{NOMBRE}.obj":
+            raise PermissionError(errno.EACCES, "acceso denegado")
+        original(ruta)
+
+    monkeypatch.setattr(exportacion.os, "remove", falso)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value).endswith(
+        f"{ERROR_EN_USO}; no se pudo deshacer el cambio en {NOMBRE}.obj"
+    )
+    assert _foto(salida) == {f"{NOMBRE}.obj": obj_texto(modelo, NOMBRE).encode("utf-8")}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="solo Windows bloquea un archivo abierto")
+def test_archivo_abierto_en_otro_programa(modelo: ModeloFinal, tmp_path: Path):
+    # El caso real de B9: os.replace no reemplaza un archivo abierto (verificado).
+    salida = tmp_path / "out"
+    antes = _anteriores(salida, f"{NOMBRE}.glb", f"{NOMBRE}.mtl")
+    with open(salida / f"{NOMBRE}.mtl", "rb"), pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    mtl = salida.resolve() / f"{NOMBRE}.mtl"
+    assert str(fallo.value).startswith(f"no se puede escribir en {mtl}: ")
+    assert _foto(salida) == antes
+
+
+# --- Limpieza del staging ------------------------------------------------------------
+
+
+def test_borra_el_respaldo_de_un_original_de_solo_lectura(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # copy2 copia el modo: el respaldo queda de solo lectura, y en Windows rmtree no
+    # lo borra sin quitarle ese atributo. En Windows, el os.replace real también falla.
+    salida = tmp_path / "out"
+    textura = salida / f"{NOMBRE}{SUFIJO_TEXTURA}"
+    antes = _anteriores(salida, textura.name)
+    textura.chmod(stat.S_IREAD)
+    try:
+        _replace_que_falla(monkeypatch, 4)
+        with pytest.raises(ErrorSalida, match=ERROR_EN_USO):
+            exportar(modelo, salida, NOMBRE)
+        assert _foto(salida) == antes
+    finally:
+        textura.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+def test_quitar_solo_lectura_reintenta_solo_por_permisos(tmp_path: Path):
+    archivo = tmp_path / "respaldo.glb"
+    archivo.write_bytes(b"x")
+    archivo.chmod(stat.S_IREAD)
+    exportacion._quitar_solo_lectura(os.remove, str(archivo), PermissionError(errno.EACCES, "x"))
+    assert not archivo.exists()
+    with pytest.raises(FileNotFoundError):
+        exportacion._quitar_solo_lectura(
+            os.remove, str(archivo), FileNotFoundError(errno.ENOENT, "y")
+        )
+
+
+def test_la_limpieza_reintenta(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    llamadas = _rmtree_que_falla(monkeypatch, veces=2)
+    exportar(modelo, tmp_path / "out", NOMBRE)
+    assert len(llamadas) == 3
+    assert _foto(tmp_path / "out") == _esperados(modelo)
+
+
+def test_si_falla_la_limpieza_tras_un_error_no_tapa_la_causa(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    salida = tmp_path / "out"
+    _anteriores(salida, f"{NOMBRE}.glb")
+    _replace_que_falla(monkeypatch, 3)
+    _rmtree_que_falla(monkeypatch)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    (temporal,) = _temporales(salida)
+    assert str(fallo.value) == (
+        f"no se puede escribir en {salida.resolve() / f'{NOMBRE}.mtl'}: {ERROR_EN_USO}; "
+        f"quedó la carpeta temporal {salida.resolve() / temporal}, que se puede borrar"
+    )
+    assert isinstance(fallo.value.__cause__, PermissionError)
+    assert (salida / f"{NOMBRE}.glb").read_bytes() == f"{NOMBRE}.glb anterior".encode()
+
+
+def test_si_falla_la_limpieza_tras_publicar_avisa_que_se_exporto(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    salida = tmp_path / "out"
+    _rmtree_que_falla(monkeypatch)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    (temporal,) = _temporales(salida)
+    assert str(fallo.value) == (
+        f"no se puede escribir en {salida.resolve() / temporal}: los cuatro archivos se "
+        "exportaron completos, pero no se pudo borrar la carpeta temporal (lo usa otro proceso)"
+    )
+    publicados = {k: v for k, v in _foto(salida).items() if not k.startswith(PREFIJO_TEMPORAL)}
+    assert publicados == _esperados(modelo)
+
+
+# --- Escenario "Carpeta no escribible" -----------------------------------------------
+
+
+def test_carpeta_no_escribible(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    salida = tmp_path / "out"
+    salida.mkdir()
+    _mkdtemp_que_falla(monkeypatch)
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value) == f"no se puede escribir en {salida.resolve()}: permiso denegado"
+    assert _foto(salida) == {}  # la carpeta ya existía: queda, vacía
+
+
+def test_carpeta_nueva_no_escribible_se_borra(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # B9: esta exportación creó a/out/ y falló, así que no deja ninguna de las dos.
+    _mkdtemp_que_falla(monkeypatch)
+    with pytest.raises(ErrorSalida, match="permiso denegado"):
+        exportar(modelo, tmp_path / "a" / "out", NOMBRE)
+    assert _foto(tmp_path) == {}
+
+
+@pytest.mark.parametrize("falla", ["escritura", "publicacion"])
+def test_falla_en_una_carpeta_nueva_no_la_deja(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, falla: str
+):
+    # B9 después del staging: tras revertir, a/out/ queda vacía y se borra con a/.
+    if falla == "escritura":
+        monkeypatch.setattr(exportacion.os, "fsync", lambda _d: _lanzar(OSError(errno.EIO, "E/S")))
+    else:
+        _replace_que_falla(monkeypatch, 2)
+    with pytest.raises(ErrorSalida):
+        exportar(modelo, tmp_path / "a" / "out", NOMBRE)
+    assert _foto(tmp_path) == {}
+
+
+def _lanzar(error: BaseException) -> None:
+    raise error
+
+
+def test_carpeta_que_no_se_puede_crear(
+    modelo: ModeloFinal, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # mkdir(parents=True) crea a/ y b/ y falla al crear out/: no queda ninguna.
+    original = Path.mkdir
+
+    def falso(self: Path, *args: object, **opciones: object) -> None:
+        if self.name == "out" and self.parent.exists():
+            raise PermissionError(errno.EACCES, "permiso denegado")
+        original(self, *args, **opciones)
+
+    monkeypatch.setattr(Path, "mkdir", falso)
+    salida = tmp_path / "a" / "b" / "out"
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value) == f"no se puede escribir en {salida.resolve()}: permiso denegado"
+    assert _foto(tmp_path) == {}
+
+
+def test_salida_con_un_byte_nulo(modelo: ModeloFinal, tmp_path: Path):
+    # Path.resolve lanza ValueError: llega como ErrorSalida, no como "error interno".
+    salida = tmp_path / "o\0ut"
+    with pytest.raises(ErrorSalida, match="no se puede escribir en"):
+        exportar(modelo, salida, NOMBRE)
+    assert _foto(tmp_path) == {}
+
+
+def test_salida_que_es_un_archivo(modelo: ModeloFinal, tmp_path: Path):
+    salida = tmp_path / "out"
+    salida.write_bytes(b"no es una carpeta")
+    with pytest.raises(ErrorSalida) as fallo:
+        exportar(modelo, salida, NOMBRE)
+    assert str(fallo.value).startswith(f"no se puede escribir en {salida.resolve()}: ")
+    assert _foto(tmp_path) == {"out": b"no es una carpeta"}
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="chmod no impide escribir en una carpeta en Windows ni para root",
+)
+def test_carpeta_sin_permiso_de_escritura(modelo: ModeloFinal, tmp_path: Path):
+    salida = tmp_path / "out"
+    salida.mkdir()
+    salida.chmod(0o555)
+    try:
+        with pytest.raises(ErrorSalida) as fallo:
+            exportar(modelo, salida, NOMBRE)
+    finally:
+        salida.chmod(0o755)
+    assert str(fallo.value).startswith(f"no se puede escribir en {salida.resolve()}: ")
+    assert _foto(salida) == {}
