@@ -1034,6 +1034,7 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - en local: la estructura del notebook con un chequeo propio (`nbformat` no está instalado), las celdas que no piden GPU y las guardas;
   - la prueba de humo en CPU, con las comprobaciones de `cuda` cambiadas a `cpu`, sobre `main` en `96ff924` y con los pesos reales en solo lectura: la imagen sintética dio 56 870 vértices y 113 736 caras;
   - **sin correr**: Colab, CUDA y los `pip install`.
+- **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna por ahora.
 
 <!-- Las entradas nuevas van antes de este resumen. -->
