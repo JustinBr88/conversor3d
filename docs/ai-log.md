@@ -849,3 +849,28 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - sin la foto de la taza, `--siluetas` no hacía nada y no lo decía;
   - a esta entrada le faltaban la revisión y la corrección humana.
 - **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Ingeniería inversa (tarea 3.8, REA de TripoSR)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `rea` (plugin REA 6.10.1) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 3.8, issue [#19](https://github.com/JustinBr88/conversor3d/issues/19): convertir `model.ckpt` a `model.safetensors` según design §6.10, inspeccionarlo con REA y documentar la arquitectura con formas y parámetros por bloque.
+- **Producido**:
+  - `scripts/ckpt_a_safetensors.py`: SHA-256 contra `models/triposr/SHA256SUMS`, `torch.load(weights_only=True)` y `--confiar-pickle` solo con el hash correcto (y vuelto a calcular justo antes de `weights_only=False`), tensores contiguos, escritura atómica (temporal, fsync, relectura y `os.replace`) con metadatos de origen, hash y fecha, y relectura con `torch.equal` de claves, formas, dtypes y valores.
+  - `models/triposr/model.safetensors` (no versionado): 1 677 171 256 bytes, SHA-256 `d01ec297b6519fc04d8b2e713fdb9cc76b072ec9abe3b57d6ae4bb13e3fae5b8`. `model.ckpt` quedó igual (mismo hash y fecha).
+  - `docs/rea_triposr.md`: flujo de datos con formas, parámetros por bloque y detalle de los cinco bloques con pesos, cada dato con su fuente (REA, el `.safetensors`, el código vendorizado y la configuración). Total: 549 tensores y 419 275 628 parámetros, todo F32; el backbone `Transformer1D` es el 78,6 %.
+  - `tests/test_ckpt_a_safetensors.py`: 32 pruebas con checkpoints pequeños hechos en la prueba, sin los pesos reales.
+  - `docs/entregables/00-indice.md`: el enlace al informe en lugar de "pendiente".
+- **Verificación**:
+  - Conversión real en 18,7 s: la relectura coincide en los 549 tensores; ningún tensor se clonó; no quedaron temporales.
+  - REA (`inspect_model_artifact`, `hash: "full"`): mismo SHA-256, 549 tensores F32, `storage_validation` consistente. Cruce de REA contra el `.safetensors`: 0 diferencias en nombres, formas y dtypes.
+  - `uv run pytest`: 849 en verde y 1 omitida, antes de los arreglos de la revisión; después, las 32 del script en verde.
+  - Prueba de mutación: sin la relectura fallan 6 pruebas; sin la clonación, 2.
+- **Hallazgos**:
+  - El checkpoint no tiene tensores con almacenamiento compartido: clonar todos (como dice la línea de `tasks.md`) habría sumado 1,7 GB de RAM sin cambiar el resultado. Se siguió design §6.10, que clona solo los compartidos.
+  - El pooler del ViT (`pooler.dense`, 590 592 parámetros) está en el checkpoint pero el código no lo usa.
+  - En Windows, `pytest.exe` del entorno lo bloquea el Control de aplicaciones: se usa `python -m pytest`.
+- **Revisión** (`code-review`, Revisor): 8 hallazgos, todos menores.
+  - Corregidos: la ventana entre el hash y `weights_only=False`; las claves fuera de `state_dict` que se descartaban sin aviso; faltaban pruebas de los caminos de error (se sumaron 3); una afirmación del informe sin verificar sobre los IDs de Evidence; faltaba esta entrada.
+  - Documentados: clonar solo los compartidos (informe §1.1 y PR) y la escritura en `models/triposr/`, que autorizan design §6.10 y el encargo.
+  - Sin cambios: el ahorro de RAM depende de safetensors 0.8, que el lock fija.
+- **Corrección humana**: ninguna por ahora.
