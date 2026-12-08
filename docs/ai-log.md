@@ -1004,6 +1004,21 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
     - en POSIX, el manejador de solo lectura cambia el modo de un archivo del staging antes de relanzar.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-08 · Documentador (tarea 10.2, arquitectura final y modelo de datos, borrador)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, en una sesión lanzada por el Orquestador.
+- **Pedido**: el borrador de la 10.2: diagrama de la arquitectura según lo construido, con lo que falta marcado como "en curso"; design §2 y §2.7 contrastados con el código; y una tabla "original → final" con cada fila verificada.
+- **Producido**:
+  - `docs/entregables/03-arquitectura-final.{drawio,svg,png}`, generados con un script temporal que no va al repo, y `03-arquitectura-final.md` con los módulos y la tabla.
+  - `docs/entregables/04-modelo-datos.md`: diagrama actualizado y cada diferencia con archivo y línea.
+  - Enlaces desde `00-indice.md`. La 10.2 queda abierta hasta la versión final, después de la 7.4.
+- **Hallazgos**:
+  - Dos filas del ejemplo de la tarea no son diferencias contra `02-arquitectura`: el cambio de relieve 2.5D a TripoSR es anterior a ese diagrama, y el MCP nunca estuvo en él.
+  - `html_resumen` lista también el aviso de CPU, que design §2.4 pone solo en la cinta: se confirma en la 7.4.
+  - `pyproject.toml` todavía declara `conversor3d-mcp` y el extra `[mcp]`, aunque el MCP quedó fuera del plan.
+- **Verificación**: las referencias a archivo y línea se tomaron de `main` en `96ff924`; el PNG se revisó a la vista. El `.drawio` no se abrió en draw.io (no está instalado): solo se comprobó que el XML se lee y que los identificadores no se repiten.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
