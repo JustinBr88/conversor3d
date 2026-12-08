@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Segoe UI, Arial, sans-serif">
+<title>Arquitectura final de conversor3d</title>
+<defs><marker id="punta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5b6472"/></marker><marker id="punta-curso" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c2410c"/></marker></defs>
+<rect width="1600" height="1000" fill="#ffffff"/>
+<rect x="230" y="104" width="950" height="136" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="244" y="125" font-size="14" fill="#1f2328"><tspan font-weight="700">Puertas de entrada</tspan><tspan fill="#5b6472"> · solo traducen</tspan></text>
+<rect x="1200" y="104" width="360" height="136" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="1214" y="125" font-size="14" fill="#1f2328"><tspan font-weight="700">Entorno de ejecución</tspan><tspan fill="#5b6472"></tspan></text>
+<rect x="820" y="262" width="360" height="84" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="834" y="283" font-size="14" fill="#1f2328"><tspan font-weight="700">Compartidos</tspan><tspan fill="#5b6472"> · los importan los demás</tspan></text>
+<rect x="40" y="372" width="1140" height="262" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="54" y="393" font-size="14" fill="#1f2328"><tspan font-weight="700">Paquete conversor3d/</tspan><tspan fill="#5b6472"> · etapas construidas y probadas por separado; pipeline.py las encadenará</tspan></text>
+<rect x="1200" y="620" width="360" height="178" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="1214" y="641" font-size="14" fill="#1f2328"><tspan font-weight="700">Dónde se usa</tspan><tspan fill="#5b6472"></tspan></text>
+<rect x="40" y="662" width="1140" height="136" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="1166" y="683" font-size="14" fill="#1f2328" text-anchor="end"><tspan font-weight="700">Pesos, terceros y scripts</tspan><tspan fill="#5b6472"> · models/, vendor/ y scripts/</tspan></text>
+<rect x="40" y="822" width="1520" height="154" rx="12" fill="#f6f7f9" stroke="#c9ced6" stroke-width="1.2"/>
+<text x="54" y="843" font-size="14" fill="#1f2328"><tspan font-weight="700">Herramientas de desarrollo, calidad y análisis</tspan><tspan fill="#5b6472"> · no forman parte del flujo del usuario</tspan></text>
+<rect x="1010" y="38" width="22" height="14" rx="3" fill="#efedff" stroke="#7c6fe0" stroke-width="1.5"/>
+<rect x="1010" y="64" width="22" height="14" rx="3" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="1270" y="38" width="22" height="14" rx="3" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="1270" y="64" width="22" height="14" rx="3" fill="#e5f4e4" stroke="#3c9a48" stroke-width="2.5"/>
+<rect x="40" y="122" width="170" height="100" rx="10" fill="#f9eeda" stroke="#c58a1d" stroke-width="1.5"/>
+<rect x="246" y="134" width="190" height="96" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="452" y="134" width="264" height="96" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="466" y="192" width="236" height="30" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="732" y="134" width="172" height="96" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="920" y="134" width="244" height="96" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="1216" y="134" width="158" height="96" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="1386" y="134" width="158" height="96" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="1392" y="194" width="146" height="28" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="40" y="270" width="760" height="70" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="832" y="292" width="108" height="46" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="946" y="292" width="108" height="46" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="1060" y="292" width="108" height="46" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="56" y="404" width="170" height="216" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="243.6" y="404" width="170" height="216" rx="10" fill="#efedff" stroke="#7c6fe0" stroke-width="1.5"/>
+<rect x="431.2" y="404" width="170" height="216" rx="10" fill="#efedff" stroke="#7c6fe0" stroke-width="1.5"/>
+<rect x="618.8" y="404" width="170" height="216" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="806.4" y="404" width="170" height="216" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="994" y="404" width="170" height="216" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="1200" y="437" width="360" height="150" rx="10" fill="#e5f4e4" stroke="#3c9a48" stroke-width="2.5"/>
+<rect x="1216" y="652" width="328" height="42" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="1216" y="700" width="328" height="42" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="1216" y="748" width="328" height="42" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="56" y="692" width="170" height="94" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="243.6" y="692" width="170" height="94" rx="10" fill="#efedff" stroke="#7c6fe0" stroke-width="1.5"/>
+<rect x="431.2" y="692" width="170" height="94" rx="10" fill="#efedff" stroke="#7c6fe0" stroke-width="1.5"/>
+<rect x="618.8" y="692" width="170" height="94" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="806.4" y="692" width="357.6" height="94" rx="10" fill="#e7f1fb" stroke="#3b82c4" stroke-width="1.5"/>
+<rect x="56" y="860" width="283" height="100" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="357" y="860" width="283" height="100" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="658" y="860" width="283" height="100" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<rect x="959" y="860" width="283" height="100" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.8" stroke-dasharray="7 4"/>
+<rect x="1260" y="860" width="283" height="100" rx="10" fill="#ffffff" stroke="#9aa3b2" stroke-width="1.2"/>
+<path d="M226 512 L243.6 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M413.6 512 L431.2 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M601.2 512 L618.8 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M788.8 512 L806.4 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M976.4 512 L994 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M1164 512 L1200 512" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M1380 587 L1380 620" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M328.6 692 L328.6 620" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M516.2 692 L516.2 620" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M703.8 692 L703.8 648 L576.2 648 L576.2 620" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M700 860 L700 810 L546.2 810 L546.2 786" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M210 172 L230 172" fill="none" stroke="#5b6472" stroke-width="1.5" marker-end="url(#punta)"/>
+<path d="M436 182 L452 182" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#punta-curso)"/>
+<path d="M584 230 L584 270" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#punta-curso)"/>
+<path d="M1000 230 L1000 251 L760 251 L760 270" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#punta-curso)"/>
+<path d="M420 340 L420 372" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#punta-curso)"/>
+<text x="125" y="151.8" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Usuario</text>
+<text x="125" y="169.6" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">Sube la foto de un</text>
+<text x="125" y="186.6" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">objeto y recibe</text>
+<text x="125" y="203.6" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">su modelo 3D</text>
+<text x="341" y="171" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">app.py</text>
+<text x="341" y="188.8" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">Gradio y visor Model3D</text>
+<text x="341" y="204.8" font-size="11.5" font-weight="700" fill="#c2410c" text-anchor="middle">EN CURSO · 7.4</text>
+<text x="584" y="157.5" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">web.py</text>
+<text x="584" y="175.3" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">eventos y regiones HTML, sin Gradio</text>
+<text x="584" y="211.2" font-size="12" font-weight="700" fill="#c2410c" text-anchor="middle">convertir_web · en curso 7.3</text>
+<text x="818" y="170.6" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">tema.py</text>
+<text x="818" y="188.5" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">tema desde tokens.css</text>
+<text x="818" y="204.9" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">con app.css</text>
+<text x="1042" y="171.7" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">cli.py</text>
+<text x="1042" y="188.4" font-size="11.5" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">conversor3d foto.jpg --salida out/</text>
+<text x="1042" y="204.1" font-size="11.5" font-weight="700" fill="#c2410c" text-anchor="middle">EN CURSO · 6.2</text>
+<text x="1295" y="170" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">PC local · CPU</text>
+<text x="1295" y="187.4" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">Intel i7,</text>
+<text x="1295" y="204.4" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">sin GPU NVIDIA</text>
+<text x="1465" y="156.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">Colab · GPU</text>
+<text x="1465" y="174" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">GPU con CUDA</text>
+<text x="1465" y="211.9" font-size="11" font-weight="700" fill="#c2410c" text-anchor="middle">notebook: en curso 3.7</text>
+<text x="420" y="294" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">pipeline.py · la única orquestación</text>
+<text x="420" y="311.8" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">validar_parametros → preparar (etapas 1 y 2) → completar (etapas 3 a 6)</text>
+<text x="420" y="327.8" font-size="11.5" font-weight="700" fill="#c2410c" text-anchor="middle">EN CURSO · 6.1</text>
+<text x="886" y="311.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">tipos.py</text>
+<text x="886" y="327.9" font-size="11.5" font-weight="400" fill="#1f2328" text-anchor="middle">datos y rangos</text>
+<text x="1000" y="311.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">errores.py</text>
+<text x="1000" y="327.9" font-size="11.5" font-weight="400" fill="#1f2328" text-anchor="middle">errores y textos</text>
+<text x="1114" y="311.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">modelos.py</text>
+<text x="1114" y="327.9" font-size="11.5" font-weight="400" fill="#1f2328" text-anchor="middle">pesos y sin red</text>
+<text x="141" y="428.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">1 · entrada.py</text>
+<text x="141" y="445.2" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">cargar_imagen</text>
+<text x="141" y="479" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">JPG, PNG o WebP,</text>
+<text x="141" y="496" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">orientación EXIF y</text>
+<text x="141" y="513" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">máximo 4096 px</text>
+<text x="141" y="546.5" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">Pillow</text>
+<text x="328.6" y="428.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">2 · segmentacion.py</text>
+<text x="328.6" y="445.2" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">mascara_objeto</text>
+<text x="328.6" y="461.3" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">preparar_imagen</text>
+<text x="328.6" y="495.1" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">alfa de la foto o rembg;</text>
+<text x="328.6" y="512.1" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">objeto al 85 %, 512 px</text>
+<text x="328.6" y="545.5" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">rembg · scikit-image</text>
+<text x="516.2" y="428" font-size="13.5" font-weight="700" fill="#1f2328" text-anchor="middle">3 · reconstruccion.py</text>
+<text x="516.2" y="445.3" font-size="12.5" font-weight="700" fill="#1f2328" text-anchor="middle">+ isosuperficie.py</text>
+<text x="516.2" y="461.6" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">Reconstructor</text>
+<text x="516.2" y="477.6" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">cargar_triposr</text>
+<text x="516.2" y="511.4" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">TripoSR en CPU o CUDA;</text>
+<text x="516.2" y="528.4" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">densidad en una rejilla</text>
+<text x="516.2" y="545.4" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">y marching cubes</text>
+<text x="516.2" y="561.9" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">PyTorch · scikit-image</text>
+<text x="703.8" y="428.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">4 · postproceso.py</text>
+<text x="703.8" y="445.2" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">limpiar · decimar</text>
+<text x="703.8" y="461.3" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">normalizacion</text>
+<text x="703.8" y="477.3" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">normales_vertice</text>
+<text x="703.8" y="493.4" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">validar_final</text>
+<text x="703.8" y="526.6" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">NumPy · SciPy</text>
+<text x="703.8" y="543" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">fast-simplification</text>
+<text x="891.4" y="428.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">5 · textura.py</text>
+<text x="891.4" y="445.2" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">desplegar_uv</text>
+<text x="891.4" y="460.9" font-size="11.4" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">rasterizar_uv · hornear</text>
+<text x="891.4" y="494.5" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">xatlas en un proceso</text>
+<text x="891.4" y="511.5" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">hijo; horneado</text>
+<text x="891.4" y="528.5" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">en NumPy</text>
+<text x="891.4" y="544.4" font-size="11.4" font-weight="400" fill="#5b6472" text-anchor="middle" font-family="Consolas, monospace">_proceso_xatlas.py</text>
+<text x="1079" y="428.5" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">6 · exportacion.py</text>
+<text x="1079" y="445.2" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">nombre_seguro</text>
+<text x="1079" y="460.9" font-size="11.4" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">glb_bytes · obj_texto</text>
+<text x="1079" y="476.4" font-size="11.4" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">mtl_texto · png_bytes</text>
+<text x="1079" y="492.3" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">exportar</text>
+<text x="1079" y="526.1" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">escritor propio de GLB</text>
+<text x="1079" y="543.1" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">y publicación atómica</text>
+<text x="1079" y="576.5" font-size="12" font-weight="400" fill="#5b6472" text-anchor="middle">Pillow</text>
+<text x="1380" y="482.7" font-size="17" font-weight="700" fill="#1f2328" text-anchor="middle">Modelo 3D utilizable</text>
+<text x="1380" y="501.6" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">.glb con la textura embebida</text>
+<text x="1380" y="519.3" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">.obj + .mtl + _textura.png</text>
+<text x="1380" y="537" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">20 000 triángulos ± 10 % (1 000 a 100 000)</text>
+<text x="1380" y="554.7" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">UV, metros y eje Y hacia arriba</text>
+<text x="1380" y="669.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">Blender</text>
+<text x="1380" y="685.9" font-size="11.5" font-weight="400" fill="#5b6472" text-anchor="middle">edición y render</text>
+<text x="1380" y="717.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">Motores de juego</text>
+<text x="1380" y="733.9" font-size="11.5" font-weight="400" fill="#5b6472" text-anchor="middle">Godot, Unity o Unreal</text>
+<text x="1380" y="765.8" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">Web y realidad aumentada</text>
+<text x="1380" y="781.9" font-size="11.5" font-weight="400" fill="#5b6472" text-anchor="middle">three.js o model-viewer</text>
+<text x="141" y="718.1" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">obtener_modelos.py</text>
+<text x="141" y="735.3" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">baja los pesos una vez:</text>
+<text x="141" y="752.3" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">lo único que usa</text>
+<text x="141" y="769.3" font-size="12.5" font-weight="400" fill="#1f2328" text-anchor="middle">internet</text>
+<text x="328.6" y="727.9" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">U²-Net (rembg)</text>
+<text x="328.6" y="744.7" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">models/rembg/</text>
+<text x="328.6" y="760.7" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">u2net.onnx</text>
+<text x="516.2" y="719.6" font-size="14" font-weight="700" fill="#1f2328" text-anchor="middle">Pesos de TripoSR</text>
+<text x="516.2" y="736.4" font-size="11.8" font-weight="400" fill="#1f2328" text-anchor="middle" font-family="Consolas, monospace">models/triposr/</text>
+<text x="516.2" y="752.6" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">model.ckpt ≈ 1,7 GB</text>
+<text x="516.2" y="768.9" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">config.yaml, dino-vitb16</text>
+<text x="703.8" y="727.3" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">vendor/triposr/tsr</text>
+<text x="703.8" y="743.9" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">código de TripoSR (MIT)</text>
+<text x="703.8" y="760.2" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">con los parches P1 a P3</text>
+<text x="985.2" y="719.1" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle">Scripts de análisis</text>
+<text x="985.2" y="735.8" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">calibrar_ejes.py: fijó la rotación de TripoSR</text>
+<text x="985.2" y="752.1" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">ckpt_a_safetensors.py: prepara el análisis REA</text>
+<text x="985.2" y="768.4" font-size="12" font-weight="400" fill="#1f2328" text-anchor="middle">determinismo_xatlas.py: detectó la caída de xatlas</text>
+<text x="197.5" y="898" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">uv</text>
+<text x="197.5" y="916.3" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">entorno reproducible</text>
+<text x="197.5" y="933.5" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">pyproject.toml + uv.lock</text>
+<text x="498.5" y="898" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">pytest + GitHub Actions</text>
+<text x="498.5" y="916.3" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">dobles y mallas sintéticas, sin pesos</text>
+<text x="498.5" y="933.5" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">check obligatorio en cada PR</text>
+<text x="799.5" y="898" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">REA (MCP)</text>
+<text x="799.5" y="916.3" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">ingeniería inversa de TripoSR</text>
+<text x="799.5" y="933.5" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">docs/rea_triposr.md</text>
+<text x="1100.5" y="898.6" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">glTF Validator + Blender</text>
+<text x="1100.5" y="917" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">validar el .glb, importarlo y medir</text>
+<text x="1100.5" y="933.1" font-size="11.5" font-weight="700" fill="#c2410c" text-anchor="middle">EN CURSO · 9.1 a 9.3</text>
+<text x="1401.5" y="898" font-size="15" font-weight="700" fill="#1f2328" text-anchor="middle">Git + OpenSpec</text>
+<text x="1401.5" y="916.3" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle">specs, issues, PR y commits</text>
+<text x="1401.5" y="933.5" font-size="12.5" font-weight="400" fill="#5b6472" text-anchor="middle">de humano o de agente</text>
+<text x="40" y="50" font-size="26" font-weight="700" fill="#1f2328">Conversor de foto a modelo 3D utilizable</text>
+<text x="40" y="80" font-size="15" font-weight="400" fill="#5b6472">Arquitectura final · borrador del 8-dic (main en 96ff924) · lo punteado está en curso</text>
+<text x="1040" y="50" font-size="13" font-weight="400" fill="#1f2328">Modelo de IA preentrenado</text>
+<text x="1040" y="76" font-size="13" font-weight="400" fill="#1f2328">Código propio, ya en main</text>
+<text x="1300" y="50" font-size="13" font-weight="400" fill="#1f2328">En curso: todavía no está en main</text>
+<text x="1300" y="76" font-size="13" font-weight="400" fill="#1f2328">Resultado para el usuario</text>
+<text x="141" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ ImagenCargada</text>
+<text x="328.6" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ imagen preparada</text>
+<text x="516.2" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ Malla densa</text>
+<text x="703.8" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ Malla en metros</text>
+<text x="891.4" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ UV y textura</text>
+<text x="1079" y="608" font-size="12.2" font-weight="700" fill="#1d5c96" text-anchor="middle">→ 4 archivos</text>
+<text x="1390" y="608" font-size="12" font-weight="400" fill="#5b6472">se importa en</text>
+<text x="336.6" y="652" font-size="12" font-weight="400" fill="#5b6472">carga</text>
+<text x="524.2" y="652" font-size="12" font-weight="400" fill="#5b6472">carga</text>
+<text x="711.8" y="660" font-size="12" font-weight="400" fill="#5b6472">importa</text>
+<text x="708" y="818" font-size="11.5" font-weight="400" fill="#5b6472">analiza los pesos</text>
+<text x="430" y="361" font-size="12" font-weight="400" fill="#5b6472">llama a cada etapa</text>
+<text x="594" y="254" font-size="12" font-weight="400" fill="#5b6472">llaman a pipeline.py</text>
+</svg>
