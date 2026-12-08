@@ -5,7 +5,7 @@ La guía del curso pide los entregables con nombres propios. Este proyecto los c
 | Nombre en la guía | Qué es | Estado |
 |---|---|---|
 | [outcome](#outcome) | Problema, usuario y resultado buscado | Disponible |
-| [architecture](#architecture) | Arquitectura y sus decisiones | Disponible; falta el diagrama final (tarea 10.2) |
+| [architecture](#architecture) | Arquitectura y sus decisiones | Disponible; el diagrama final y el modelo de datos, en borrador (tarea 10.2) |
 | [business-rules](#business-rules) | Reglas de comportamiento del conversor | Disponible |
 | [api](#api) | Pipeline, línea de comandos, web y MCP | Disponible (diseño); el MCP quedó fuera del plan |
 | [acceptance criteria](#acceptance-criteria) | Escenarios que debe cumplir el sistema | Escenarios disponibles; falta verificarlos (tarea 9.7) |
@@ -31,7 +31,12 @@ El diseño incluye una tercera puerta, el servidor MCP, que quedó fuera del pla
 Diagramas:
 
 - **Original**, de alto nivel: [PNG](02-arquitectura.png) · [SVG](02-arquitectura.svg) · [fuente draw.io](02-arquitectura.drawio). Es anterior al diseño técnico: todavía nombra `torchmcubes`, `moderngl` y `trimesh`, que el diseño reemplazó (§6, A3, A4, A5 y A7).
-- **Final**, según lo construido: **pendiente**, [tarea 10.2](https://github.com/JustinBr88/conversor3d/issues/46) (`03-arquitectura-final.{drawio,svg,png}`).
+- **Final**, según lo construido: [PNG](03-arquitectura-final.png) · [SVG](03-arquitectura-final.svg) · [fuente draw.io](03-arquitectura-final.drawio). Es un borrador del 8 de diciembre; se cierra con la [tarea 10.2](https://github.com/JustinBr88/conversor3d/issues/46).
+
+Explicación de lo construido:
+
+- [Arquitectura final](03-arquitectura-final.md): los módulos, lo que está en curso y la tabla [original → final](03-arquitectura-final.md#original--final).
+- [Modelo de datos](04-modelo-datos.md): design §2 contrastado con el código.
 
 ## business-rules
 
@@ -101,7 +106,7 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 | Tema | Dónde | Estado |
 |---|---|---|
 | Exploración | [exploration.md](../../openspec/changes/conversor-2d-3d/exploration.md): opciones evaluadas, datos verificados y requisitos | Disponible |
-| Modelo de datos | [design §2](../../openspec/changes/conversor-2d-3d/design.md#2-modelo-de-datos), con su [diagrama](../../openspec/changes/conversor-2d-3d/design.md#27-diagrama-del-modelo-de-datos) | Diseño disponible; el contraste con el código (`04-modelo-datos.md`) es de la [tarea 10.2](https://github.com/JustinBr88/conversor3d/issues/46) |
+| Modelo de datos | [design §2](../../openspec/changes/conversor-2d-3d/design.md#2-modelo-de-datos), con su [diagrama](../../openspec/changes/conversor-2d-3d/design.md#27-diagrama-del-modelo-de-datos), y el [contraste con el código](04-modelo-datos.md) | Contraste en borrador; se cierra con la [tarea 10.2](https://github.com/JustinBr88/conversor3d/issues/46) |
 | Plan de trabajo | [tasks.md](../../openspec/changes/conversor-2d-3d/tasks.md): tareas, decisiones y [lo que califica el curso](../../openspec/changes/conversor-2d-3d/tasks.md#cobertura-de-lo-que-califica-el-profesor) | Disponible |
 | Mediciones | [mediciones.md](../mediciones.md): tiempos y memoria | En curso; las formales son las tareas [9.1](https://github.com/JustinBr88/conversor3d/issues/38) y [9.2](https://github.com/JustinBr88/conversor3d/issues/39) |
 | Compatibilidad | [compatibilidad.md](../compatibilidad.md): versiones y verificaciones, una sección por tarea | En curso |
