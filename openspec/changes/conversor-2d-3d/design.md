@@ -798,9 +798,9 @@ models/
 `docs/colab.ipynb`:
 1. `nvidia-smi`.
 2. Obtener el proyecto: zip, Drive o `git clone` del repo.
-3. Instalar con las versiones del lock salvo torch, que queda el CUDA de Colab (flags sin verificar):
+3. Instalar con las versiones del lock salvo torch, que queda el CUDA de Colab (el `uv export` se probó en local en la 3.7; los `pip` se comprueban al correr el notebook):
    - `pip install uv`;
-   - `uv export --frozen --no-dev --no-hashes --no-emit-project --no-emit-package torch -o req.txt`;
+   - `uv export --frozen --no-dev --no-hashes --no-emit-project --prune torch -o req.txt`. Es `--prune` y no `--no-emit-package`: este último deja 22 paquetes que solo trae torch (`nvidia-*` de CUDA 13 y `triton`, entre otros), que se instalarían encima del CUDA de Colab;
    - `pip install -r req.txt`;
    - `pip install --no-deps -e .`.
 4. Verificar `torch.cuda.is_available()`.
@@ -989,7 +989,11 @@ Rollback según la propuesta. El servidor MCP es opcional: si apply no llega, se
 - [x] Radio 0,87 y activación de la densidad. No están en el código de `tsr`: `renderer.radius` no tiene valor por defecto, y el `"trunc_exp"` por defecto de `density_activation` no existe en torch (lanza `ValueError`). **Confirmados en la 3.2** con el `config.yaml` que descargó la 3.3: `radius: 0.87`, `density_activation: exp` y `density_bias: -1.0`. Con ese config y el `dino-vitb16` local, `TSR(cfg)` se arma sin red ni pesos (419 M de parámetros).
 - [x] Compatibilidad de `tsr` con transformers ≥ 4.40, NumPy 2 y torch ≥ 2.6 (`weights_only`); si falla, fijar las versiones de TripoSR. **Resuelto en la 3.5 (2026-12-07):** con las versiones del lock (transformers 4.57.6, NumPy 2.5.5 y torch 2.15.0), `model.ckpt` carga con `weights_only=True` y la taza se reconstruye en CPU sin ningún respaldo. El respaldo por SHA-256 de B12 queda implementado, pero no se usó.
 - [ ] Determinismo de xatlas (C2).
-- [ ] Versión de Python de Colab frente a `<3.13`; si es 3.13, relajar a `<3.14` si hay ruedas.
+- [ ] Versión de Python de Colab frente a `<3.13`; si es 3.13, relajar a `<3.14` si hay ruedas. **Verificado en la 3.7 (2026-12-08); decide el Director:**
+  - el runtime por defecto trae **Python 3.13.18** ([`os-info-gpu.txt` de `googlecolab/backend-info`](https://github.com/googlecolab/backend-info/blob/0bd27fcc86cb9b0934d1414bf5a2b5c1f020c119/os-info-gpu.txt));
+  - hay ruedas, según los metadatos de PyPI: de las 82 dependencias que se instalan en Linux, 81 tienen rueda para 3.13 y la otra, `antlr4-python3-runtime`, es solo sdist (Python puro; pip la compila). Que el código corra en 3.13 y que `uv lock` resuelva las mismas versiones está sin verificar;
+  - relajar el límite choca con RNF-04, que pide Python 3.12;
+  - mientras tanto, el notebook pide elegir en Colab la versión de runtime **2026.07** (Python 3.12.13 y PyTorch 2.11.0), sin tocar el proyecto. Cada versión pasada está disponible 1 año ([FAQ de Colab](https://research.google.com/colaboratory/runtime-version-faq.html)).
 - [ ] Gradio 5 o 6: `concurrency_limit`, `allowed_paths`, `demo.load` y las verificaciones V1–V10 de §6.7.
 - [ ] rembg: existencia de `u2net_custom` + `model_path` en la versión del lock y licencia del modelo u2net.
 - [ ] Licencias de las dependencias directas nuevas (§6.4), incluida pydantic; si alguna queda fuera, cambiar fast-simplification por open3d o scikit-image por PyMCubes, o consultar al Director.

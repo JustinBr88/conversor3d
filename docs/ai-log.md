@@ -1019,6 +1019,23 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Verificación**: las referencias a archivo y línea se tomaron de `main` en `96ff924`; el PNG se revisó a la vista. El `.drawio` no se abrió en draw.io (no está instalado): solo se comprobó que el XML se lee y que los identificadores no se repiten.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-08 · Desarrollador (tarea 3.7, Colab temprano)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 3.7, issue [#18](https://github.com/JustinBr88/conversor3d/issues/18): `docs/colab.ipynb` con las celdas 1 a 5 de design §6.9 y una prueba de humo en `cuda`, para que lo corra el Director; averiguar en una fuente oficial el Python de Colab; push y PR.
+- **Producido**:
+  - `docs/colab.ipynb`: GPU y Python, clonado con `REF` como parámetro, foto opcional, instalación sin torch, comprobación de CUDA, modelos y la prueba de humo, que imprime lo que hay que anotar;
+  - design §6.9 (el comando de `uv export`) y §12 (la versión de Python).
+- **Hallazgos**:
+  - El runtime por defecto de Colab trae Python 3.13.18 y el proyecto exige `<3.13`. Se escaló al Director sin tocar `pyproject.toml`; hoy el notebook corre con la versión de runtime 2026.07.
+  - El `uv export --no-emit-package torch` de design §6.9 dejaba 22 paquetes que solo trae torch; se usa `--prune torch`.
+  - `!comando` no detiene "Ejecutar todo" cuando falla, y la instalación editable no se ve en el kernel ya abierto: el notebook usa su propia función y procesos nuevos.
+- **Verificación** (sin GPU ni descargas de modelos):
+  - en local: la estructura del notebook con un chequeo propio (`nbformat` no está instalado), las celdas que no piden GPU y las guardas;
+  - la prueba de humo en CPU, con las comprobaciones de `cuda` cambiadas a `cpu`, sobre `main` en `96ff924` y con los pesos reales en solo lectura: la imagen sintética dio 56 870 vértices y 113 736 caras;
+  - **sin correr**: Colab, CUDA y los `pip install`.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
