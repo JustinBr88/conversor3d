@@ -144,7 +144,92 @@ Tarea 1.6, issue [#7](https://github.com/JustinBr88/conversor3d/issues/7). Fecha
 
 Tarea 3.6, issue [#17](https://github.com/JustinBr88/conversor3d/issues/17).
 
-**Pendiente.** Matriz elegida para `ROTACION_TRIPOSR` y puntajes de `scripts/calibrar_ejes.py` sobre las 24 rotaciones: (a) eje largo de la botella sobre Y y (b) IoU de la silueta frente a la máscara de la taza. Registrar las fotos usadas y la fecha.
+**Veredicto (2026-12-07): `ROTACION_TRIPOSR` es `(x, y, z) → (y, z, x)`, la hipótesis de design §6.3. La confirma el criterio (b), con la taza. El criterio (a) queda pendiente porque falta la foto de la botella (tarea 3.1).**
+
+```python
+ROTACION_TRIPOSR = np.array(
+    [
+        [0.0, 1.0, 0.0],
+        [0.0, 0.0, 1.0],
+        [1.0, 0.0, 0.0],
+    ]
+)
+```
+
+- **Qué dice la matriz:** `p' = R · p`, con det = +1. La notación `(y, z, x)` significa x' = y, y' = z y z' = x:
+  - el +Z nativo (arriba) va a +Y de glTF;
+  - el +X nativo (donde está la cámara) va a +Z, el frente;
+  - el +Y nativo (la derecha de la foto) va a +X.
+- **Fotos:**
+  - `tests/datos/taza.jpg`, de 1004×1599 px. Es la foto del Director (tarea 3.1), copiada sin commitear desde su worktree.
+  - `tests/datos/botella.jpg` no existe ni en `main` ni en el worktree de la 3.1. No se usó ninguna otra foto.
+- **Cómo se midió:** con `scripts/calibrar_ejes.py` y sus valores por defecto.
+  - TripoSR reconstruye la foto una sola vez, a 256³, y la malla queda en una caché. Las 24 rotaciones se puntúan sobre esa malla, después de `limpiar`: 87 998 vértices y 175 990 caras (la 3.5 dio 88 016 y 176 028 antes de limpiar).
+  - **(b) silueta:** IoU entre la silueta ortográfica de la malla rotada vista desde +Z y la máscara de rembg (α ≥ 128). Las dos se recortan a su caja y se llevan a un cuadrado de 256 px, centradas y sin deformar. La silueta de la malla la rasteriza `textura.rasterizar_uv`.
+  - **(a) eje largo** (sin datos): `|cos|` entre +Y y el primer eje de PCA de la malla rotada.
+  - El total es el producto de los criterios disponibles. Hoy es solo (b).
+- **Equipo y versiones:**
+  - i7-1165G7, CPU, Windows 11 Pro 10.0.26200;
+  - CPython 3.12.13, torch 2.15.0 (CPU), transformers 4.57.6, numpy 2.5.5, scikit-image 0.26.0, Pillow 12.3.0, rembg 2.0.89 y onnxruntime 1.32.0;
+  - TripoSR vendorizado en el commit `107cefd`.
+
+### Puntajes de las 24 rotaciones
+
+El número es el orden de `rotaciones_propias()`. La tabla va de mejor a peor.
+
+| N.º | Rotación `(x', y', z')` | (a) eje largo | (b) IoU | Total |
+|---|---|---|---|---|
+| **13** | **`(y, z, x)`** | pendiente | **0,8429** | **0,8429** |
+| 14 | `(y, −z, −x)` | pendiente | 0,7825 | 0,7825 |
+| 10 | `(y, −x, z)` | pendiente | 0,7215 | 0,7215 |
+| 9 | `(y, x, −z)` | pendiente | 0,7123 | 0,7123 |
+| 4 | `(−x, −y, z)` | pendiente | 0,6205 | 0,6205 |
+| 22 | `(z, −y, x)` | pendiente | 0,6203 | 0,6203 |
+| 24 | `(−z, −y, −x)` | pendiente | 0,6188 | 0,6188 |
+| 6 | `(x, −z, y)` | pendiente | 0,5895 | 0,5895 |
+| 2 | `(x, −y, −z)` | pendiente | 0,5864 | 0,5864 |
+| 5 | `(x, z, −y)` | pendiente | 0,5780 | 0,5780 |
+| 8 | `(−x, −z, −y)` | pendiente | 0,5720 | 0,5720 |
+| 3 | `(−x, y, −z)` | pendiente | 0,5648 | 0,5648 |
+| 7 | `(−x, z, y)` | pendiente | 0,5540 | 0,5540 |
+| 1 | `(x, y, z)` | pendiente | 0,5501 | 0,5501 |
+| 23 | `(−z, y, x)` | pendiente | 0,5476 | 0,5476 |
+| 17 | `(z, x, y)` | pendiente | 0,5403 | 0,5403 |
+| 21 | `(z, y, −x)` | pendiente | 0,5283 | 0,5283 |
+| 20 | `(−z, −x, y)` | pendiente | 0,5272 | 0,5272 |
+| 18 | `(z, −x, −y)` | pendiente | 0,5117 | 0,5117 |
+| 19 | `(−z, x, −y)` | pendiente | 0,4998 | 0,4998 |
+| 15 | `(−y, z, −x)` | pendiente | 0,4993 | 0,4993 |
+| 16 | `(−y, −z, x)` | pendiente | 0,4965 | 0,4965 |
+| 11 | `(−y, x, z)` | pendiente | 0,4765 | 0,4765 |
+| 12 | `(−y, −x, −z)` | pendiente | 0,4734 | 0,4734 |
+
+### Lectura
+
+- **No hay empate.** La 13 le saca 0,060 a la 14. El script avisa de un empate por debajo de 0,01.
+  - La 14 es la misma rotación girada 180° sobre X: la taza dada vuelta y vista desde atrás. Su silueta es la de la 13 espejada de arriba abajo.
+  - La diferencia la pone el asa, que está por encima del centro. Mirando los PNG de `--siluetas`, la foto y la 13 tienen el asa arriba a la derecha, y la 14 abajo a la derecha.
+- **Las cuatro primeras tienen x' = y:** el +Y nativo sale a la derecha de la foto, como dice `get_spherical_cameras`. Las que espejan el asa (x' = −y) quedan últimas.
+  - Ahí está `to_gradio_3d_orientation` de TripoSR, `(−y, z, −x)` (n.º 15, IoU 0,4993): deja el frente hacia −Z y no sirve para glTF.
+- **El IoU no llega a 1.** La foto tiene perspectiva y la silueta de la malla es ortográfica: en la máscara, la taza se ensancha hacia arriba y en la malla mucho menos.
+- **La inclinación de 23°** que encontró la 3.5 (la taza se inclina hacia la cámara) viene de la cámara: la foto se tomó desde arriba. Ninguna de las 24 rotaciones la corrige, y la 3.6 no la toca.
+
+### Pendiente
+
+- **Criterio (a), eje largo de la botella sobre Y.** Cuando la 3.1 suba `tests/datos/botella.jpg`, hay que correr dos cosas:
+  - `scripts/calibrar_ejes.py`, que puntúa los dos criterios y multiplica sus puntajes;
+  - `uv run pytest -m integracion -k orientacion`, cuya prueba de la botella hoy se salta con un mensaje que lo dice.
+
+  El criterio (a) no distingue arriba de abajo (`|cos|`): eso lo resuelve (b), gracias al asa.
+- **Escenario de la spec "la etiqueta mira hacia +Z":** se revisa a mano en Blender (design §6.3), con la botella.
+
+### Prueba de integración
+
+`tests/integracion/test_orientacion.py` (marcador `integracion`) reconstruye la taza desde cero, sin la caché del script. Exige dos cosas:
+- que `ROTACION_TRIPOSR` sea la mejor de las 24, con un margen de al menos 0,01 sobre la segunda;
+- que su IoU sea ≥ 0,8 (umbral provisional).
+
+La prueba de la botella se salta mientras falte la foto.
 
 ---
 

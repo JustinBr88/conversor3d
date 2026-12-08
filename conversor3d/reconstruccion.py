@@ -96,12 +96,19 @@ ROTACION_TRIPOSR: Final[npt.NDArray[np.float64]] = np.array(
 )
 """Rotación del marco nativo de TripoSR al de glTF (``p' = R · p``, con ``p`` columna).
 
-**Hipótesis inicial, sin verificar** (design §6.3): el marco nativo tiene Z arriba y la
-cámara de entrada sobre +X (según ``get_spherical_cameras`` de TripoSR, recordado y sin
-verificar), así que ``(x, y, z) → (y, z, x)``: la permutación cíclica, con det = +1. La
-tarea 3.6 la calibra con ``scripts/calibrar_ejes.py`` y la fija con
-``tests/integracion/test_orientacion.py``; entonces se reemplaza esta matriz y no se
-toca nada más.
+El marco nativo tiene Z arriba y la cámara de entrada sobre +X, con +Y a su derecha
+(``get_spherical_cameras``, confirmado en la 3.2), así que ``(x, y, z) → (y, z, x)``: la
+permutación cíclica, con det = +1. Era la hipótesis de design §6.3.
+
+**Calibrada en la tarea 3.6 (2026-12-07)** con ``scripts/calibrar_ejes.py``, solo con el
+criterio (b): de las 24 rotaciones propias, esta da el mejor IoU entre la silueta de la
+taza vista desde +Z y la máscara de la foto (0,8429; la segunda, ``(y, −z, −x)``, da
+0,7825). El criterio (a), el eje largo de la botella sobre Y, queda pendiente hasta que
+esté su foto. La fija ``tests/integracion/test_orientacion.py``; los puntajes están en
+``docs/compatibilidad.md``.
+
+Una foto tomada desde arriba deja la malla inclinada hacia la cámara (la taza, 23°): eso
+viene de la cámara y ninguna rotación alineada a los ejes lo corrige.
 
 Es el **único lugar** de la convención de ejes: el motor la expone como
 ``rotacion_a_gltf`` y ``postproceso.normalizacion`` la recibe como parámetro. Es de solo
@@ -341,8 +348,8 @@ class ReconstructorTripoSR:
 
     Lo crea ``cargar_triposr``; las pruebas sin pesos lo arman con un modelo falso que
     imita ``renderer.query_triplane``. Todo corre bajo ``torch.no_grad()`` y en el marco
-    nativo de TripoSR: Z arriba y la cámara de entrada sobre +X, según la hipótesis de
-    §6.3 que calibra la tarea 3.6. ``rotacion_a_gltf`` es ``ROTACION_TRIPOSR``.
+    nativo de TripoSR: Z arriba y la cámara de entrada sobre +X, como confirmó la
+    calibración de la tarea 3.6. ``rotacion_a_gltf`` es ``ROTACION_TRIPOSR``.
     """
 
     def __init__(
