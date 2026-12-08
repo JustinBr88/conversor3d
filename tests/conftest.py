@@ -10,6 +10,10 @@ clase del doble) que la prueba llama con los argumentos que necesita.
 
 La tarea 2.2 suma la fixture *autouse* ``sin_pesos``: ninguna prueba puede cargar
 pesos reales, salvo las marcadas con ``@pytest.mark.integracion``.
+
+La tarea 6.1 suma los dobles del pipeline: ``ReconstructorFalso`` (fixture
+``reconstructor_falso``) y ``DepsFalsas`` (fixture ``deps_falsas``), que usan también
+las pruebas de la CLI, la web y el servidor MCP.
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ import ipaddress
 import socket
 import sys
 import threading
+import time
 from collections.abc import Callable, Iterator
 from importlib.machinery import ModuleSpec
 from pathlib import Path
@@ -26,11 +31,22 @@ from types import FunctionType, ModuleType
 from typing import Final, Literal
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from PIL import Image
 
-from conversor3d.modelos import VARIABLE_MODELOS
-from conversor3d.tipos import Malla
+from conversor3d.modelos import ARCHIVOS_OBLIGATORIOS, VARIABLE_MODELOS
+from conversor3d.pipeline import Dependencias
+from conversor3d.reconstruccion import elegir_dispositivo
+from conversor3d.tipos import (
+    ArchivoModelo,
+    Aviso,
+    Dispositivo,
+    Escena,
+    EstadoModelos,
+    Malla,
+    QuitadorFondo,
+)
 
 # --- Mallas sintéticas ------------------------------------------------------------
 
@@ -262,6 +278,231 @@ class QuitadorFondoFalso:
 def quitador_fondo_falso() -> type[QuitadorFondoFalso]:
     """La clase ``QuitadorFondoFalso``: ``quitador_fondo_falso(vacia=True)`` crea uno."""
     return QuitadorFondoFalso
+
+
+MetodoReconstructor = Literal["codificar", "extraer_malla", "consultar_color", "liberar"]
+
+
+class _EscenaFalsa:
+    """La ``Escena`` del doble: un número de serie y si sigue viva."""
+
+    def __init__(self, numero: int) -> None:
+        self.numero = numero
+        self.viva = True
+
+    def __repr__(self) -> str:
+        return f"_EscenaFalsa({self.numero}, viva={self.viva})"
+
+
+class ReconstructorFalso:
+    """Doble de ``Reconstructor`` (design §3.2 y §7): sin torch, sin pesos y determinista.
+
+    - ``malla``: la que devuelve ``extraer_malla`` (una copia nueva cada vez), en el
+      marco del motor. Por defecto, la icoesfera de 1 280 caras; una malla sin caras
+      simula "Malla vacía".
+    - Campo de color: la posición normalizada a [0, 1] dentro de la caja de ``malla``,
+      en el marco del motor. Así una prueba puede comprobar que el horneado consultó
+      con ``T⁻¹``.
+    - ``rotacion``: ``rotacion_a_gltf``; por defecto la identidad, como dice design §3.2.
+    - ``demora``: segundos que tarda ``codificar``, para las pruebas de concurrencia.
+    - ``error``, ``falla_en`` y ``fallos``: el método ``falla_en`` lanza ``error`` en sus
+      primeras ``fallos`` llamadas y después funciona. ``error_memoria_cuda()`` da el
+      error de VRAM agotada.
+    - ``registro``: ``(metodo, instante)`` de cada llamada, en orden (``codificar`` marca
+      el inicio de una conversión y ``liberar`` el fin); ``metodos()`` da solo los
+      nombres y ``vivas()`` cuántas escenas no se liberaron.
+
+    Usar una escena liberada da ``ValueError``, como en el adaptador real.
+    """
+
+    def __init__(
+        self,
+        malla: Malla | None = None,
+        *,
+        dispositivo: Dispositivo = "cpu",
+        rotacion: npt.ArrayLike | None = None,
+        demora: float = 0.0,
+        error: BaseException | None = None,
+        falla_en: MetodoReconstructor = "extraer_malla",
+        fallos: int = 1,
+    ) -> None:
+        self.dispositivo: Dispositivo = dispositivo
+        self.rotacion_a_gltf = np.eye(3) if rotacion is None else np.array(rotacion, np.float64)
+        self.malla = _icosfera(3) if malla is None else malla
+        vertices = np.asarray(self.malla.vertices, np.float64).reshape(-1, 3)
+        self._minimo = vertices.min(axis=0) if len(vertices) else np.zeros(3)
+        extension = vertices.max(axis=0) - self._minimo if len(vertices) else np.ones(3)
+        self._extension = np.where(extension > 0, extension, 1.0)
+        self.demora = demora
+        self.error = error
+        self.falla_en = falla_en
+        self.fallos_pendientes = fallos if error is not None else 0
+        self.registro: list[tuple[MetodoReconstructor, float]] = []
+        self._escenas: list[_EscenaFalsa] = []
+        self._candado = threading.Lock()
+
+    @staticmethod
+    def error_memoria_cuda() -> RuntimeError:
+        """El error de torch al agotarse la VRAM, sin importar torch.
+
+        ``torch.cuda.OutOfMemoryError`` hereda de ``RuntimeError`` y su mensaje empieza
+        con "CUDA out of memory": ``es_error_memoria`` lo reconoce por ese texto.
+        """
+        return RuntimeError(
+            "CUDA out of memory. Tried to allocate 2.00 GiB "
+            "(GPU 0; 4.00 GiB total capacity; 3.10 GiB already allocated)"
+        )
+
+    def metodos(self) -> list[MetodoReconstructor]:
+        """Los métodos llamados, en orden."""
+        return [metodo for metodo, _ in self.registro]
+
+    def vivas(self) -> int:
+        """Escenas que se crearon y todavía no se liberaron."""
+        return sum(escena.viva for escena in self._escenas)
+
+    def color(self, puntos: npt.ArrayLike) -> npt.NDArray[np.float32]:
+        """El campo de color del doble: posición normalizada a la caja de ``malla``."""
+        normalizados = (np.asarray(puntos, np.float64) - self._minimo) / self._extension
+        return np.clip(normalizados, 0, 1).astype(np.float32)
+
+    def _anotar(self, metodo: MetodoReconstructor) -> None:
+        with self._candado:
+            self.registro.append((metodo, time.perf_counter()))
+            fallar = self.fallos_pendientes > 0 and metodo == self.falla_en
+            if fallar:
+                self.fallos_pendientes -= 1
+        if fallar:
+            raise self.error  # type: ignore[misc]
+
+    def _viva(self, escena: Escena) -> _EscenaFalsa:
+        if not isinstance(escena, _EscenaFalsa):
+            raise TypeError(f"la escena no es del doble: {type(escena).__name__}")
+        if not escena.viva:
+            raise ValueError("la escena ya se liberó")
+        return escena
+
+    def codificar(self, imagen: npt.NDArray[np.uint8]) -> Escena:
+        assert imagen.shape == (512, 512, 3) and imagen.dtype == np.uint8, (
+            f"codificar recibe la imagen preparada (512, 512, 3) uint8, no "
+            f"{imagen.shape} {imagen.dtype}"
+        )
+        self._anotar("codificar")
+        if self.demora:
+            time.sleep(self.demora)
+        with self._candado:
+            escena = _EscenaFalsa(len(self._escenas))
+            self._escenas.append(escena)
+        return Escena(escena)
+
+    def extraer_malla(self, escena: Escena, resolucion: int) -> Malla:
+        self._viva(escena)
+        self._anotar("extraer_malla")
+        return Malla(
+            np.array(self.malla.vertices, np.float64).reshape(-1, 3),
+            np.array(self.malla.caras, np.int64).reshape(-1, 3),
+        )
+
+    def consultar_color(
+        self, escena: Escena, puntos: npt.NDArray[np.floating]
+    ) -> npt.NDArray[np.float32]:
+        self._viva(escena)
+        self._anotar("consultar_color")
+        return self.color(puntos)
+
+    def liberar(self, escena: Escena) -> None:
+        if not isinstance(escena, _EscenaFalsa):
+            raise TypeError(f"la escena no es del doble: {type(escena).__name__}")
+        self._anotar("liberar")
+        escena.viva = False
+
+
+@pytest.fixture
+def reconstructor_falso() -> type[ReconstructorFalso]:
+    """La clase ``ReconstructorFalso``: ``reconstructor_falso(malla, dispositivo="cuda")``."""
+    return ReconstructorFalso
+
+
+class DepsFalsas:
+    """``Dependencias`` de prueba (design §7) y lo que pasó con ellas.
+
+    ``deps`` es lo que recibe el pipeline. Sus fábricas son perezosas y cacheadas, como
+    las de ``dependencias_reales``: ``cargas`` cuenta las veces que se cargó el
+    reconstructor (0 o 1) y ``cargas_quitador`` la quita de fondo; ``demora_carga``
+    simula lo que tarda la primera carga del reconstructor.
+
+    - ``dispositivo``: ``"cpu"`` (con el aviso de CPU) o ``"cuda"``; por defecto, el del
+      reconstructor.
+    - ``faltantes``: archivos de modelo ausentes, como en ``ARCHIVOS_OBLIGATORIOS``
+      (p. ej. ``"triposr/model.ckpt"``). ``estado`` es el ``EstadoModelos`` que se
+      informa; no toca el disco.
+    """
+
+    def __init__(
+        self,
+        reconstructor: ReconstructorFalso | None = None,
+        *,
+        dispositivo: Dispositivo | None = None,
+        quitador: QuitadorFondo | None = None,
+        faltantes: tuple[str, ...] = (),
+        dir_modelos: Path = Path("models-falsos"),
+        demora_carga: float = 0.0,
+    ) -> None:
+        if reconstructor is None:
+            reconstructor = ReconstructorFalso(dispositivo=dispositivo or "cpu")
+        if dispositivo is not None and dispositivo != reconstructor.dispositivo:
+            raise ValueError(
+                f"dispositivo {dispositivo!r} y reconstructor en {reconstructor.dispositivo!r}"
+            )
+        conocidos = {str(relativa) for _, relativa in ARCHIVOS_OBLIGATORIOS}
+        if not set(faltantes) <= conocidos:
+            raise ValueError(f"faltantes desconocidos: {sorted(set(faltantes) - conocidos)}")
+
+        self.reconstructor = reconstructor
+        self.quitador = QuitadorFondoFalso() if quitador is None else quitador
+        self.dispositivo: Dispositivo = reconstructor.dispositivo
+        base = Path(dir_modelos).absolute()
+        archivos = (
+            ArchivoModelo(
+                componente, base.joinpath(*relativa.parts), str(relativa) not in faltantes
+            )
+            for componente, relativa in ARCHIVOS_OBLIGATORIOS
+        )
+        self.estado = EstadoModelos(base, tuple(archivos))
+        self.demora_carga = demora_carga
+        self.cargas = 0
+        self.cargas_quitador = 0
+        self.deps = Dependencias(
+            estado_modelos=lambda: self.estado,
+            dispositivo=self._dispositivo,
+            quitador_fondo=self._quitador_fondo,
+            reconstructor=self._reconstructor,
+        )
+
+    def _dispositivo(self) -> tuple[Dispositivo, tuple[Aviso, ...]]:
+        return elegir_dispositivo(lambda: self.dispositivo == "cuda")
+
+    def _quitador_fondo(self) -> QuitadorFondo:
+        if self.cargas_quitador == 0:
+            self.cargas_quitador = 1
+        return self.quitador
+
+    def _reconstructor(self) -> ReconstructorFalso:
+        if self.cargas == 0:
+            if self.demora_carga:
+                time.sleep(self.demora_carga)
+            self.cargas = 1
+        return self.reconstructor
+
+
+@pytest.fixture
+def deps_falsas(tmp_path: Path) -> Callable[..., DepsFalsas]:
+    """Fábrica ``deps_falsas(reconstructor=None, *, dispositivo=None, faltantes=(), ...)``.
+
+    Devuelve un ``DepsFalsas``: su ``deps`` va al pipeline y sus contadores, a las
+    aserciones. Los modelos "están" en ``tmp_path/models``, que no se crea.
+    """
+    return functools.partial(DepsFalsas, dir_modelos=tmp_path / "models")
 
 
 # --- Sin red (autouse) ------------------------------------------------------------
