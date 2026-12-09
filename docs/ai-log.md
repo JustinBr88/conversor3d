@@ -1079,6 +1079,42 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
+## 2026-12-09 · Desarrollador (tarea 6.2, CLI)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, con la 6.2 en la ruta crítica: detrás vienen la 6.3 (H3) y la 7.3. La sesión se cortó una vez por el límite de uso y siguió donde había quedado.
+- **Pedido**: tarea 6.2, issue [#28](https://github.com/JustinBr88/conversor3d/issues/28), con commit, push y PR: `conversor3d/cli.py` sobre el pipeline de la 6.1, sin tocar `pipeline.py`, y `tests/test_cli.py` con `main(argv, deps)`.
+- **Producido**:
+  - `conversor3d/cli.py`:
+    - `main(argv, deps) -> int`, con los códigos 0, 1 y 2;
+    - argparse con las opciones de la spec cli y `--depurar`. La ayuda se genera desde `Parametros()` y `texto_rango`, sin números escritos a mano;
+    - `validar_parametros` antes de `activar_offline()` y de `dependencias_reales()`: un rango inválido sale con 2 sin tocar nada;
+    - `ObservadorConsola`: `aviso: {texto}` en stderr en el momento, con `flush`;
+    - stdout apto para scripts (B18): las cuatro rutas y `triangulos=… dimensiones_m=x,y,z dispositivo=… tiempo_s=…`;
+    - `if __name__ == "__main__"`, para `python -m conversor3d.cli`. El entry point de `pyproject.toml` ya apuntaba a `cli:main`.
+  - `tests/test_cli.py`: 49 pruebas. Cubren:
+    - "Conversión por defecto", "Sin GPU", "Formato no admitido" (BMP y archivo dañado) y "Rango inválido" (los cuatro casos de la spec, más NaN e infinito);
+    - cada fila de la tabla de errores (imagen inexistente, sin objeto, pesos faltantes con dobles y con `dependencias_reales`, memoria en CPU y en CUDA, salida no escribible), la malla vacía y los errores de sintaxis de argparse;
+    - `--help` con opciones, valores por defecto y rangos, y que la ayuda cambia si cambian `Parametros` o `RANGOS`;
+    - que la CLI produce los mismos bytes que `convertir`, que las opciones llegan al pipeline con su tipo y que importar la CLI no carga torch, gradio ni mcp.
+  - `tasks.md`: la 6.2 marcada.
+- **Decisiones propias** (en el PR como decisiones pendientes del Director):
+  - Las etapas no se muestran: design §3.4 limita stderr a avisos y errores. En CPU hay casi un minuto sin salida después del aviso de CPU. Mostrar el progreso en stderr cuesta tres líneas.
+  - argparse habla en español en lo común (uso, tipo inválido, falta un valor, argumentos que faltan o sobran) y no acepta abreviaturas de opciones (`allow_abbrev=False`).
+  - Formato del resumen: las dimensiones van con hasta 6 decimales, sin ceros de más; el tiempo, con 1 decimal.
+  - `--depurar` muestra la traza solo de los errores imprevistos: un `ErrorConversor` nunca la muestra (design §2.5).
+- **Verificación**:
+  - `uv run pytest` completo: 1066 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`), sobre `e31ab5b` más los commits de la 6.2, sin cargar pesos (RNF-05)..
+  - ruff (`check`, con E501, y `format --check`; líneas de 100) limpio en los dos archivos.
+  - Prueba de mutación a mano sobre `cli.py`: las pruebas mataron los 11 defectos sembrados. Al principio sobrevivía "dimensiones con 2 decimales", porque la icoesfera mide lo mismo en los tres ejes; la prueba de stdout ahora usa un elipsoide con factores irracionales.
+  - Corrida manual con `uv run conversor3d taza.jpg --salida …`, los pesos reales (`CONVERSOR3D_MODELOS` apuntando a `models/`, solo lectura) y la foto de la taza, en CPU. La foto y la salida no se commitearon. Código 0, las cuatro rutas y `triangulos=19991 dimensiones_m=0.94449,1,0.877243 dispositivo=cpu tiempo_s=70.3`, con el aviso de CPU en stderr. Es la primera conversión del proceso, con las cargas de rembg y de TripoSR incluidas; las medidas coinciden con las de la 6.1. El glb se recarga con trimesh: 19 991 caras. Una primera corrida se cortó con la sesión, sin dejar archivos.
+  - No se corrió `uv build`.
+- **Revisión** (Revisor, skill `code-review` en medium): tres hallazgos menores, corregidos. En Windows, un stdout redirigido usa la página de códigos local de forma estricta, y una ruta con caracteres fuera de ella tiraba la CLI con traza y código 1 después de publicar los archivos: ahora esos caracteres salen como escapes. Una tubería cerrada (`| head`) ya no cambia el código 0. Faltaba esta entrada.
+- **Hallazgos para la 6.3 y la 7.3**:
+  - La 6.3 puede llamar a `main([...])` en proceso o correr `conversor3d` en un subproceso: las dos vías están probadas.
+  - Para la paridad de la 7.3, `test_la_cli_produce_los_mismos_archivos_que_el_pipeline` muestra que la CLI no agrega nada a `convertir`: los mismos bytes con los dobles. Basta comparar la web con `convertir`.
+  - Con PowerShell, si se canaliza stdout (`| Out-File`), una ruta con tildes puede verse mal según la página de códigos; en la consola se ve bien. `PYTHONUTF8=1` lo evita.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
