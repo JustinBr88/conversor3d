@@ -1,9 +1,10 @@
-"""Parte pura de la interfaz web: eventos y regiones HTML (design §3.5; spec interfaz-web).
+"""Parte pura de la interfaz web: conversión, eventos y regiones HTML (design §3.5).
 
 Este módulo **no importa gradio** (RNF-05): cada región es una función de datos a un
 fragmento de HTML, así la web se prueba sin navegador. ``app.py`` (tarea 7.4) mete
-esos fragmentos en ``gr.HTML``; ``convertir_web`` (tarea 7.3) llega después y produce
-los eventos de aquí.
+esos fragmentos en ``gr.HTML`` y traduce cada evento de ``convertir_web`` (tarea 7.3,
+A21) en actualizaciones de componentes. ``convertir_web`` usa ``pipeline``, que no
+carga torch ni rembg al importarse: los cargan las fábricas de ``Dependencias``.
 
 El marcado y los nombres de clase salen de la maqueta (``docs/diseno/interfaz/index.html``,
 guía §7 y §8): el CSS de ``app.css`` ya los conoce. Todo el HTML es XML bien formado.
@@ -18,20 +19,36 @@ maqueta: "20 000", "0,84". La CLI usa punto y nada para los miles.
 
 from __future__ import annotations
 
+import logging
 import math
+import os
+import queue
 import re
+import threading
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from html import escape
 from pathlib import Path
 from types import MappingProxyType
-from typing import Final, Literal, NamedTuple
+from typing import Any, Final, Literal, NamedTuple
 
 import numpy as np
 import numpy.typing as npt
 from PIL import Image
 
-from conversor3d.tipos import ETAPAS, Aviso, Dispositivo, EstadoModelos, Etapa, Resultado
+from conversor3d.errores import ErrorConversor, ErrorParametro, mensaje_error_inesperado
+from conversor3d.modelos import activar_offline
+from conversor3d.pipeline import Dependencias, completar, preparar, validar_parametros
+from conversor3d.tipos import (
+    ETAPAS,
+    Aviso,
+    Dispositivo,
+    EstadoModelos,
+    Etapa,
+    Parametros,
+    Preparacion,
+    Resultado,
+)
 
 # --- Eventos de una conversión (design §3.5) --------------------------------------
 
@@ -92,6 +109,153 @@ NOMBRES_ETAPA: Final[Mapping[Etapa, str]] = MappingProxyType(
     }
 )
 """Nombre de cada etapa para la persona, en el orden de ``ETAPAS`` (como la maqueta)."""
+
+# --- Conversión (design §3.5 y §6.7, A21) -----------------------------------------
+
+_REGISTRO: Final = logging.getLogger(__name__)
+"""La traza de un error imprevisto va a la consola de ``app.py``, nunca a la página."""
+
+
+class ObservadorCola:
+    """``Observador`` de la web: pone cada etapa y cada aviso en una cola, como eventos (A21).
+
+    ``preparar`` corre en el hilo del generador y ``completar`` en otro; los dos usan este
+    observador y el generador saca los eventos de ``cola`` en el orden en que llegaron.
+    ``queue.SimpleQueue.put`` es segura entre hilos y nunca bloquea ni lanza: cumple el
+    contrato de ``Observador``.
+
+    Una etapa se anuncia una sola vez: si llega la que ya está en curso, no se repite.
+    Así ``convertir_web`` anuncia ``recorte`` antes de llamar a ``preparar`` (que también
+    la anuncia) y la veta la muestra en curso mientras dura. ``etapa_actual`` es la última
+    anunciada: la que nombra un ``EventoFallo``.
+    """
+
+    def __init__(self) -> None:
+        self.cola: queue.SimpleQueue[EventoWeb] = queue.SimpleQueue()
+        self.etapa_actual: Etapa | None = None
+
+    def aviso(self, aviso: Aviso) -> None:
+        self.cola.put(EventoAviso(aviso))
+
+    def etapa(self, etapa: Etapa) -> None:
+        if etapa != self.etapa_actual:
+            self.etapa_actual = etapa
+            self.cola.put(EventoEtapa(etapa))
+
+    def pendientes(self) -> Iterator[EventoWeb]:
+        """Los eventos que ya están en la cola, sin esperar a los que faltan."""
+        while True:
+            try:
+                evento = self.cola.get_nowait()
+            except queue.Empty:
+                return
+            yield evento
+
+
+def _entero(valor: object) -> Any:
+    """``1000.0`` → ``1000``: un ``gr.Slider`` sin ``precision=0`` entrega ``float`` (6.1).
+
+    Un número con decimales, un ``bool`` u otro valor queda igual, para que
+    ``validar_parametros`` lo rechace con su mensaje: la web no corrige a escondidas
+    (guía §8).
+    """
+    if isinstance(valor, float) and valor.is_integer():
+        return int(valor)
+    return valor
+
+
+def _real(valor: object) -> Any:
+    """``2`` → ``2.0``, como la CLI; un ``bool`` u otro valor queda igual."""
+    if isinstance(valor, int) and not isinstance(valor, bool):
+        return float(valor)
+    return valor
+
+
+def _fallo(error: BaseException, etapa: Etapa | None) -> EventoFallo:
+    """El mensaje de un ``ErrorConversor``; si no, "error interno (Tipo)" y la traza al registro."""
+    if isinstance(error, ErrorConversor):
+        return EventoFallo(str(error), etapa)
+    _REGISTRO.error("error interno en la etapa %s", etapa, exc_info=error)
+    return EventoFallo(mensaje_error_inesperado(error), etapa)
+
+
+def _completar(
+    prep: Preparacion, p: Parametros, salida: Path, deps: Dependencias, obs: ObservadorCola
+) -> None:
+    """Cuerpo del hilo: ``completar`` y, pase lo que pase, un evento final en la cola."""
+    try:
+        final: EventoListo | EventoFallo = EventoListo(completar(prep, p, salida, deps, obs))
+    except BaseException as error:  # noqa: BLE001 — el generador espera un evento final
+        final = _fallo(error, obs.etapa_actual)
+    obs.cola.put(final)
+
+
+def convertir_web(
+    ruta: str | os.PathLike[str] | None,
+    triangulos: float,
+    textura: float,
+    dimension_max: float,
+    *,
+    deps: Dependencias,
+    salida: Path,
+) -> Iterator[EventoWeb]:
+    """El generador de "Convertir": la conversión como eventos (A21, B17; spec interfaz-web).
+
+    1. Sin foto (``None`` o ``""``): solo ``EventoFallo(MENSAJE_SIN_FOTO)``.
+    2. ``validar_parametros`` antes de anunciar etapas: un rango inválido es un
+       ``EventoFallo`` sin etapa. Los enteros que llegan como ``1000.0`` se convierten.
+    3. ``activar_offline`` y la etapa ``recorte``, antes de ``preparar``, que corre en
+       este hilo; después, sus avisos y ``EventoRecorte`` (RF-02).
+    4. ``completar`` corre en un ``threading.Thread`` con el mismo ``ObservadorCola``; cada
+       etapa y cada aviso salen con ``yield`` en el momento, hasta ``EventoListo`` o
+       ``EventoFallo``.
+
+    Termina siempre en ``EventoListo`` o ``EventoFallo`` y nunca lanza: un
+    ``ErrorConversor`` da su mensaje y la etapa en curso; otra excepción, "error interno
+    (Tipo)" con la traza solo en el registro. Si se cierra el generador antes del final,
+    espera a que termine el hilo (de a una conversión, design §3.3); la conversión
+    abandonada llega al final y publica sus archivos.
+    """
+    if not ruta:
+        yield EventoFallo(MENSAJE_SIN_FOTO)
+        return
+    p = Parametros(
+        triangulos=_entero(triangulos), textura=_entero(textura), dimension_max=_real(dimension_max)
+    )
+    try:
+        validar_parametros(p)  # preparar anuncia "recorte" antes de validar: aquí, primero
+    except ErrorParametro as error:
+        yield EventoFallo(str(error))
+        return
+
+    activar_offline()  # antes de las fábricas de deps (rembg, transformers); idempotente
+    obs = ObservadorCola()
+    obs.etapa("recorte")
+    yield from obs.pendientes()
+    try:
+        prep = preparar(Path(ruta), p, deps, obs)
+    except Exception as error:  # noqa: BLE001 — la web no lanza: todo error es un EventoFallo
+        yield from obs.pendientes()
+        yield _fallo(error, obs.etapa_actual)
+        return
+    yield from obs.pendientes()
+    yield EventoRecorte(prep.imagen)
+
+    hilo = threading.Thread(
+        target=_completar,
+        args=(prep, p, salida, deps, obs),
+        name="conversor3d-completar",
+        daemon=True,
+    )
+    hilo.start()
+    try:
+        while True:
+            evento = obs.cola.get()
+            yield evento
+            if isinstance(evento, (EventoListo, EventoFallo)):
+                return
+    finally:
+        hilo.join()
 
 # --- Ficha de la foto -------------------------------------------------------------
 
