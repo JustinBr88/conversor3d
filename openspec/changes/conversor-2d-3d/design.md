@@ -433,6 +433,11 @@ triangulos=<M> dimensiones_m=<x>,<y>,<z> dispositivo=<cuda o cpu> tiempo_s=<tota
 
 - stderr: `aviso: {texto}` por aviso y `error: {mensaje}` al fallar (§2.5).
 
+**Decisión del Director (2026-12-09, 6.2, #85):**
+1. `ObservadorConsola` también escribe el progreso en stderr: `etapa: {etapa}` al empezar cada etapa, con el nombre y en el orden de `ETAPAS`. En CPU, la reconstrucción tarda casi un minuto sin otra salida. stdout no cambia.
+2. Los mensajes comunes de argparse salen en español (`uso:`, tipo inválido, falta un valor, argumentos que faltan o sobran), y no se aceptan abreviaturas de opciones (`allow_abbrev=False`): `--tri` no vale por `--triangulos`.
+3. En el resumen, las dimensiones van con hasta 6 decimales y sin ceros de más (`0.94449,1,0.877243`), y el tiempo, con 1 decimal (`tiempo_s=70.3`).
+
 ### 3.5 Interfaz web
 
 ```python
