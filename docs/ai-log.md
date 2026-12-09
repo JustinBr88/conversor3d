@@ -1226,6 +1226,26 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (skill `code-review` en medium, en la misma sesión): tres hallazgos, corregidos. El principal: un modelo boca abajo pasaba la comprobación "de pie"; ahora la prueba exige que el interior claro quede arriba.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · QA (tarea 9.1, mediciones en CPU)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 9.1, issue [#38](https://github.com/JustinBr88/conversor3d/issues/38), con commit, push y PR: `scripts/medir.py` con sus pruebas, la medición de la taza a 1024 px en el i7 y su registro en `docs/`.
+- **Producido**:
+  - `scripts/medir.py`: en frío (3 procesos nuevos) y en caliente (un proceso, tras un calentamiento), tiempo por etapa con un observador del pipeline, pico de RAM con psutil y de VRAM con torch si hay CUDA, carga de la PC y metas. Deja `medicion.json` y `medicion.md`, para que la 9.2 lo corra igual en Colab.
+  - `tests/test_medir.py`: la lógica con `deps_falsas`, sin pesos.
+  - `docs/mediciones.md`, sección 9.1, y la 9.1 marcada en `tasks.md`.
+- **Hallazgos**:
+  - La taza cumple la meta: 66,2 s en frío (69,2 s de reloj) y 56,0 s en caliente, con un pico de RAM de 4,09 GiB.
+  - La primera conversión de un `.venv` recién creado tardó 325,7 s, por encima de la meta. Con la caché de numba vacía, `import rembg` tarda 53,3 s contra 2,8 s. Queda como decisión pendiente del Director.
+  - El shell del agente tiene `PYTHONDONTWRITEBYTECODE=1`, que hace más lento cada arranque en frío. La medición que vale se repitió sin esa variable en sus procesos. Los tiempos de tareas anteriores tomados por agentes pueden tener el mismo sesgo (sin verificar).
+  - El modo automático bloqueó una consulta sobre el origen de esa variable. No se buscó por otra vía: la medición no la necesitaba.
+- **Verificación**:
+  - `uv run pytest`: 1142 en verde, 2 omitidas y 4 deseleccionadas.
+  - Las cifras de la sección 9.1 se contrastaron con los JSON de las dos pasadas.
+  - La foto de la taza se usó desde otro worktree, sin copiarla al repo ni commitearla.
+- **Revisión** (skill `code-review` en medium, en la misma sesión, antes de medir): cinco hallazgos menores, corregidos.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
