@@ -172,7 +172,7 @@ class Aviso:
 | `cpu` | "Sin GPU CUDA: se usa CPU; la conversión puede tardar varios minutos" (literal de la spec) | `elegir_dispositivo` | reconstruccion-3d |
 | `reduccion` | "imagen reducida: {w}×{h} → {w'}×{h'}" | `cargar_imagen` | entrada-imagen |
 | `varios_objetos` | "varios objetos en la foto: se tratan como uno solo" | `mascara_objeto` | entrada-imagen |
-| `pocos_triangulos` | "la malla tiene {m} triángulos, menos que el objetivo ({objetivo}); no se simplifica" | `decimar` | postproceso-utilizable |
+| `pocos_triangulos` | "la malla tiene {m} triángulos, menos que el objetivo ({objetivo}); no se simplifica" | `decimar`; el pipeline lo rehace con el conteo final | postproceso-utilizable |
 
 Cada puerta los muestra a su manera, sin cambiar el texto: la CLI escribe `aviso: {texto}` en stderr en el momento en que ocurren; la web pone el de CPU en la cinta y los demás en `gr.Warning` y en el resumen; el servidor MCP los devuelve en `avisos`, sin convertir la llamada en error.
 
@@ -698,6 +698,10 @@ Si hatch no expone `tsr` en modo editable, el plan B es `vendor/triposr/pyprojec
 | QEM propio | — | Didáctico | Días de trabajo y lento en Python |
 
 Uso: con `M ≤ objetivo` la malla no se toca y se emite el aviso `pocos_triangulos`. Si no, `r = 1 − objetivo/M`. Si el resultado cae fuera de `[0,9; 1,1]·objetivo`, se hace un reintento con `r` corregido; si sigue afuera, `ErrorInterno`.
+
+Después de las limpiezas finales, el pipeline vuelve a contar los triángulos (`_controlar_triangulos`). Si no se decimó, rehace el aviso `pocos_triangulos` con el conteo final. Si se decimó y el conteo quedó fuera de `[0,9; 1,1]·objetivo`, lanza `ErrorInterno`, como en B6.
+
+**Decisión del Director (2026-12-09, revisión de la 6.1):** una malla decimada que las limpiezas dejan fuera del rango da `ErrorInterno` (B6), no un modelo con aviso; el aviso `pocos_triangulos` lo da `decimar` y el pipeline lo rehace con el conteo final (#86).
 
 ### 6.6 Dispositivo, carga única y memoria (punto 7)
 

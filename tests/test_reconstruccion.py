@@ -18,6 +18,7 @@ from conversor3d.errores import aviso_cpu
 from conversor3d.reconstruccion import (
     ROTACION_TRIPOSR,
     Reconstructor,
+    dispositivo_sin_memoria,
     elegir_dispositivo,
     es_error_memoria,
 )
@@ -183,6 +184,43 @@ def test_sin_torch_cargado_la_clase_de_torch_no_se_busca_ni_se_importa(monkeypat
 
     assert not es_error_memoria(ValueError("x"))
     assert "torch" not in sys.modules
+
+
+# --- dispositivo_sin_memoria (design §6.6; revisión de la 6.1) ---------------------
+
+
+@pytest.mark.parametrize(
+    ("exc", "esperado"),
+    [
+        pytest.param(RuntimeError(MENSAJE_CUDA), "cuda", id="oom-de-cuda"),
+        pytest.param(MemoryError(), "cpu", id="memoryerror"),
+        pytest.param(MemoryError("out of memory"), "cpu", id="memoryerror-con-el-texto-de-cuda"),
+        pytest.param(RuntimeError(MENSAJE_CPU_WINDOWS), "cpu", id="cpu-windows"),
+        pytest.param(RuntimeError(MENSAJE_CPU_LINUX), "cpu", id="cpu-linux"),
+    ],
+)
+def test_en_una_sesion_cuda_solo_la_gpu_se_nombra_cuda(exc, esperado):
+    assert es_error_memoria(exc)
+    assert dispositivo_sin_memoria(exc, "cuda") == esperado
+
+
+def test_el_memory_error_de_numpy_es_de_la_ram():
+    with pytest.raises(MemoryError) as info:
+        np.empty(2**60, dtype=np.uint8)  # 1 EiB: ninguna máquina lo tiene
+
+    assert dispositivo_sin_memoria(info.value, "cuda") == "cpu"
+
+
+def test_la_clase_oom_de_torch_es_de_la_gpu(monkeypatch):
+    torch_falso = types.SimpleNamespace(cuda=types.SimpleNamespace(OutOfMemoryError=_OOMFalso))
+    monkeypatch.setitem(sys.modules, "torch", torch_falso)
+
+    assert dispositivo_sin_memoria(_OOMFalso(), "cuda") == "cuda"  # sin mensaje: la clase
+
+
+@pytest.mark.parametrize("exc", [RuntimeError(MENSAJE_CUDA), MemoryError()])
+def test_en_una_sesion_cpu_siempre_es_cpu(exc):
+    assert dispositivo_sin_memoria(exc, "cpu") == "cpu"
 
 
 # --- ROTACION_TRIPOSR (design §6.3) ------------------------------------------------

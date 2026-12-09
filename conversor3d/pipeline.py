@@ -42,11 +42,19 @@ import numpy.typing as npt
 
 from conversor3d import modelos
 from conversor3d.entrada import cargar_imagen
-from conversor3d.errores import ErrorGeometriaVacia, ErrorMemoria, ErrorModelo, ErrorParametro
+from conversor3d.errores import (
+    ErrorGeometriaVacia,
+    ErrorInterno,
+    ErrorMemoria,
+    ErrorModelo,
+    ErrorParametro,
+    aviso_pocos_triangulos,
+)
 from conversor3d.exportacion import exportar
 from conversor3d.postproceso import (
     aplicar,
     decimar,
+    en_tolerancia,
     inversa,
     limpiar,
     normales_vertice,
@@ -56,6 +64,7 @@ from conversor3d.postproceso import (
 from conversor3d.reconstruccion import (
     Reconstructor,
     cargar_triposr,
+    dispositivo_sin_memoria,
     elegir_dispositivo,
     es_error_memoria,
 )
@@ -208,11 +217,29 @@ def preparar(
     No crea archivos ni carpetas. Los avisos (``reduccion``, ``varios_objetos``) llegan al
     observador en el momento y quedan en ``Preparacion.avisos``.
 
+    Si se agota la memoria (``es_error_memoria``), lanza ``ErrorMemoria`` en ``cpu``: la
+    carga de la foto y la quita de fondo corren en la CPU, y ``preparar`` no pregunta por
+    el dispositivo (eso carga torch).
+
     Raises:
-        ErrorParametro, ErrorEntrada, ErrorModelo, ErrorSinObjeto.
+        ErrorParametro, ErrorEntrada, ErrorModelo, ErrorSinObjeto, ErrorMemoria.
     """
     obs.etapa("recorte")
     inicio = time.perf_counter()
+    try:
+        return _preparacion(origen, p, deps, obs, inicio)
+    except Exception as exc:
+        if not es_error_memoria(exc):
+            raise
+    # Fuera del ``except``, como en ``completar``: el error nuevo no encadena la
+    # excepción, y sus marcos (con la foto y la máscara) ya no tienen referencias.
+    raise _error_memoria("cpu", vaciar_cuda=False)
+
+
+def _preparacion(
+    origen: Path, p: Parametros, deps: Dependencias, obs: Observador, inicio: float
+) -> Preparacion:
+    """El cuerpo de ``preparar``, sin la traducción del error de memoria."""
     validar_parametros(p)
     imagen = cargar_imagen(origen)
     _avisar(obs, imagen.avisos)
@@ -289,9 +316,10 @@ def completar(
 
     La escena se libera siempre (``finally``), antes de exportar. Si se agota la memoria
     (``es_error_memoria``) desde la carga del modelo hasta la exportación, se liberan la
-    escena y la memoria y se lanza ``ErrorMemoria`` con el dispositivo: sin reintento en
-    otro dispositivo, sin archivos y con el modelo todavía cargado, así la conversión
-    siguiente funciona (A12).
+    escena y la memoria y se lanza ``ErrorMemoria`` con el dispositivo que se quedó sin
+    memoria (``dispositivo_sin_memoria``: la RAM es ``cpu`` aunque la sesión use CUDA).
+    Sin reintento en otro dispositivo, sin archivos y con el modelo todavía cargado, así
+    la conversión siguiente funciona (A12).
 
     ``Resultado.avisos`` lleva los de ``prep`` y después los de esta llamada, en orden;
     al observador solo llegan los nuevos (los de ``prep`` ya los anunció ``preparar``).
@@ -313,7 +341,7 @@ def completar(
     dispositivo, avisos_dispositivo = deps.dispositivo()
     avisar(avisos_dispositivo)
 
-    memoria_agotada = False
+    agotado: Dispositivo | None = None
     try:
         modelo, carga = _modelo_final(prep, p, deps, etapas, avisar)
         etapas.empezar("exportacion")
@@ -322,11 +350,11 @@ def completar(
     except Exception as exc:
         if not es_error_memoria(exc):
             raise
-        memoria_agotada = True
-    if memoria_agotada:
+        agotado = dispositivo_sin_memoria(exc, dispositivo)
+    if agotado is not None:
         # Fuera del ``except``: la excepción y sus marcos (con la escena, el volumen y la
         # malla densa) ya no tienen referencias, y el error nuevo no las encadena.
-        raise _error_memoria(dispositivo)
+        raise _error_memoria(agotado, vaciar_cuda=dispositivo == "cuda")
 
     segundos = etapas.segundos
     tiempos = Tiempos(
@@ -375,9 +403,9 @@ def _modelo_final(
         etapas.empezar("simplificacion")
         malla = limpiar(densa)
         malla, avisos_decimacion = decimar(malla, p.triangulos)
-        avisar(avisos_decimacion)
         malla = limpiar(malla)  # la decimación puede dejar piezas bajo el 1 %: antes de medir
         malla, t = _normalizar(malla, reconstructor.rotacion_a_gltf, p.dimension_max)
+        avisar(_controlar_triangulos(avisos_decimacion, len(malla.caras), p.triangulos))
         normales = normales_vertice(malla)
 
         etapas.empezar("horneado")
@@ -386,6 +414,34 @@ def _modelo_final(
     finally:
         reconstructor.liberar(escena)
     return modelo, carga
+
+
+def _controlar_triangulos(
+    avisos: tuple[Aviso, ...], triangulos: int, objetivo: int
+) -> tuple[Aviso, ...]:
+    """Rehace el control de ``decimar`` con las caras finales (RF-04, B6).
+
+    ``decimar`` cuenta antes de las limpiezas que la siguen, y esas limpiezas pueden
+    quitar piezas chicas o caras degeneradas. Con ``triangulos``, las caras que quedan:
+
+    - si no se decimó (``decimar`` dio el aviso ``pocos_triangulos``), el aviso se rehace
+      con ese conteo, el mismo de ``Resultado.triangulos``;
+    - si se decimó, el conteo tiene que seguir en objetivo ± 10 % (``en_tolerancia``);
+      si no, ``ErrorInterno`` como en B6. Las limpiezas solo quitan caras, así que solo
+      puede quedar por debajo.
+
+    Devuelve los avisos de la decimación, con el de ``pocos_triangulos`` rehecho.
+    """
+    if any(aviso.codigo == "pocos_triangulos" for aviso in avisos):
+        return tuple(
+            aviso_pocos_triangulos(triangulos, objetivo)
+            if aviso.codigo == "pocos_triangulos"
+            else aviso
+            for aviso in avisos
+        )
+    if not en_tolerancia(triangulos, objetivo):
+        raise ErrorInterno.decimacion_fuera_de_rango(triangulos, objetivo)
+    return avisos
 
 
 def _normalizar(
@@ -445,19 +501,20 @@ def _hornear(
     )
 
 
-def _error_memoria(dispositivo: Dispositivo) -> ErrorMemoria:
-    """Libera lo que se pueda y arma el ``ErrorMemoria`` del dispositivo (design §6.6).
+def _error_memoria(agotado: Dispositivo, *, vaciar_cuda: bool) -> ErrorMemoria:
+    """Libera lo que se pueda y arma el ``ErrorMemoria`` de ``agotado`` (design §6.6).
 
     La escena ya se liberó en ``_modelo_final``. Aquí se recolectan los ciclos que dejó
-    la excepción y, en CUDA, se devuelve al driver la memoria que el asignador de torch
-    tenía reservada. torch no se importa: si el error vino de CUDA, ya está cargado.
+    la excepción y, si la sesión usa CUDA (``vaciar_cuda``), se devuelve al driver la
+    memoria que el asignador de torch tenía reservada, aunque la que se agotó haya sido
+    la RAM. torch no se importa: si la sesión usa CUDA, ya está cargado.
     """
     gc.collect()
-    if dispositivo == "cuda":
+    if vaciar_cuda:
         cuda = getattr(sys.modules.get("torch"), "cuda", None)
         if cuda is not None and cuda.is_initialized():
             cuda.empty_cache()
-    return ErrorMemoria.en(dispositivo)
+    return ErrorMemoria.en(agotado)
 
 
 # --- convertir y dependencias reales ----------------------------------------------

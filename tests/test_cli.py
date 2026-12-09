@@ -25,6 +25,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import trimesh
+from PIL import Image
 
 from conversor3d import cli, tipos
 from conversor3d.cli import (
@@ -44,6 +45,7 @@ from conversor3d.errores import (
 from conversor3d.modelos import VARIABLE_REMBG, VARIABLES_OFFLINE
 from conversor3d.pipeline import convertir
 from conversor3d.tipos import ETAPAS, RANGOS, Intervalo, Malla, Parametros, texto_rango
+from conversor3d.web import EventoAviso, EventoEtapa, EventoListo, convertir_web
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -637,6 +639,74 @@ def test_la_cli_produce_los_mismos_archivos_que_el_pipeline(foto, deps_falsas, t
 
     for nombre in ARCHIVOS_DE_FOTO:
         assert (por_cli / nombre).read_bytes() == (por_pipeline / nombre).read_bytes(), nombre
+
+
+# --- Escenario "Paridad con doble de prueba" (RF-09, tarea 7.3) -------------------
+
+
+def _vertices_obj(ruta: Path) -> np.ndarray:
+    """Las posiciones ``v x y z`` de un ``.obj``, en orden."""
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    vertices = [linea.split()[1:4] for linea in lineas if linea.startswith("v ")]
+    return np.array(vertices, dtype=np.float64)
+
+
+def test_paridad_con_la_web(foto, deps_falsas, tmp_path):
+    """Escenario "Paridad con doble de prueba": la CLI y la función que usa la web dan los
+    mismos archivos con el mismo reconstructor determinista y la misma foto.
+
+    Criterio de la spec cli: mismos nombres, igual cantidad de triángulos, posiciones
+    iguales con tolerancia 1e-6 y textura idéntica píxel a píxel. La decisión 0.5
+    (relajar la textura a ± 1/255) no se activó: xatlas es determinista
+    (``docs/compatibilidad.md``, sección 1.6).
+    """
+    por_cli, por_web = tmp_path / "cli", tmp_path / "web"
+
+    assert main([str(foto), "--salida", str(por_cli), *RAPIDO], deps_falsas().deps) == CODIGO_EXITO
+    *_, final = convertir_web(str(foto), 1000, 512, 1.0, deps=deps_falsas().deps, salida=por_web)
+
+    assert isinstance(final, EventoListo)
+    nombres = sorted(p.name for p in por_cli.iterdir())
+    assert nombres == sorted(p.name for p in por_web.iterdir()) == sorted(ARCHIVOS_DE_FOTO)
+
+    cli_glb = trimesh.load(por_cli / "foto.glb", force="mesh", process=False)
+    web_glb = trimesh.load(por_web / "foto.glb", force="mesh", process=False)
+    assert len(web_glb.faces) == len(cli_glb.faces) == final.resultado.triangulos
+    np.testing.assert_array_equal(web_glb.faces, cli_glb.faces)
+    np.testing.assert_allclose(web_glb.vertices, cli_glb.vertices, rtol=0, atol=1e-6)
+    cli_obj, web_obj = _vertices_obj(por_cli / "foto.obj"), _vertices_obj(por_web / "foto.obj")
+    assert cli_obj.shape == web_obj.shape and len(cli_obj) > 0
+    np.testing.assert_allclose(web_obj, cli_obj, rtol=0, atol=1e-6)
+
+    with (
+        Image.open(por_cli / "foto_textura.png") as cli_png,
+        Image.open(por_web / "foto_textura.png") as web_png,
+    ):
+        assert cli_png.mode == web_png.mode and cli_png.size == web_png.size
+        np.testing.assert_array_equal(np.asarray(web_png), np.asarray(cli_png))
+
+    # Con el mismo doble, además, los mismos bytes: la web no agrega nada al pipeline.
+    for nombre in ARCHIVOS_DE_FOTO:
+        assert (por_web / nombre).read_bytes() == (por_cli / nombre).read_bytes(), nombre
+
+
+def test_la_cli_y_la_web_anuncian_las_mismas_etapas_y_avisos(foto, deps_falsas, tmp_path, capsys):
+    """El progreso y los avisos de la CLI (stderr) son los eventos de la web, en el mismo orden."""
+    argumentos = [str(foto), "--salida", str(tmp_path / "cli"), "--triangulos", "20000"]
+    assert main([*argumentos, "--textura", "512"], deps_falsas().deps) == CODIGO_EXITO
+    eventos = list(
+        convertir_web(str(foto), 20_000, 512, 1.0, deps=deps_falsas().deps, salida=tmp_path / "web")
+    )
+
+    por_cli = capsys.readouterr().err.splitlines()
+    por_web = [
+        f"etapa: {e.etapa}" if isinstance(e, EventoEtapa) else f"aviso: {e.aviso.texto}"
+        for e in eventos
+        if isinstance(e, (EventoEtapa, EventoAviso))
+    ]
+    assert por_web == por_cli
+    assert LINEA_AVISO_CPU in por_cli  # sin CUDA y con 20 000 contra 1 280: hay avisos
+    assert isinstance(eventos[-1], EventoListo)
 
 
 # --- Entry point e importaciones perezosas (RNF-05) -------------------------------

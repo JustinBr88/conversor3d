@@ -47,6 +47,7 @@ from conversor3d.tipos import (
 __all__ = [
     "aplicar",
     "decimar",
+    "en_tolerancia",
     "inversa",
     "limpiar",
     "normales_vertice",
@@ -212,10 +213,19 @@ def decimar(m: Malla, objetivo: int) -> tuple[Malla, tuple[Aviso, ...]]:
     for _ in range(2):  # el intento y un único reintento correctivo
         nuevos_vertices, nuevas_caras = _simplificar(vertices, caras, pedido)
         obtenidas = len(nuevas_caras)
-        if abs(obtenidas - objetivo) <= TOLERANCIA_TRIANGULOS * objetivo:
+        if en_tolerancia(obtenidas, objetivo):
             return Malla(*_sin_vertices_sueltos(nuevos_vertices, nuevas_caras)), ()
         pedido = min(total, max(1, round(pedido * objetivo / max(obtenidas, 1))))
     raise ErrorInterno.decimacion_fuera_de_rango(obtenidas, objetivo)
+
+
+def en_tolerancia(triangulos: int, objetivo: int) -> bool:
+    """``triangulos`` cae en ``objetivo`` ± ``TOLERANCIA_TRIANGULOS`` (RF-04, B6).
+
+    La usan ``decimar`` y el pipeline, que repite el control con las caras que quedan
+    después de las limpiezas que siguen a la decimación.
+    """
+    return abs(triangulos - objetivo) <= TOLERANCIA_TRIANGULOS * objetivo
 
 
 def _simplificar(vertices: Vertices, caras: Caras, objetivo: int) -> tuple[Vertices, Caras]:

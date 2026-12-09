@@ -1079,6 +1079,36 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
+## 2026-12-09 · Desarrollador (revisión de la 6.1, hallazgos menores)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, en la misma sesión de la 6.1. Lo pidió el Orquestador después del merge del #83.
+- **Pedido**: corregir los hallazgos 1 a 4 que el Revisor dejó sobre la 6.1 (issue [#27](https://github.com/JustinBr88/conversor3d/issues/27)) en un PR `fix/` aparte. El 5 entró con las decisiones del Director; el 6 (xatlas sin memoria) queda para la 9.6.
+- **Producido**:
+  - `conversor3d/pipeline.py`:
+    - el aviso `pocos_triangulos` y el control de ± 10 % de B6 usan las caras que quedan después de las limpiezas que siguen a `decimar` (`_controlar_triangulos`); si se decimó y las limpiezas dejan el conteo fuera de rango, `ErrorInterno` como en B6;
+    - `ErrorMemoria` nombra el dispositivo que se quedó sin memoria: `cpu` para un `MemoryError` de Python o NumPy y para el asignador de CPU de torch, aunque la sesión use CUDA;
+    - `preparar` traduce los errores de memoria a `ErrorMemoria` en `cpu`, sin encadenar.
+  - `conversor3d/reconstruccion.py`: `dispositivo_sin_memoria`, junto a `es_error_memoria` y con sus mismos textos.
+  - `conversor3d/postproceso.py`: `en_tolerancia`, el control de ± 10 % que comparten `decimar` y el pipeline.
+  - 25 pruebas nuevas:
+    - en `test_pipeline.py`, `MemoryError` al decimar y al exportar, la rama CUDA de `_error_memoria` con un torch falso que cuenta `empty_cache`, la memoria en `preparar`, el aviso con el conteo final y el `ErrorInterno`;
+    - en `test_reconstruccion.py` y `test_postproceso.py`, las de `dispositivo_sin_memoria` y `en_tolerancia`.
+- **Decisiones propias**:
+  - Para el hallazgo 1, `ErrorInterno` y no una segunda decimación: las limpiezas solo quitan caras, así que el conteo solo puede quedar por debajo, y decimar otra vez no lo sube. En el PR queda como decisión pendiente si el Director prefiere entregar el modelo con un aviso.
+  - En una sesión CUDA, la caché de CUDA se vacía aunque la memoria agotada sea la RAM: no cuesta nada.
+- **Verificación**:
+  - `uv run pytest`: 1042 en verde, 2 omitidas y 3 deseleccionadas;
+  - la reproducción del Revisor ahora avisa 1 280 triángulos, los mismos del resultado;
+  - ruff `check` limpio en los archivos tocados.
+- **Revisión** (`code-review`, nivel medium): 5 hallazgos, ninguno bloqueante.
+  - Decisiones pendientes para el Director:
+    - el `ErrorInterno` del hallazgo 1;
+    - design §2.4 y B6 todavía atribuyen el aviso y el error solo a `decimar`.
+  - Preexistente, verificado con onnxruntime 1.32.0: `RuntimeException` hereda de `Exception` y no de `RuntimeError`, así que `es_error_memoria` no reconoce una falta de memoria de rembg. Queda para la 9.6, con el hallazgo 6.
+  - Menor: el consejo de `ErrorMemoria` en `cpu` es genérico.
+  - Esta entrada, que faltaba.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-09 · Documentador (tarea 10.7, diapositivas, borrador del contenido)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
@@ -1137,6 +1167,42 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - La 6.3 puede llamar a `main([...])` en proceso o correr `conversor3d` en un subproceso: las dos vías están probadas.
   - Para la paridad de la 7.3, `test_la_cli_produce_los_mismos_archivos_que_el_pipeline` muestra que la CLI no agrega nada a `convertir`: los mismos bytes con los dobles. Basta comparar la web con `convertir`.
   - Con PowerShell, si se canaliza stdout (`| Out-File`), una ruta con tildes puede verse mal según la página de códigos; en la consola se ve bien. `PYTHONUTF8=1` lo evita.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-09 · Desarrollador (tarea 7.3, conversión web y paridad)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, con la 7.3 en la ruta crítica (detrás viene la 7.4, H4). La sesión se cortó una vez por el límite de uso, con el código ya commiteado, y siguió donde había quedado.
+- **Pedido**: tarea 7.3, issue [#32](https://github.com/JustinBr88/conversor3d/issues/32), con commit, push y PR: `web.convertir_web` según A21, sin tocar `pipeline.py` ni `cli.py` (había un PR abierto sobre el pipeline, #86) y sin importar gradio en `web.py`; ampliar `tests/test_web.py` y sumar la paridad CLI/web a `tests/test_cli.py`.
+- **Producido**:
+  - `conversor3d/web.py`:
+    - `ObservadorCola`: pone cada etapa y cada aviso en una `queue.SimpleQueue` como eventos, y no repite la etapa en curso;
+    - `convertir_web`: sin foto da "Primero elige una foto"; valida los parámetros antes de anunciar etapas; llama a `activar_offline()`; corre `preparar` en el generador y emite la etapa `recorte`, sus avisos y `EventoRecorte`; después corre `completar` en un `Thread` y emite cada etapa y cada aviso en el momento, hasta `EventoListo` o `EventoFallo`;
+    - nunca lanza: un `ErrorConversor` da su mensaje y la etapa en curso; otra excepción da "error interno (Tipo)", con la traza solo en el registro (`logging`, logger `conversor3d.web`).
+  - `tests/test_web.py`: 29 pruebas nuevas. Cubren:
+    - "Vista del recorte": cuando llega `EventoRecorte`, el reconstructor todavía no se cargó ni se usó, y la imagen es la de `preparar`;
+    - las etapas en el orden de `ETAPAS`, la secuencia completa sin avisos y que los avisos llegan en su etapa y son los de `Resultado`;
+    - que los eventos llegan en el momento: con `codificar` en pausa, la etapa y el aviso de CPU ya salieron;
+    - cada fila de la tabla de errores (imagen inexistente, sin objeto, pesos faltantes, malla vacía, memoria, salida no escribible, error imprevisto en `preparar` y en `completar`): un solo `EventoFallo` al final, con mensaje y etapa, sin escenas vivas ni hilos sueltos;
+    - sin foto, los parámetros fuera de rango y los enteros que llegan como `float`;
+    - cerrar el generador a mitad de camino espera al hilo.
+  - `tests/test_cli.py`: el escenario "Paridad con doble de prueba" (mismos nombres y triángulos, posiciones a 1e-6 en el glb y en el obj, textura idéntica píxel a píxel y, además, los mismos bytes) y que la CLI y la web anuncian las mismas etapas y avisos, en el mismo orden.
+  - `tasks.md`: la 7.3 marcada.
+- **Decisiones propias**:
+  - `convertir_web` anuncia `recorte` antes de llamar a `preparar`, que también la anuncia; `ObservadorCola` no repite la etapa en curso. Si no, el recorte en curso no se vería mientras dura, y la primera conversión del proceso tarda ahí unos 40 s por la carga de rembg (hallazgo de la 6.1).
+  - Los enteros que llegan como `1000.0` pasan a `int`; uno con decimales (`1500.5`) o un `bool` llegan tal cual a `validar_parametros`, que los rechaza: la web no redondea a escondidas (guía §8). `dimension_max` pasa a `float`, como en la CLI.
+  - Si el generador se cierra antes del final, espera a que termine el hilo de `completar`: así la cola de Gradio no empieza otra conversión con esta en curso (design §3.3). La conversión abandonada llega al final y publica sus archivos. El hilo es `daemon`, para que Ctrl+C cierre la app.
+  - La decisión 0.5 no se activó: la textura de la web y la de la CLI son idénticas píxel a píxel (xatlas es determinista, `docs/compatibilidad.md`, 1.6).
+- **Verificación**:
+  - `uv run pytest` completo: 1098 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`); después de los arreglos de la revisión, `test_ai_log`, `test_web` y `test_cli` otra vez: 211 en verde, sobre `0903b71` más los commits de la 7.3, sin cargar pesos (RNF-05). En el worktree, `uv run` funcionó sin el bloqueo 4551.
+  - ruff `check` (E501 a 100, F, B) limpio en las líneas nuevas; quedan dos E501 previos en `tests/test_web.py`, de la 7.2.
+  - Sin corrida manual con los pesos reales: la web con Gradio es de la 7.4.
+- **Revisión** (Revisor, skill `code-review` en medium): 5 hallazgos menores, ninguno bloqueante. Se corrigieron el docstring del módulo, que seguía diciendo que la conversión "llega después", cuatro líneas de más de 100 caracteres y la falta de esta entrada y de la marca en `tasks.md`. Los dos de concurrencia quedan como hallazgos para la 7.4.
+- **Hallazgos para la 7.4**:
+  - `convertir_web(ruta, triangulos, textura, dimension_max, deps=..., salida=...)` acepta lo que entregan `gr.File` (ruta en texto o `None`), `gr.Slider`, `gr.Radio` y `gr.Number` tal cual: no hace falta `precision=0`.
+  - Cada evento se traduce en componentes: `EventoEtapa` → `html_etapas(etapa)`; `EventoAviso` → `gr.Warning` (o la cinta, si es el de CPU); `EventoRecorte` → el medallón; `EventoListo` → visor, resumen, descargas y `html_etapas(None, completa=True)`; `EventoFallo` → `html_cinta("error", mensaje)` y `html_etapas(None, fallida=etapa)`. Con `etapa=None` (sin foto o parámetro inválido) no hay nodo que marcar.
+  - Si Gradio cierra el generador al cancelar, `close()` espera en `hilo.join()` hasta que termina `completar` (cerca de un minuto en CPU). Hay que verificar desde qué hilo lo cierra Gradio: si es el del bucle de eventos, la interfaz se congela mientras tanto.
+  - La traza de un error imprevisto sale por `logging` (logger `conversor3d.web`); sin configuración, Python la escribe en stderr.
+  - `app.py` también tiene que llamar a `activar_offline()` antes de importar gradio. `convertir_web` la vuelve a llamar, pero eso no alcanza para la importación de gradio.
 - **Corrección humana**: ninguna por ahora.
 
 ## 2026-12-09 · QA (tarea 6.3, primera conversión real)
