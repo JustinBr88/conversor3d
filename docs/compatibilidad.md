@@ -252,10 +252,7 @@ Tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29).
 | Topología | 19 991 triángulos en una sola pieza, con 6 aristas abiertas y 3 que no son variedad. La malla densa de la 3.5 era estanca. Las specs no lo exigen; conviene mirarlo en la 9.3 |
 
 - **La inclinación ya se conocía** (3.5 y 3.6): la foto se tomó desde arriba y ninguna rotación alineada a los ejes la corrige. "Base en y = 0" vale para la caja del modelo, no significa que la taza quede derecha sobre un piso.
-- **Para la demo, decide el Director:**
-  1. tomar las fotos de referencia con la cámara a la altura del objeto. Es lo recomendado porque no toca código; **sin verificar** que alcance;
-  2. sumar un paso que nivele la base, que es un cambio de alcance;
-  3. dejarlo así y explicarlo.
+- **Decisión del Director (2026-12-09):** las fotos de referencia de la 3.1 (taza y botella) se toman con la cámara a la altura del objeto, sin tocar código, y la inclinación queda documentada como límite conocido. Que alcance para que el modelo apoye plano está **sin verificar** hasta convertir las fotos nuevas. Se descartaron un paso que nivele la base (cambio de alcance a horas del congelamiento) y dejarlo sin más.
 
 ---
 

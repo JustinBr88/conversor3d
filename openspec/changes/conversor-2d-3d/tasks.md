@@ -197,6 +197,7 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
   **Sigue abierta (2026-12-09):**
   - Lo hecho, con la taza: `test_cli_sin_red.py`, la corrida manual en frío y en caliente (no supera 5 min) y las dos secciones de `docs/`.
   - Lo que falta: la botella y la tercera foto (3.1), y con ellas "la botella queda de pie".
+  - **Decisión del Director (2026-12-09):** la taza sale inclinada de 20° a 25° porque la foto se tomó desde arriba. Las fotos de la 3.1 se toman con la cámara a la altura del objeto, sin tocar código, y la inclinación queda como límite conocido (#89).
   - Para cerrarla, con las fotos: convertirlas con `conversor3d`, recargar sus 4 archivos con trimesh, completar `docs/mediciones.md` y `docs/compatibilidad.md` y correr `uv run pytest -m integracion`.
 
 ## Fase 7: Interfaz web porcelana y cuarzo (11,5 h, 6–10 dic)
