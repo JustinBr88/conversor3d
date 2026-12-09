@@ -7,7 +7,7 @@
 <!--
   Presentación de 4 min y 5 diapositivas (tarea 10.7, issue #51). Borrador.
   El contenido, las cifras y su fuente están en diapositivas.md: si una cifra cambia, se rehace allí y aquí.
-  Colores, tipos y medidas: solo los tokens de docs/diseno/interfaz/tokens.css ("Porcelana y cuarzo").
+  Colores y fuentes: solo los tokens de docs/diseno/interfaz/tokens.css ("Porcelana y cuarzo"); algunas medidas son propias de la diapositiva.
   Las imágenes son las de docs/entregables/, por ruta relativa.
   Teclas: flechas, barra espaciadora, Re Pág y Av Pág cambian de diapositiva; Inicio y Fin saltan a la primera y a la
   última; N muestra las notas del orador; F pone la pantalla completa. Se imprime con una diapositiva por página:
@@ -287,7 +287,7 @@
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="actual">Arquitectura</li><li>Entregables</li><li>AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usan la web y la línea de comandos. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.</aside>
+  <aside class="notas" hidden>A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usarán la web y la línea de comandos, las dos en construcción. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.</aside>
 </section>
 
 <!-- ═════════ 3 · Entregables · 0:55 ═════════ -->
@@ -366,7 +366,7 @@
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="hecha">Entregables</li><li class="actual">AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director, y cada rol trabaja con su skill cuando la hay. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, lo que se pidió, lo que se produjo y lo que corrigió el humano. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.</aside>
+  <aside class="notas" hidden>La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, pedido, producido y corrección humana. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.</aside>
 </section>
 
 <!-- ═════════ 5 · Cierre y paso a la demo · 0:25 ═════════ -->

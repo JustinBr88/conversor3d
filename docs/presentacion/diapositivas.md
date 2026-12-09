@@ -15,14 +15,14 @@ Cómo leer este archivo:
 | # | Diapositiva | Tiempo | Acumulado | Palabras de las notas |
 |---|---|---|---|---|
 | 1 | [Problema y outcome](#diapositiva-1--problema-y-outcome) | 0:40 | 0:40 | 88 |
-| 2 | [Arquitectura original y final](#diapositiva-2--arquitectura-original-y-final) | 0:55 | 1:35 | 113 |
+| 2 | [Arquitectura original y final](#diapositiva-2--arquitectura-original-y-final) | 0:55 | 1:35 | 117 |
 | 3 | [Entregables](#diapositiva-3--entregables) | 0:55 | 2:30 | 109 |
-| 4 | [AI log y roles de los agentes](#diapositiva-4--ai-log-y-roles-de-los-agentes) | 0:50 | 3:20 | 116 |
+| 4 | [AI log y roles de los agentes](#diapositiva-4--ai-log-y-roles-de-los-agentes) | 0:50 | 3:20 | 97 |
 | 5 | [Cierre y paso a la demo](#diapositiva-5--cierre-y-paso-a-la-demo) | 0:25 | 3:45 | 51 |
-| | **Total** | **3:45** | | **477** |
+| | **Total** | **3:45** | | **462** |
 
 - Quedan **0:15 de margen** bajo el tope de 4:00, para los cambios de diapositiva.
-- Es una **estimación**: las notas suman 477 palabras, unos 3:24 de discurso a 140 palabras por minuto, y cada una entra en el tiempo de su diapositiva. **No está ensayada.** La [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51) se cierra con el ensayo cronometrado en 4:00 o menos, y por eso sigue sin marcarse.
+- Es una **estimación**: las notas suman 462 palabras, unos 3:18 de discurso a 140 palabras por minuto, y cada una entra en el tiempo de su diapositiva. **No está ensayada.** La [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51) se cierra con el ensayo cronometrado en 4:00 o menos, y por eso sigue sin marcarse.
 
 ---
 
@@ -75,7 +75,7 @@ Cómo leer este archivo:
 
 **Notas del orador**
 
-> A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usan la web y la línea de comandos. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.
+> A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usarán la web y la línea de comandos, las dos en construcción. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.
 
 **Tiempo:** 0:55
 
@@ -152,7 +152,7 @@ Opcional, si sobra espacio: una captura de la lista de PR fusionados (`gh pr lis
 
 **Notas del orador**
 
-> La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director, y cada rol trabaja con su skill cuando la hay. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, lo que se pidió, lo que se produjo y lo que corrigió el humano. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.
+> La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, pedido, producido y corrección humana. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.
 
 **Tiempo:** 0:50
 
@@ -191,7 +191,7 @@ Opcional, si sobra espacio: una captura de la lista de PR fusionados (`gh pr lis
 - [`diapositivas.html`](diapositivas.html): una diapositiva por pantalla, 16:9 (1920×1080 px, escalada a la ventana).
   - Avanza con las flechas, Re Pág, Av Pág o la barra espaciadora; Inicio y Fin saltan a los extremos, y `#3` en la dirección abre la diapositiva 3.
   - **N** muestra u oculta las notas del orador, con su tiempo; están ocultas por defecto. **F** pone la pantalla completa.
-  - Los colores, las fuentes y las medidas son los tokens de [`tokens.css`](../diseno/interfaz/tokens.css) («Porcelana y cuarzo»), enlazados desde el HTML y sin ningún color suelto. Las imágenes son las de [`docs/entregables/`](../entregables/), por ruta relativa.
+  - Los colores y las fuentes son los tokens de [`tokens.css`](../diseno/interfaz/tokens.css) («Porcelana y cuarzo»), enlazados desde el HTML y sin ningún color suelto; algunas medidas son propias de la diapositiva. Las imágenes son las de [`docs/entregables/`](../entregables/), por ruta relativa.
   - Es un solo archivo, pero no se abre suelto: necesita `tokens.css` y las imágenes, así que se abre desde el repositorio clonado.
 - [`diapositivas.pdf`](diapositivas.pdf): 5 páginas de 1920×1080 px, una por diapositiva, sin las notas. Se regenera, desde la raíz del repositorio y en Git Bash, con:
 
