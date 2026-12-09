@@ -1025,7 +1025,8 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Pedido**: tarea 3.7, issue [#18](https://github.com/JustinBr88/conversor3d/issues/18): `docs/colab.ipynb` con las celdas 1 a 5 de design §6.9 y una prueba de humo en `cuda`, para que lo corra el Director; averiguar en una fuente oficial el Python de Colab; push y PR.
 - **Producido**:
   - `docs/colab.ipynb`: GPU y Python, clonado con `REF` como parámetro, foto opcional, instalación sin torch, comprobación de CUDA, modelos y la prueba de humo, que imprime lo que hay que anotar;
-  - design §6.9 (el comando de `uv export`) y §12 (la versión de Python).
+  - design §6.9 (el comando de `uv export`) y §12 (la versión de Python);
+  - en `tasks.md`, las decisiones del Director sobre la 3.7 y sobre un hallazgo de la 5.2 (#80).
 - **Hallazgos**:
   - El runtime por defecto de Colab trae Python 3.13.18 y el proyecto exige `<3.13`. Se escaló al Director sin tocar `pyproject.toml`; hoy el notebook corre con la versión de runtime 2026.07.
   - El `uv export --no-emit-package torch` de design §6.9 dejaba 22 paquetes que solo trae torch; se usa `--prune torch`.
@@ -1035,7 +1036,7 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - la prueba de humo en CPU, con las comprobaciones de `cuda` cambiadas a `cpu`, sobre `main` en `96ff924` y con los pesos reales en solo lectura: la imagen sintética dio 56 870 vértices y 113 736 caras;
   - **sin correr**: Colab, CUDA y los `pip install`.
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
-- **Corrección humana**: ninguna por ahora.
+- **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
 <!-- Las entradas nuevas van antes de este resumen. -->
 
