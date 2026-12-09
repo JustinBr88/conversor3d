@@ -5,8 +5,8 @@
     conversor3d <imagen> [--salida DIR] [--triangulos N] [--textura PX]
                 [--dimension-max M] [--mc-resolucion N] [--depurar]
 
-Es una puerta delgada sobre ``pipeline.convertir``: arma los ``Parametros``, muestra los
-avisos y los errores y elige el código de salida. No repite nada del pipeline, así que
+Es una puerta delgada sobre ``pipeline.convertir``: arma los ``Parametros``, muestra el
+progreso, los avisos y los errores y elige el código de salida. No repite nada del pipeline, así que
 no puede divergir de la web ni del servidor MCP (RF-09).
 
 - La ayuda se genera desde ``Parametros()`` y ``RANGOS``: los valores por defecto y los
@@ -16,7 +16,8 @@ no puede divergir de la web ni del servidor MCP (RF-09).
   otras puertas, y fallan con el código 2 sin anunciar etapas ni tocar los modelos.
 - stdout, solo si la conversión termina bien, apto para scripts (B18): las rutas de los
   cuatro archivos, una por línea, y una línea ``clave=valor`` con el resumen.
-- stderr: ``aviso: {texto}`` en el momento en que ocurre cada aviso (B11) y
+- stderr: ``etapa: {etapa}`` al empezar cada etapa, en el orden de ``ETAPAS`` (decisión
+  del Director, 9-dic); ``aviso: {texto}`` en el momento en que ocurre cada aviso (B11) y
   ``error: {mensaje}`` al fallar, sin traza. La traza de un error imprevisto se ve con
   ``--depurar``.
 - Códigos de salida: 0 éxito, 1 error de la conversión y 2 error de argumentos.
@@ -80,8 +81,8 @@ _EPILOGO: Final = f"""\
 Al terminar bien, stdout trae las rutas de los cuatro archivos, una por línea, y
 una línea de resumen:
   triangulos=<M> dimensiones_m=<x>,<y>,<z> dispositivo=<cuda o cpu> tiempo_s=<total>
-Los avisos y los errores van a stderr. Códigos de salida: 0 éxito, 1 error de la
-conversión y 2 argumentos inválidos.
+El progreso (etapa: <nombre>), los avisos y los errores van a stderr. Códigos de
+salida: 0 éxito, 1 error de la conversión y 2 argumentos inválidos.
 
 Los modelos se leen de models/ (o de la carpeta de {VARIABLE_MODELOS}), sin usar la red."""
 
@@ -90,28 +91,33 @@ Los modelos se leen de models/ (o de la carpeta de {VARIABLE_MODELOS}), sin usar
 
 
 class ObservadorConsola:
-    """Observador de la CLI: escribe cada aviso en stderr en el momento (B11, RF-10).
+    """Observador de la CLI: progreso y avisos en stderr, en el momento (B11, RF-10).
 
-    Las etapas no se muestran: stderr lleva solo avisos y errores (design §3.4). Por
-    defecto escribe en el ``sys.stderr`` del momento; ``flujo`` lo reemplaza en las
-    pruebas. Nunca lanza (contrato de ``Observador``): si no hay dónde escribir, el
-    aviso se pierde y la conversión sigue.
+    Escribe ``etapa: {etapa}`` al empezar cada etapa (con el nombre de ``ETAPAS``,
+    decisión del Director del 9-dic: en CPU, la reconstrucción tarda casi un minuto) y
+    ``aviso: {texto}`` por cada aviso. stdout no cambia. Por defecto escribe en el
+    ``sys.stderr`` del momento; ``flujo`` lo reemplaza en las pruebas. Nunca lanza
+    (contrato de ``Observador``): si no hay dónde escribir, la línea se pierde y la
+    conversión sigue.
     """
 
     def __init__(self, flujo: TextIO | None = None) -> None:
         self._flujo = flujo
 
     def aviso(self, aviso: Aviso) -> None:
+        self._escribir(f"aviso: {aviso.texto}")
+
+    def etapa(self, etapa: Etapa) -> None:
+        self._escribir(f"etapa: {etapa}")
+
+    def _escribir(self, linea: str) -> None:
         flujo = self._flujo if self._flujo is not None else sys.stderr
         if flujo is None:  # pythonw: sin consola; print(file=None) iría a stdout
             return
         try:
-            print(f"aviso: {aviso.texto}", file=flujo, flush=True)
+            print(linea, file=flujo, flush=True)
         except (OSError, ValueError):  # stderr cerrado, tubería rota o sin codificación
             pass
-
-    def etapa(self, etapa: Etapa) -> None:
-        pass
 
 
 # --- Argumentos -------------------------------------------------------------------

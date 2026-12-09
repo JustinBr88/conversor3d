@@ -43,7 +43,7 @@ from conversor3d.errores import (
 )
 from conversor3d.modelos import VARIABLE_REMBG, VARIABLES_OFFLINE
 from conversor3d.pipeline import convertir
-from conversor3d.tipos import RANGOS, Intervalo, Malla, Parametros, texto_rango
+from conversor3d.tipos import ETAPAS, RANGOS, Intervalo, Malla, Parametros, texto_rango
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -60,6 +60,9 @@ RESUMEN = re.compile(
 """Línea de resumen (B18): punto decimal, sin separador de miles ni notación científica."""
 
 LINEA_AVISO_CPU = f"aviso: {TEXTO_AVISO_CPU}"
+
+RECORTE = "etapa: recorte\n"
+"""Lo primero que anuncia ``preparar``: sale antes de un error de la foto o de los modelos."""
 
 
 @pytest.fixture(autouse=True)
@@ -141,8 +144,8 @@ def test_stdout_lleva_solo_las_rutas_y_el_resumen(
     assert int(triangulos) == len(malla.faces)
     np.testing.assert_allclose([float(d) for d in dimensiones], malla.extents, atol=1e-6)
     assert float(tiempo) >= 0
-    assert "aviso" not in salida.out  # los avisos van a stderr
-    assert all(linea.startswith("aviso: ") for linea in salida.err.splitlines())
+    assert "aviso" not in salida.out  # el progreso y los avisos van a stderr
+    assert all(linea.startswith(("etapa: ", "aviso: ")) for linea in salida.err.splitlines())
 
 
 def test_una_ruta_fuera_de_la_pagina_de_codigos_no_tira_la_conversion(
@@ -201,7 +204,22 @@ def test_con_cuda_no_hay_aviso_de_cpu(foto, deps_falsas, tmp_path, capsys):
     assert "dispositivo=cuda" in salida.out
 
 
-def test_cada_aviso_se_escribe_en_el_momento(
+def test_etapas_en_stderr_en_el_orden_de_etapas(foto, deps_falsas, tmp_path, capsys):
+    """Decisión del Director (9-dic): el progreso va a stderr; stdout no cambia."""
+    codigo = main(
+        [str(foto), "--salida", str(tmp_path / "out"), *RAPIDO],
+        deps_falsas(dispositivo="cuda").deps,  # sin el aviso de CPU
+    )
+
+    salida = capsys.readouterr()
+    assert codigo == CODIGO_EXITO
+    assert salida.err.splitlines() == [f"etapa: {etapa}" for etapa in ETAPAS]
+    lineas = salida.out.splitlines()
+    assert len(lineas) == 5 and RESUMEN.fullmatch(lineas[4])
+    assert "etapa: " not in salida.out  # la ruta temporal ya contiene "etapa"
+
+
+def test_cada_aviso_y_cada_etapa_se_escriben_en_el_momento(
     foto, deps_falsas, reconstructor_falso, tmp_path, capsys
 ):
     stderr_al_codificar = []
@@ -218,11 +236,15 @@ def test_cada_aviso_se_escribe_en_el_momento(
 
     resto = capsys.readouterr().err
     assert codigo == CODIGO_EXITO
-    # El aviso de CPU sale al empezar la reconstrucción, antes de codificar; el de pocos
-    # triángulos (20 000 contra la icoesfera de 1 280 caras), después.
-    assert stderr_al_codificar == [LINEA_AVISO_CPU + "\n"]
+    # Antes de codificar ya salieron las dos primeras etapas y el aviso de CPU, que llega al
+    # empezar la reconstrucción; el de pocos triángulos (20 000 contra la icoesfera de
+    # 1 280 caras) sale después, durante la simplificación.
+    assert stderr_al_codificar == [f"etapa: recorte\netapa: reconstruccion\n{LINEA_AVISO_CPU}\n"]
     assert resto.splitlines() == [
-        "aviso: la malla tiene 1280 triángulos, menos que el objetivo (20000); no se simplifica"
+        "etapa: simplificacion",
+        "aviso: la malla tiene 1280 triángulos, menos que el objetivo (20000); no se simplifica",
+        "etapa: horneado",
+        "etapa: exportacion",
     ]
 
 
@@ -240,19 +262,21 @@ class _FlujoRegistro:
         self.eventos.append(("flush", ""))
 
 
-def test_observador_consola_escribe_cada_aviso_y_vacia_el_buffer():
+def test_observador_consola_escribe_cada_linea_y_vacia_el_buffer():
     flujo = _FlujoRegistro()
     obs = ObservadorConsola(flujo)
 
     obs.aviso(aviso_cpu())
-    obs.etapa("reconstruccion")  # las etapas no se muestran
+    obs.etapa("reconstruccion")
     obs.aviso(aviso_varios_objetos())
 
     escrito = "".join(texto for evento, texto in flujo.eventos if evento == "write")
-    assert escrito == (
-        f"aviso: {TEXTO_AVISO_CPU}\naviso: varios objetos en la foto: se tratan como uno solo\n"
-    )
-    assert [evento for evento, _ in flujo.eventos].count("flush") == 2
+    assert escrito.splitlines() == [
+        LINEA_AVISO_CPU,
+        "etapa: reconstruccion",
+        "aviso: varios objetos en la foto: se tratan como uno solo",
+    ]
+    assert [evento for evento, _ in flujo.eventos].count("flush") == 3
     assert flujo.eventos[-1] == ("flush", "")
 
 
@@ -349,7 +373,7 @@ def test_imagen_inexistente(deps_falsas, tmp_path, capsys):
 
     salida = capsys.readouterr()
     assert codigo == CODIGO_ERROR
-    assert salida.err == f"error: no existe la imagen: {ruta}\n"
+    assert salida.err == f"{RECORTE}error: no existe la imagen: {ruta}\n"
     assert salida.out == ""
     assert _sin_cargas(falsas)
     assert _contenido(tmp_path) == []
@@ -373,7 +397,7 @@ def test_formato_no_admitido(
 
     salida = capsys.readouterr()
     assert codigo == CODIGO_ERROR
-    assert salida.err == (
+    assert salida.err == RECORTE + (
         f"error: {nombre}: formato no admitido o archivo dañado; usa JPG, PNG o WebP\n"
     )
     assert salida.out == ""
@@ -388,7 +412,7 @@ def test_sin_objeto_en_la_foto(foto, deps_falsas, quitador_fondo_falso, tmp_path
 
     salida = capsys.readouterr()
     assert codigo == CODIGO_ERROR
-    assert salida.err == "error: no se encontró un objeto en la foto\n"
+    assert salida.err == f"{RECORTE}error: no se encontró un objeto en la foto\n"
     assert falsas.cargas == 0  # el reconstructor no se cargó
     assert not (tmp_path / "out").exists()
 
@@ -401,7 +425,7 @@ def test_pesos_faltantes(foto, deps_falsas, tmp_path, capsys):
     salida = capsys.readouterr()
     ruta = falsas.estado.dir_modelos / "triposr" / "model.ckpt"
     assert codigo == CODIGO_ERROR
-    assert salida.err == _modelo_faltante(ruta)
+    assert salida.err == RECORTE + _modelo_faltante(ruta)
     assert _sin_cargas(falsas)
     assert not (tmp_path / "out").exists()
 
@@ -417,7 +441,7 @@ def test_pesos_faltantes_con_las_dependencias_reales(foto, sin_pesos, tmp_path, 
     salida = capsys.readouterr()
     assert codigo == CODIGO_ERROR
     ruta = sin_pesos / "triposr" / "config.yaml"  # el primero de ARCHIVOS_OBLIGATORIOS
-    assert salida.err == _modelo_faltante(ruta)
+    assert salida.err == RECORTE + _modelo_faltante(ruta)
     assert os.environ["HF_HUB_OFFLINE"] == "1"
     assert os.environ[VARIABLE_REMBG] == str(sin_pesos / "rembg")
     assert not (tmp_path / "out").exists()
@@ -518,7 +542,7 @@ def test_depurar_muestra_la_traza_de_un_error_imprevisto(
 def test_depurar_no_agrega_traza_a_un_error_previsto(deps_falsas, tmp_path, capsys):
     ruta = tmp_path / "no_existe.jpg"
     assert main([str(ruta), "--depurar"], deps_falsas().deps) == CODIGO_ERROR
-    assert capsys.readouterr().err == f"error: no existe la imagen: {ruta}\n"
+    assert capsys.readouterr().err == f"{RECORTE}error: no existe la imagen: {ruta}\n"
 
 
 # --- --help (spec cli: opciones, valores por defecto y rangos) --------------------
