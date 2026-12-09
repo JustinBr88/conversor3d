@@ -97,9 +97,9 @@ def estado_modelos(dir_modelos: Path) -> EstadoModelos:
 def activar_offline() -> None:
     """Prepara el proceso para funcionar sin internet (design §6.8, RNF-01).
 
-    Hay que llamarla antes de importar transformers, rembg, gradio o el SDK ``mcp``:
+    Hay que llamarla antes de importar transformers, rembg o gradio:
     huggingface_hub (que importan transformers y gradio) lee ``HF_HUB_OFFLINE`` al
-    importarse. La llaman ``app.py``, ``cli.main`` y ``mcp_server.main``.
+    importarse. La llaman ``app.py``, ``cli.main`` y ``web.convertir_web``.
 
     - ``VARIABLES_OFFLINE`` se definen con ``os.environ.setdefault``: si el usuario
       ya definió una, se respeta.

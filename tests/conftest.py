@@ -13,7 +13,7 @@ pesos reales, salvo las marcadas con ``@pytest.mark.integracion``.
 
 La tarea 6.1 suma los dobles del pipeline: ``ReconstructorFalso`` (fixture
 ``reconstructor_falso``) y ``DepsFalsas`` (fixture ``deps_falsas``), que usan también
-las pruebas de la CLI, la web y el servidor MCP.
+las pruebas de la CLI y la web.
 """
 
 from __future__ import annotations
@@ -554,7 +554,7 @@ def sin_red(monkeypatch: pytest.MonkeyPatch) -> None:
     Bloquea la resolución de nombres (``getaddrinfo``, ``gethostbyname``) y
     ``connect``, ``connect_ex`` y ``sendto`` de los sockets hacia otra dirección
     que no sea la propia máquina. El loopback queda permitido: en Windows, asyncio
-    (y por lo tanto anyio y el cliente MCP en memoria) crea su ``socketpair`` con
+    (y por lo tanto anyio) crea su ``socketpair`` con
     una conexión a 127.0.0.1.
 
     Límites conocidos: un bucle de asyncio con Proactor (Windows) que conecta a una IP
