@@ -152,7 +152,7 @@ class Resultado:
 |---|---|---|
 | `recorte` | Recorte | validar, cargar la imagen, verificar modelos, máscara, imagen preparada |
 | `reconstruccion` | Reconstrucción | dispositivo, carga del modelo (medida aparte), `codificar`, `extraer_malla` |
-| `simplificacion` | Simplificación | limpiar, decimar, normalizar, limpiar, normales |
+| `simplificacion` | Simplificación | limpiar, decimar, limpiar, normalizar, float32, limpiar, normales |
 | `horneado` | Horneado de textura | UV, horneado, `validar_final` |
 | `exportacion` | Exportación | serializar y publicar |
 
@@ -552,7 +552,7 @@ sequenceDiagram
     R-->>P: Escena (triplanos)
     P->>R: extraer_malla(escena, mc_resolucion)
     R-->>P: Malla densa (sin caras: ErrorGeometriaVacia)
-    P->>PP: limpiar, decimar(objetivo), normalizacion(rotacion_a_gltf, dim), aplicar, limpiar, normales
+    P->>PP: limpiar, decimar(objetivo), limpiar, normalizacion(rotacion_a_gltf, dim), aplicar, float32, limpiar, normales
     P->>T: desplegar_uv (xatlas) y hornear(campo = consultar_color ∘ T⁻¹)
     T->>R: consultar_color(escena, puntos)
     P->>PP: validar_final
@@ -563,6 +563,8 @@ sequenceDiagram
     UI-->>U: visor Model3D + descargas / stdout + stderr / ResultadoMCP
     Note over P,R: MemoryError u OutOfMemoryError → liberar(escena), gc, empty_cache → ErrorMemoria, sin reintento ni archivos
 ```
+
+**Decisión del Director (2026-12-08, hallazgo de la 4.2):** el post-proceso va `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`. Con el orden anterior (`limpiar → decimar → normalizacion → aplicar → limpiar`), la segunda limpieza podía borrar una pieza que la decimación dejó bajo el 1 %: el modelo salía de 0,667 m en vez de 1,0 m, y `validar_final` no lo veía. Si la última limpieza todavía quita caras, se vuelve a normalizar sobre la malla limpia (6.1, #83).
 
 ## 6. Decisiones de arquitectura
 

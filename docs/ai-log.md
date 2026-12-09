@@ -1037,8 +1037,8 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
     - el horneado con `consultar_color ∘ T⁻¹`, con una rotación distinta de la identidad;
     - el caso de la placa de la 4.2;
     - que importar `pipeline` no carga torch, gradio ni mcp.
-- **Desvío de design §5** (`design.md` no se cambió; lo decide el Director): el post-proceso va `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`, como propuso la 4.2. Con el orden de §5, la prueba de la placa da 0,6669 m en vez de 1,0 m.
-- **Decisiones propias** (para el Director):
+- **Desvío de design §5** (aprobado por el Director el 8-dic; design §2.3 y §5 se actualizaron en el mismo PR): el post-proceso va `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`, como propuso la 4.2. Con el orden de §5, la prueba de la placa da 0,6669 m en vez de 1,0 m.
+- **Decisiones propias** (aprobadas por el Director el 8-dic):
   - Si la última limpieza todavía quita caras (caras que quedan bajo 1e-12 m² al escalar o al redondear), se vuelve a normalizar sobre la malla limpia. Sin eso, una pieza diminuta lejos del objeto dejaba un modelo de 0,0033 m en vez de 0,01.
   - Los campos enteros de `Parametros` no aceptan `1024.0` ni `True`: cada puerta convierte el tipo antes de llamar.
   - `ErrorMemoria` se lanza fuera del `except` y sin encadenar, para que la escena y el volumen se liberen de verdad. El costo es que se pierde la traza original.
