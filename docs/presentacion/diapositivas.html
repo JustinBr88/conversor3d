@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>conversor3d · diapositivas (borrador)</title>
+<!--
+  Presentación de 4 min y 5 diapositivas (tarea 10.7, issue #51). Borrador.
+  El contenido, las cifras y su fuente están en diapositivas.md: si una cifra cambia, se rehace allí y aquí.
+  Colores y fuentes: solo los tokens de docs/diseno/interfaz/tokens.css ("Porcelana y cuarzo"); algunas medidas son propias de la diapositiva.
+  Las imágenes son las de docs/entregables/, por ruta relativa.
+  Teclas: flechas, barra espaciadora, Re Pág y Av Pág cambian de diapositiva; Inicio y Fin saltan a la primera y a la
+  última; N muestra las notas del orador; F pone la pantalla completa. Se imprime con una diapositiva por página:
+    msedge --headless --print-to-pdf=diapositivas.pdf diapositivas.html
+-->
+<link rel="stylesheet" href="../diseno/interfaz/tokens.css">
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  *, *::before, *::after { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html { font-size: 24px; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--porcelana-honda); color: var(--grafito); font-family: var(--font-body);
+    font-size: var(--text-md); line-height: 1.4; overflow: hidden; -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, p, ul, ol, figure, dl, dd { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  img { display: block; max-width: 100%; }
+  .num { font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── La diapositiva: 1920 × 1080, escalada para llenar la ventana ── */
+  .escenario { position: fixed; inset: 0; }
+  .slide {
+    --escala: 1;
+    position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; margin: -540px 0 0 -960px;
+    transform: scale(var(--escala)); transform-origin: center;
+    display: none; grid-template-rows: auto auto 1fr auto; row-gap: var(--space-md);
+    padding: var(--space-lg) var(--space-2xl) var(--space-lg);
+    background: var(--porcelana); overflow: hidden;
+  }
+  .slide[data-activa] { display: grid; }
+  .cab { display: flex; justify-content: space-between; align-items: baseline; color: var(--grafito-3); font-size: var(--text-sm); }
+  .cab .marca { font-family: var(--font-display); font-size: var(--text-lg); color: var(--cobalto); letter-spacing: var(--tracking-display); }
+  .cab .borrador { margin-left: var(--space-md); }
+  h1 {
+    font-family: var(--font-display); font-weight: 600; font-size: var(--text-4xl); line-height: 1.1;
+    letter-spacing: var(--tracking-display); text-wrap: balance; color: var(--grafito);
+  }
+
+  /* ── La pared: losas separadas por juntas de 6 px ── */
+  .pared {
+    display: grid; gap: var(--junta-ancho); min-height: 0;
+    background: var(--junta); border: var(--junta-ancho) solid var(--junta); border-radius: var(--radius-card);
+  }
+  .losa {
+    background: var(--porcelana); border-radius: var(--radius-card); padding: var(--space-lg);
+    display: flex; flex-direction: column; gap: var(--space-sm); min-width: 0; min-height: 0; position: relative;
+  }
+  .losa::before { content: ""; position: absolute; inset: 0; background: var(--esmalte); pointer-events: none; border-radius: inherit; }
+  .losa > * { position: relative; }
+  .losa.cuarzo { background: var(--cuarzo); }
+  .losa.cuarzo::before { background: var(--luz-cuarzo); }
+  .losa.cobalto { background: var(--esmalte-cobalto); color: var(--porcelana); box-shadow: var(--sombra-boton); }
+  .losa.cobalto::before { display: none; }
+  .losa.honda { background: var(--porcelana-honda); }
+  .etiqueta { font-size: var(--text-sm); color: var(--grafito-3); font-weight: 600; }
+  .cobalto .etiqueta { color: var(--porcelana); }
+  .texto { font-size: var(--text-lg); color: var(--grafito); line-height: 1.35; }
+  .texto b { font-weight: 600; color: var(--cobalto); }
+  .chica { font-size: var(--text-sm); color: var(--grafito-3); line-height: 1.35; }
+  .cobalto .chica, .cobalto .texto { color: var(--porcelana); }
+  .resalta { color: var(--cobalto); font-weight: 600; }
+  .franja .texto { font-size: var(--text-md); }
+  .pend {
+    display: inline-block; background: var(--aviso-fondo); color: var(--aviso); border-radius: var(--radius-pill);
+    padding: 0 var(--space-sm); font-size: var(--text-sm); font-weight: 600; line-height: 1.7; white-space: nowrap;
+  }
+  .cifra { font-family: var(--font-outlier); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--cobalto); line-height: 1; }
+  .cobalto .cifra { color: var(--porcelana); }
+
+  /* ── La veta de oro: dónde va la presentación ── */
+  .veta { display: flex; align-items: center; gap: 0; padding-top: var(--space-xs); }
+  .veta li { display: flex; align-items: center; flex: 1; gap: var(--space-sm); font-size: var(--text-sm); color: var(--grafito-3); }
+  .veta li::before { content: ""; flex: none; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--junta); }
+  .veta li::after { content: ""; flex: 1; height: 3px; background: var(--junta); margin-right: var(--space-sm); }
+  .veta li:last-child::after { display: none; }
+  .veta li.hecha { color: var(--oro-texto); }
+  .veta li.hecha::before, .veta li.hecha::after, .veta li.actual::before { background: var(--oro); }
+  .veta li.actual { color: var(--grafito); font-weight: 600; }
+  .veta li.actual::before { box-shadow: 0 0 0 5px color-mix(in srgb, var(--oro-halo) 55%, transparent); }
+
+  /* ── Diapositiva 1 ── */
+  #s1 .pared { grid-template-columns: 7fr 5fr; grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+  #s1 .problema { grid-column: 1; grid-row: 1; }
+  #s1 .outcome { grid-column: 1; grid-row: 2; justify-content: center; gap: var(--space-md); }
+  #s1 .visor { grid-column: 2; grid-row: 1; }
+  #s1 .hero { grid-column: 2; grid-row: 2; justify-content: center; }
+  .pasos { display: flex; align-items: stretch; gap: var(--space-xs); }
+  .pasos li {
+    flex: 1; background: var(--porcelana-honda); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md);
+    font-size: var(--text-lg); font-weight: 600; line-height: 1.2; display: flex; align-items: center; justify-content: center; text-align: center;
+  }
+  .pasos li:last-child { background: var(--esmalte-cobalto); color: var(--porcelana); }
+  .pasos li + li { position: relative; }
+  .fichas { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .fichas li { background: var(--cuarzo); border-radius: var(--radius-pill); padding: var(--space-3xs) var(--space-md); font-size: var(--text-md); color: var(--grafito-2); }
+  .parejas { display: flex; align-items: center; gap: var(--space-md); flex: 1; min-height: 0; }
+  .hueco {
+    flex: 1; align-self: stretch; border: 2px dashed var(--borde-campo); border-radius: var(--radius-campo);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs); text-align: center; color: var(--grafito-2);
+  }
+  .flecha { font-size: var(--text-3xl); color: var(--oro); }
+  .hero .cifra { font-size: 8.5rem; }
+  #s1 .problema .texto { font-size: var(--text-xl); }
+  .hero .unidad { font-size: var(--text-3xl); margin-left: var(--space-xs); }
+
+  /* ── Diapositiva 2 ── */
+  #s2 .pared { grid-template-columns: 5fr 9fr; grid-template-rows: 1fr auto; }
+  #s2 .col-izq { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: auto 1fr; gap: var(--space-xs); background: var(--junta); min-height: 0; }
+  #s2 .col-izq .losa { border-radius: var(--radius-card); }
+  #s2 .final { grid-column: 2; grid-row: 1; }
+  #s2 .franja { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: center; gap: var(--space-lg); flex-wrap: wrap; padding: var(--space-sm) var(--space-lg); }
+  .imagen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .imagen img { max-height: 100%; width: 100%; object-fit: contain; }
+  .pie-imagen { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
+  .cambios { display: grid; gap: var(--space-xs); }
+  .cambios li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-sm); align-items: baseline; font-size: var(--text-md); line-height: 1.25; }
+  #s2 .col-izq .imagen { flex: none; height: 330px; }
+  .cambios .n { font-family: var(--font-outlier); color: var(--oro-texto); font-weight: 600; }
+  .cambios s { color: var(--grafito-3); text-decoration-thickness: 1px; }
+  .cambios b { color: var(--cobalto); font-weight: 600; }
+
+  /* ── Diapositiva 3 ── */
+  #s3 .pared { grid-template-columns: 3fr 3fr 3fr 4fr; grid-template-rows: 1fr 1fr auto; }
+  #s3 .dato { justify-content: center; gap: var(--space-xs); }
+  #s3 .dato .cifra { font-size: 5.2rem; }
+  #s3 .dato .nombre { font-size: var(--text-xl); font-weight: 600; }
+  #s3 .mapa { grid-column: 4; grid-row: 1 / 3; }
+  #s3 .franja { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: var(--space-lg); flex-wrap: wrap; padding: var(--space-sm) var(--space-lg); }
+  .mapa dl { display: grid; gap: var(--space-xs); }
+  .mapa dt { font-family: var(--font-outlier); color: var(--cobalto); font-weight: 600; font-size: var(--text-md); }
+  .mapa dd { font-size: var(--text-sm); color: var(--grafito-2); line-height: 1.3; margin-bottom: var(--space-3xs); }
+
+  /* ── Diapositiva 4 ── */
+  #s4 .pared { grid-template-columns: 11fr 3fr 3fr 3fr; grid-template-rows: auto 1fr auto; }
+  #s4 .barras { grid-column: 1; grid-row: 1 / 4; }
+  #s4 .dato { grid-row: 1; justify-content: center; gap: var(--space-3xs); padding: var(--space-md); }
+  #s4 .dato .cifra { font-size: 4.4rem; }
+  #s4 .dato .nombre { font-size: var(--text-md); font-weight: 600; line-height: 1.2; }
+  #s4 .decide { grid-column: 2 / -1; grid-row: 2; }
+  #s4 .calidad { grid-column: 2 / -1; grid-row: 3; }
+  table { border-collapse: collapse; width: 100%; }
+  th { text-align: left; font-size: var(--text-md); color: var(--grafito-3); font-weight: 600; padding: 0 0 var(--space-xs); }
+  td { padding: var(--space-xs) 0; font-size: var(--text-lg); vertical-align: middle; }
+  td.rol { width: 30%; color: var(--grafito); }
+  td.cuenta { width: 35%; }
+  .barra { display: flex; align-items: center; gap: var(--space-sm); }
+  .barra i { display: block; width: calc(var(--w, 100%) * 0.8); height: 26px; border-radius: var(--radius-card); background: var(--oro); min-width: 2px; }
+  .barra.commits i { background: var(--cobalto); }
+  .barra .num { font-weight: 600; color: var(--grafito-2); min-width: 2ch; }
+  .decide li, .calidad p { font-size: var(--text-lg); line-height: 1.3; }
+  .decide ul { display: grid; gap: var(--space-xs); }
+  .decide b { color: var(--cobalto); font-family: var(--font-outlier); font-weight: 600; }
+
+  /* ── Diapositiva 5 ── */
+  #s5 .pared { grid-template-columns: 7fr 5fr; grid-template-rows: repeat(3, 1fr) auto; }
+  #s5 .leccion { grid-column: 1; flex-direction: row; align-items: center; gap: var(--space-lg); }
+  #s5 .leccion .cifra { font-size: 4.6rem; color: var(--oro); flex: none; width: 1.2ch; }
+  #s5 .leccion .texto { font-size: var(--text-xl); font-weight: 600; }
+  #s5 .demo { grid-column: 2; grid-row: 1 / 4; justify-content: center; gap: var(--space-lg); }
+  #s5 .demo .grande { font-family: var(--font-display); font-size: var(--text-6xl); line-height: 1; letter-spacing: var(--tracking-display); }
+  #s5 .demo .cadena { font-size: var(--text-xl); line-height: 1.3; }
+  #s5 .franja { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: var(--space-lg); flex-wrap: wrap; padding: var(--space-sm) var(--space-lg); }
+  .enlace { font-family: var(--font-outlier); color: var(--cobalto); font-weight: 600; font-size: var(--text-lg); }
+
+  /* ── Notas del orador: ocultas en la vista normal (tecla N) ── */
+  .notas-panel {
+    position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; z-index: var(--z-modal);
+    background: var(--grafito); color: var(--porcelana); padding: var(--space-md) var(--space-xl); font-size: var(--text-md); line-height: 1.5;
+  }
+  .notas-panel .tiempo { font-family: var(--font-outlier); color: var(--oro-halo); margin-right: var(--space-md); }
+  .notas-panel[hidden] { display: none; }
+  .notas-panel .atajos { display: block; margin-top: var(--space-xs); color: var(--junta); font-size: var(--text-sm); }
+  :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+  /* ── Impresión: una diapositiva por página, sin notas ni ayudas ── */
+  @media print {
+    html, body { height: auto; overflow: visible; background: var(--porcelana); }
+    .escenario { position: static; }
+    .slide, .slide[data-activa] {
+      display: grid; position: relative; left: auto; top: auto; margin: 0; transform: none;
+      break-after: page; page-break-after: always; break-inside: avoid;
+    }
+    .slide:last-child { break-after: auto; page-break-after: auto; }
+    .notas-panel, .oculto, aside.notas { display: none !important; }
+  }
+</style>
+<noscript>
+  <style>
+    body { overflow: auto; height: auto; }
+    .escenario { position: static; }
+    .slide { display: grid; position: relative; left: auto; top: auto; margin: 0 auto var(--space-lg); transform: none; }
+  </style>
+</noscript>
+</head>
+<body>
+<div class="escenario" id="escenario">
+
+<!-- ═════════ 1 · Problema y outcome · 0:40 ═════════ -->
+<section class="slide" id="s1" data-activa aria-roledescription="diapositiva" aria-label="1 de 5: problema y outcome" data-tiempo="0:40">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">1 / 5</span></div>
+  <h1>De una foto a un modelo 3D que ya se puede usar</h1>
+  <div class="pared">
+    <div class="losa problema">
+      <span class="etiqueta">El problema</span>
+      <p class="texto">Pasar de «tengo una foto» a «tengo un modelo» cuesta horas de modelado, muchas fotos de fotogrametría o una malla de IA <b>cruda, sin escala ni orientación</b>.</p>
+    </div>
+    <div class="losa outcome">
+      <span class="etiqueta">El outcome</span>
+      <ol class="pasos">
+        <li>Una sola foto</li>
+        <li>En minutos</li>
+        <li>En tu propia PC</li>
+        <li>Sin saber modelar</li>
+        <li>Modelo 3D listo para usar</li>
+      </ol>
+      <span class="etiqueta">«Listo para usar» es</span>
+      <ul class="fichas">
+        <li>objeto entero, en 360°</li>
+        <li>unos 20 000 triángulos</li>
+        <li>UV y textura de 1024 px</li>
+        <li>en metros, eje Y arriba</li>
+        <li>.glb y .obj</li>
+      </ul>
+    </div>
+    <figure class="losa cuarzo visor">
+      <span class="etiqueta">La demo, en una imagen</span>
+      <div class="parejas">
+        <div class="hueco"><span class="texto">Foto de la taza</span><span class="pend">Pendiente</span></div>
+        <span class="flecha" aria-hidden="true">→</span>
+        <div class="hueco"><span class="texto">El modelo</span><span class="pend">Pendiente</span></div>
+      </div>
+    </figure>
+    <div class="losa cobalto hero">
+      <span class="etiqueta">Hoy, en un i7 sin GPU</span>
+      <!-- 65 s: docs/ai-log.md, entrada de la 6.1 (65,3 s en caliente; 19 991 triángulos; 107,5 s la primera vez) -->
+      <p><span class="cifra">65</span><span class="cifra unidad">s</span></p>
+      <p class="texto">la taza, con <span class="num">19 991</span> triángulos. Meta: menos de 5 min.</p>
+      <p class="chica">En caliente; la primera vez tarda 107 s. Es una medición manual: las formales (9.1 y 9.2) están pendientes.</p>
+    </div>
+  </div>
+  <ul class="veta" aria-label="Avance"><li class="actual">Problema</li><li>Arquitectura</li><li>Entregables</li><li>AI log</li><li>Demo</li></ul>
+  <aside class="notas" hidden>Quien necesita el modelo 3D de un objeto real tiene hoy tres caminos, y los tres son caros: modelarlo a mano, hacer fotogrametría con muchas fotos, o usar un generador con IA, que entrega una malla cruda, sin escala ni orientación. Nuestro objetivo es otro: una sola foto, en minutos, en la propia computadora y sin saber modelar, y un modelo completo, liviano, con textura, en metros y con el eje Y hacia arriba. Hoy la taza se convierte en 65 segundos, en un procesador i7 sin GPU.</aside>
+</section>
+
+<!-- ═════════ 2 · Arquitectura original y final · 0:55 ═════════ -->
+<section class="slide" id="s2" aria-roledescription="diapositiva" aria-label="2 de 5: arquitectura original y final" data-tiempo="0:55">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">2 / 5</span></div>
+  <h1>Arquitectura: lo que dibujamos y lo que construimos</h1>
+  <div class="pared">
+    <div class="col-izq">
+      <figure class="losa cuarzo">
+        <div class="imagen"><img src="../entregables/02-arquitectura.png" alt="Diagrama de la arquitectura original, del 2 de diciembre: seis etapas, la web y la línea de comandos, los pesos y las herramientas"></div>
+        <figcaption class="pie-imagen"><span class="etiqueta">Original · 2-dic</span></figcaption>
+      </figure>
+      <div class="losa">
+        <span class="etiqueta">Cuatro cambios por dentro</span>
+        <!-- docs/entregables/03-arquitectura-final.md, tabla «Original → final» -->
+        <ol class="cambios">
+          <li><span class="n">1</span><span><s>torchmcubes</s> → <b>scikit-image</b>: sin compilar C++</span></li>
+          <li><span class="n">2</span><span><s>moderngl</s> → <b>NumPy</b>: el horneado corre sin GPU</span></li>
+          <li><span class="n">3</span><span><b>xatlas</b> en un proceso hijo: una malla regular lo tumba</span></li>
+          <li><span class="n">4</span><span><s>trimesh</s> → escritor propio de <b>GLB y OBJ</b></span></li>
+        </ol>
+      </div>
+    </div>
+    <figure class="losa cuarzo final">
+      <div class="imagen"><img src="../entregables/03-arquitectura-final.png" alt="Diagrama de la arquitectura final, borrador del 8 de diciembre: puertas de entrada, pipeline, las seis etapas del paquete, los pesos y las herramientas de desarrollo"></div>
+      <figcaption class="pie-imagen"><span class="etiqueta">Final · borrador del 8-dic</span><span class="pend">Pendiente: versión final (10.2)</span></figcaption>
+    </figure>
+    <div class="losa honda franja">
+      <span class="texto"><b>Sin cambios:</b> seis etapas y un solo <span class="num">pipeline.py</span> para la web y la CLI.</span>
+      <span class="texto"><b>Hecho:</b> <span class="num">pipeline.py</span> (6.1).</span>
+      <span class="texto"><b>Pendiente:</b> CLI (6.2) y web (7.3 y 7.4).</span>
+      <span class="texto"><b>Fuera del plan:</b> servidor MCP.</span>
+    </div>
+  </div>
+  <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="actual">Arquitectura</li><li>Entregables</li><li>AI log</li><li>Demo</li></ul>
+  <aside class="notas" hidden>A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usarán la web y la línea de comandos, las dos en construcción. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.</aside>
+</section>
+
+<!-- ═════════ 3 · Entregables · 0:55 ═════════ -->
+<section class="slide" id="s3" aria-roledescription="diapositiva" aria-label="3 de 5: entregables" data-tiempo="0:55">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">3 / 5</span></div>
+  <h1>Entregables: lo que hay en el repositorio</h1>
+  <div class="pared">
+    <!-- Cifras al 9-dic con main en e31ab5b; cada comando está en diapositivas.md, tabla «Cifras y cómo rehacerlas» -->
+    <div class="losa dato"><span class="cifra">53</span><span class="nombre">issues</span><span class="chica">24 cerrados</span></div>
+    <div class="losa dato"><span class="cifra">30</span><span class="nombre">pull requests</span><span class="chica">todos con la etiqueta agente; 0 abiertos</span></div>
+    <div class="losa dato"><span class="cifra">132</span><span class="nombre">commits</span><span class="chica">100 con el trailer <span class="num">Agente:</span> y su rol</span></div>
+    <div class="losa dato"><span class="cifra">1017</span><span class="nombre">pruebas</span><span class="chica">sin cargar pesos; el CI está en verde y el check <span class="num">pytest</span> es obligatorio</span></div>
+    <div class="losa dato"><span class="cifra">58</span><span class="nombre">escenarios</span><span class="chica">de 41 requisitos, en 8 specs</span></div>
+    <div class="losa dato"><span class="cifra">31</span><span class="nombre">ramas</span><span class="chica">repositorio público <span class="num">JustinBr88/conversor3d</span></span></div>
+    <div class="losa mapa">
+      <span class="etiqueta">Mapeo de la guía a los documentos (10.1)</span>
+      <!-- docs/entregables/00-indice.md -->
+      <dl>
+        <div><dt>outcome</dt><dd>problema, usuario y resultado buscado</dd></div>
+        <div><dt>architecture</dt><dd>diseño y los diagramas 02 y 03</dd></div>
+        <div><dt>business-rules</dt><dd>los requisitos de las specs</dd></div>
+        <div><dt>api</dt><dd>pipeline, CLI y web, en el diseño</dd></div>
+        <div><dt>acceptance criteria</dt><dd>los 58 escenarios <span class="pend">verificación pendiente (9.7)</span></dd></div>
+        <div><dt>ai-log</dt><dd>una entrada por sesión</dd></div>
+        <div><dt>extras</dt><dd>exploración, mediciones, REA y licencias</dd></div>
+      </dl>
+    </div>
+    <div class="losa honda franja">
+      <span class="pend">Pendiente</span>
+      <span class="texto">README (10.3) · CHANGELOG (10.4) · verificación contra las specs (9.7) · release <span class="num">v1.0.0</span> (10.10)</span>
+      <span class="chica">Los 32 commits sin trailer son 30 merges de PR y 2 anteriores a la convención. Cifras al 9-dic.</span>
+    </div>
+  </div>
+  <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="actual">Entregables</li><li>AI log</li><li>Demo</li></ul>
+  <aside class="notas" hidden>Estos son los entregables de la guía, con lo que hay hoy. Todo el trabajo está en un repositorio público: 53 issues, 30 pull requests fusionados y 132 commits. De esos commits, 100 llevan el trailer «Agente» con su rol. Los otros 32 son los merges y dos commits anteriores a esa convención. Cada pull request tiene que pasar el CI de GitHub Actions, que corre las pruebas sin cargar los pesos del modelo. Las specs tienen 41 requisitos y 58 escenarios, mapeados a los siete nombres de la guía en un índice. Y lo que falta lo decimos: el README, el CHANGELOG y la verificación contra las specs.</aside>
+</section>
+
+<!-- ═════════ 4 · AI log y roles de los agentes · 0:50 ═════════ -->
+<section class="slide" id="s4" aria-roledescription="diapositiva" aria-label="4 de 5: AI log y roles de los agentes" data-tiempo="0:50">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">4 / 5</span></div>
+  <h1>Cómo trabajamos con agentes: el humano dirige</h1>
+  <div class="pared">
+    <div class="losa barras">
+      <!-- Sesiones: títulos de docs/ai-log.md (39 entradas). Commits: git log origin/main, trailer Agente (100). Cada barra va a la escala de su columna. -->
+      <table>
+        <thead><tr><th>Rol</th><th>Sesiones en el AI log</th><th>Commits con su trailer</th></tr></thead>
+        <tbody>
+          <tr><td class="rol">Desarrollador</td><td class="cuenta"><div class="barra"><i style="--w:100%"></i><span class="num">20</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:100%"></i><span class="num">69</span></div></td></tr>
+          <tr><td class="rol">Orquestador</td><td class="cuenta"><div class="barra"><i style="--w:50%"></i><span class="num">10</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:17.4%"></i><span class="num">12</span></div></td></tr>
+          <tr><td class="rol">Documentador</td><td class="cuenta"><div class="barra"><i style="--w:20%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:15.9%"></i><span class="num">11</span></div></td></tr>
+          <tr><td class="rol">Explorador</td><td class="cuenta"><div class="barra"><i style="--w:20%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:4.3%"></i><span class="num">3</span></div></td></tr>
+          <tr><td class="rol">Analista</td><td class="cuenta"><div class="barra"><i style="--w:15%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Arquitecto</td><td class="cuenta"><div class="barra"><i style="--w:15%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:2.9%"></i><span class="num">2</span></div></td></tr>
+          <tr><td class="rol">Planificador</td><td class="cuenta"><div class="barra"><i style="--w:10%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Ingeniería inversa</td><td class="cuenta"><div class="barra"><i style="--w:10%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Revisor</td><td class="cuenta"><div class="barra"><i style="--w:5%"></i><span class="num">1</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:0"></i><span class="num">0</span></div></td></tr>
+          <tr><td class="rol">QA <span class="pend">Pendiente (9.7)</span></td><td class="cuenta"><div class="barra"><i style="--w:0"></i><span class="num">0</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:0"></i><span class="num">0</span></div></td></tr>
+        </tbody>
+      </table>
+      <p class="chica">Una sesión puede nombrar varios roles. El Revisor trabaja dentro de las sesiones, con la skill <span class="num">code-review</span>, y no firma commits.</p>
+    </div>
+    <div class="losa dato"><span class="cifra">11</span><span class="nombre">roles</span><span class="chica">1 humano y 10 de agente</span></div>
+    <div class="losa dato"><span class="cifra">39</span><span class="nombre">sesiones</span><span class="chica">en el AI log</span></div>
+    <div class="losa dato"><span class="cifra">100</span><span class="nombre">commits de agente</span><span class="chica">Opus 5.5: 67<br>Sonnet 5.5: 33</span></div>
+    <div class="losa decide">
+      <span class="etiqueta">El humano decide</span>
+      <ul>
+        <li><b>1-dic</b> Cambió el objetivo: de un relieve 2.5D a un modelo 3D utilizable.</li>
+        <li><b>5-dic</b> Adelantó la fecha tope al 10-dic.</li>
+        <li><b>6-dic</b> Aprobó sacar el servidor MCP del plan.</li>
+      </ul>
+    </div>
+    <div class="losa calidad cuarzo">
+      <span class="etiqueta">Sin sacrificar calidad</span>
+      <p>En el pipeline, las pruebas detectaron <b class="num resalta">13 de 14</b> defectos sembrados a mano.</p>
+    </div>
+  </div>
+  <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="hecha">Entregables</li><li class="actual">AI log</li><li>Demo</li></ul>
+  <aside class="notas" hidden>La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, pedido, producido y corrección humana. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.</aside>
+</section>
+
+<!-- ═════════ 5 · Cierre y paso a la demo · 0:25 ═════════ -->
+<section class="slide" id="s5" aria-roledescription="diapositiva" aria-label="5 de 5: cierre y paso a la demo" data-tiempo="0:25">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">5 / 5</span></div>
+  <h1>Lo que aprendimos, y a la demo</h1>
+  <div class="pared">
+    <!-- docs/ai-log.md, «Lecciones» 1, 2 y 4 -->
+    <div class="losa leccion"><span class="cifra">1</span><p class="texto">Cerrar el objetivo antes de escribir código.</p></div>
+    <div class="losa leccion"><span class="cifra">2</span><p class="texto">Verificar en la fuente, no en la memoria del modelo.</p></div>
+    <div class="losa leccion"><span class="cifra">3</span><p class="texto">Paralelizar exige cuidar la unión.</p></div>
+    <div class="losa cobalto demo">
+      <p class="grande">Demo en vivo</p>
+      <p class="cadena">una foto → <span class="num">conversor3d</span> → el modelo, en el visor 3D de la web o en Blender</p>
+      <p class="chica">Plan B: un modelo precargado. El guion es la tarea 10.8.</p>
+      <p><span class="pend">Pendiente</span> <span class="chica">la web (7.3 y 7.4), la CLI (6.2) y el glTF Validator con Blender (9.3)</span></p>
+    </div>
+    <div class="losa honda franja">
+      <span class="etiqueta">Repositorio</span>
+      <span class="enlace">github.com/JustinBr88/conversor3d</span>
+    </div>
+  </div>
+  <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="hecha">Entregables</li><li class="hecha">AI log</li><li class="actual">Demo</li></ul>
+  <aside class="notas" hidden>Cerramos con tres lecciones: cerrar el objetivo antes de escribir código, verificar en la fuente y no en la memoria del modelo, y cuidar la unión cuando se trabaja en paralelo. Y ahora lo que importa: una foto, una conversión y un modelo que se abre en pantalla. Veamos la demo.</aside>
+</section>
+
+</div>
+
+<div class="notas-panel" id="panel" role="region" aria-label="Notas del orador" hidden></div>
+<p class="oculto" id="anuncio" aria-live="polite"></p>
+
+<script>
+(() => {
+  const diapositivas = [...document.querySelectorAll('.slide')];
+  const panel = document.getElementById('panel');
+  const anuncio = document.getElementById('anuncio');
+  let actual = 0;
+
+  const ajustar = () => {
+    const escala = Math.min(innerWidth / 1920, innerHeight / 1080);
+    diapositivas.forEach((d) => d.style.setProperty('--escala', escala));
+  };
+
+  const mostrar = (n) => {
+    actual = Math.max(0, Math.min(diapositivas.length - 1, n));
+    diapositivas.forEach((d, k) => d.toggleAttribute('data-activa', k === actual));
+    const d = diapositivas[actual];
+    const notas = d.querySelector('aside.notas');
+    panel.innerHTML = '';
+    const tiempo = document.createElement('span');
+    tiempo.className = 'tiempo';
+    tiempo.textContent = `${actual + 1}/${diapositivas.length} · ${d.dataset.tiempo}`;
+    const atajos = document.createElement('span');
+    atajos.className = 'atajos';
+    atajos.textContent = 'Atajos: flechas y barra espaciadora cambian de diapositiva · N oculta las notas · F pantalla completa';
+    panel.append(tiempo, notas ? notas.textContent : '', atajos);
+    anuncio.textContent = d.getAttribute('aria-label');
+    history.replaceState(null, '', `#${actual + 1}`);
+  };
+
+  const pantallaCompleta = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  };
+
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const siguiente = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'];
+    const anterior = ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'];
+    if (siguiente.includes(e.key)) mostrar(actual + 1);
+    else if (anterior.includes(e.key)) mostrar(actual - 1);
+    else if (e.key === 'Home') mostrar(0);
+    else if (e.key === 'End') mostrar(diapositivas.length - 1);
+    else if (e.key === 'n' || e.key === 'N') {
+      panel.hidden = !panel.hidden;
+    } else if (e.key === 'f' || e.key === 'F') pantallaCompleta();
+    else return;
+    e.preventDefault();
+  });
+  addEventListener('resize', ajustar);
+  addEventListener('hashchange', () => mostrar((parseInt(location.hash.slice(1), 10) || 1) - 1));
+
+  ajustar();
+  mostrar((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

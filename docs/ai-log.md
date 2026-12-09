@@ -1079,6 +1079,30 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
+## 2026-12-09 · Documentador (tarea 10.7, diapositivas, borrador del contenido)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.7, issue [#51](https://github.com/JustinBr88/conversor3d/issues/51): el borrador del contenido de las diapositivas, con 5 como máximo para 4 minutos. Por cada una, el título, el contenido visible, la imagen, las notas del orador y el tiempo. Las cifras salen del repo, cada una con su fuente en un comentario, y lo que no existe va como pendiente. Sin generar `.pptx` ni PDF y sin instalar nada: el formato lo elige el Director. Commit, push y PR. Después, el Orquestador trasladó la elección del Director («HTML + PDF con Edge», del 9-dic, en la sesión del Orquestador) y pidió sumar al mismo PR el HTML y el PDF.
+- **Producido**:
+  - `docs/presentacion/diapositivas.md`: las 5 diapositivas (problema y outcome; arquitectura original y final; entregables; AI log y roles; cierre y paso a la demo), con 3:45 en total; las notas suman 462 palabras. Al final, la tabla de cifras con el comando de cada una.
+  - `docs/presentacion/diapositivas.html`: las 5 diapositivas a 1920×1080 px, con flechas y barra espaciadora, las notas ocultas (tecla N) y los colores y fuentes de `tokens.css`, sin colores sueltos (algunas medidas son propias de la diapositiva). Las imágenes van por ruta relativa.
+  - `docs/presentacion/diapositivas.pdf`: 5 páginas, exportado con Edge headless.
+  - La sección «Formato» del `.md` pasó de las tres opciones a lo elegido, con el comando para regenerar el PDF.
+  - Esta entrada. La 10.7 queda abierta: faltan las imágenes de la taza, la versión final del diagrama (10.2) y el ensayo cronometrado.
+- **Hallazgos**:
+  - La imagen `03-arquitectura-final.png` es del 8-dic y todavía dibuja `pipeline.py` y el notebook de Colab como «en curso», aunque ya están en `main` (PR #83 y #82). La diapositiva 2 necesita la versión final de la 10.2.
+  - Los 132 commits de `main` tienen como autor a Justin Barrios: lo único que distingue a un agente es el trailer. Hoy 100 llevan `Agente:` y los 32 sin trailer son 30 merges de PR y los 2 previos a la convención. Ningún commit es trabajo escrito a mano, y los 30 PR llevan `agente` y ninguno `humano`. El primer commit manual previsto es el de las fotos de referencia (3.1, abierta). La diapositiva 3 lo dice y deja una nota para el Director.
+  - El resumen de este log cortó sus cifras el 7-dic (98 commits, 23 PR, 33 entradas). Hoy son 132, 30 y 39 (sin contar esta). Se recuentan en la 10.5, el 10-dic; la diapositiva 4 ya usa las de hoy.
+  - Faltan la foto de la taza (3.1) y una captura del modelo en Blender o en el visor (9.3 o el ensayo). La web (7.3 y 7.4), la CLI (6.2), las mediciones formales (9.1 y 9.2), la verificación (9.7), el README y el CHANGELOG van marcados como pendientes.
+- **Verificación**:
+  - `uv run pytest` no pudo correr en el worktree: Windows (Control de aplicaciones) bloqueó el `pytest.exe` del entorno nuevo, error 4551. Con el Python del checkout principal: 1016 en verde, 2 omitidas, 3 deseleccionadas y 1 fallida, `test_importar_tsr_system_sin_torchmcubes_imageio_ni_rembg`. Esa prueba exige que `tsr` salga del `vendor/triposr` del propio árbol, y el `_conversor3d.pth` de ese entorno apunta al del checkout principal. Con `PYTHONPATH` en el `vendor/triposr` del worktree, el archivo pasa completo (8 de 8).
+  - Cada cifra se recontó con `git log`, `gh` y `rg` sobre `origin/main` en `e31ab5b`; los comandos están en la tabla final del archivo. Los 41 requisitos y 58 escenarios coinciden con el índice de la 10.1.
+  - El tiempo es una estimación por palabras (140 por minuto): las notas dan unos 3:18 y el plan suma 3:45. **Sin ensayar con cronómetro.**
+  - HTML: las 5 diapositivas a 1920×1080 px en el panel del navegador, las flechas, `#n` y las notas. Un primer PDF salió con 6 páginas por un elemento oculto que seguía ocupando lugar al imprimir; se corrigió y salen 5, de 1440×810 pt (1920×1080 px). El comando de regeneración documentado se probó y da el mismo tamaño.
+  - **Sin verificar**: las páginas del PDF como imágenes. No hay `pdftoppm`, el panel del navegador descarga los PDF y el modo auto bloqueó un script de PowerShell con `-ExecutionPolicy Bypass`, que no se rodeó. Se revisó la maquetación de impresión con una copia temporal del HTML (no commiteada) y la estructura del PDF; el Director debe abrir el PDF una vez. Tampoco que los diagramas se lean proyectados: miden 3200×2000 px y el texto interno queda chico.
+- **Revisión** (Revisor, vía el Orquestador): sin hallazgos que bloqueen; las cifras coinciden con el repo. Cuatro detalles corregidos: la nota de la diapositiva 2 pasó a futuro, porque la CLI y la web aún no están en `main`; la de la 4 se recortó de 116 a 97 palabras, para dejar holgura en sus 0:50; el `.md` aclara que solo los colores y las fuentes salen de los tokens, y esta entrada ya no cita las tres opciones de formato. El PDF se regeneró.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-09 · Desarrollador (tarea 6.2, CLI)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, con la 6.2 en la ruta crítica: detrás vienen la 6.3 (H3) y la 7.3. La sesión se cortó una vez por el límite de uso y siguió donde había quedado.
