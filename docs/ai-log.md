@@ -1079,6 +1079,25 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
+## 2026-12-09 · Documentador (tarea 10.7, diapositivas, borrador del contenido)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.7, issue [#51](https://github.com/JustinBr88/conversor3d/issues/51): el borrador del contenido de las diapositivas, con 5 como máximo para 4 minutos. Por cada una, el título, el contenido visible, la imagen, las notas del orador y el tiempo. Las cifras salen del repo, cada una con su fuente en un comentario, y lo que no existe va como pendiente. Sin generar `.pptx` ni PDF y sin instalar nada: el formato lo elige el Director. Commit, push y PR.
+- **Producido**:
+  - `docs/presentacion/diapositivas.md`: las 5 diapositivas (problema y outcome; arquitectura original y final; entregables; AI log y roles; cierre y paso a la demo), con 3:45 en total; las notas suman 477 palabras. Al final, la tabla de cifras con el comando de cada una y tres opciones de formato con su costo.
+  - Esta entrada. La 10.7 queda abierta: falta el formato, las imágenes de la taza y el ensayo cronometrado.
+- **Hallazgos**:
+  - La imagen `03-arquitectura-final.png` es del 8-dic y todavía dibuja `pipeline.py` y el notebook de Colab como «en curso», aunque ya están en `main` (PR #83 y #82). La diapositiva 2 necesita la versión final de la 10.2.
+  - Los 132 commits de `main` tienen como autor a Justin Barrios: lo único que distingue a un agente es el trailer. Hoy 100 llevan `Agente:` y los 32 sin trailer son 30 merges de PR y los 2 previos a la convención. Ningún commit es trabajo escrito a mano, y los 30 PR llevan `agente` y ninguno `humano`. El primer commit manual previsto es el de las fotos de referencia (3.1, abierta). La diapositiva 3 lo dice y deja una nota para el Director.
+  - El resumen de este log cortó sus cifras el 7-dic (98 commits, 23 PR, 33 entradas). Hoy son 132, 30 y 39 (sin contar esta). Se recuentan en la 10.5, el 10-dic; la diapositiva 4 ya usa las de hoy.
+  - Faltan la foto de la taza (3.1) y una captura del modelo en Blender o en el visor (9.3 o el ensayo). La web (7.3 y 7.4), la CLI (6.2), las mediciones formales (9.1 y 9.2), la verificación (9.7), el README y el CHANGELOG van marcados como pendientes.
+- **Verificación**:
+  - `uv run pytest` no pudo correr en el worktree: Windows (Control de aplicaciones) bloqueó el `pytest.exe` del entorno nuevo, error 4551. Con el Python del checkout principal: 1016 en verde, 2 omitidas, 3 deseleccionadas y 1 fallida, `test_importar_tsr_system_sin_torchmcubes_imageio_ni_rembg`. Esa prueba exige que `tsr` salga del `vendor/triposr` del propio árbol, y el `_conversor3d.pth` de ese entorno apunta al del checkout principal. Con `PYTHONPATH` en el `vendor/triposr` del worktree, el archivo pasa completo (8 de 8).
+  - Cada cifra se recontó con `git log`, `gh` y `rg` sobre `origin/main` en `e31ab5b`; los comandos están en la tabla final del archivo. Los 41 requisitos y 58 escenarios coinciden con el índice de la 10.1.
+  - El tiempo es una estimación por palabras (140 por minuto): las notas dan unos 3:24 y el plan suma 3:45. **Sin ensayar con cronómetro.**
+  - **Sin verificar**: que los diagramas se lean proyectados (miden 3200×2000 px), y las banderas de impresión a PDF de Edge de la opción A del formato.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
