@@ -8,20 +8,23 @@ con ``ConexionBloqueada``. Como ``main`` atrapa cualquier excepción, y una bibl
 tragarse esa y seguir, la fixture ``intentos_de_red`` anota cada intento antes de que se
 propague, y la prueba exige que no haya ninguno.
 
+Límite: ``sin_red`` es un parche de este proceso. No ve el proceso hijo de xatlas ni un socket
+abierto desde código nativo; la prueba con la red deshabilitada de verdad es la 9.4.
+
 Después recarga los cuatro archivos con trimesh y Pillow, lectores independientes del
-exportador, y comprueba que el modelo queda de pie: Y arriba, base en y = 0, dimensión mayor
-de ``dimension_max`` (1,0 m) y la altura es esa dimensión mayor. Que la taza sea más alta que
-ancha es una propiedad de la foto (1004 × 1599 px, de frente): si una rotación equivocada la
-acostara, la altura dejaría de ser la mayor.
+exportador, y comprueba que el modelo queda de pie: base en y = 0, dimensión mayor de
+``dimension_max`` (1,0 m), la altura es esa dimensión mayor (acostada no lo sería) y el interior
+claro de la taza queda arriba (boca abajo no lo estaría). No comprueba que esté derecha: hoy
+sale inclinada unos 20° hacia la cámara (``docs/compatibilidad.md``, sección 6.3).
 
 Corre aparte del CI (``addopts`` excluye el marcador ``integracion``)::
 
     CONVERSOR3D_MODELOS=<carpeta de modelos> uv run pytest -m integracion -k cli_sin_red -s
 
-Tarda unos 70 s en el i7 (``docs/mediciones.md``, sección 6.3), con la carga de rembg y de
-TripoSR incluida, y usa ``dir_modelos()``. Si falta la foto (``tests/datos/taza.jpg``,
-tarea 3.1) o algún archivo de modelo (tarea 3.3), se salta con un mensaje que lo nombra:
-un "skipped" no es un verde. Con ``-s`` imprime lo que salió.
+En el i7 tarda de 1 a 4 min según la carga de la PC (``docs/mediciones.md``, sección 6.3),
+con la carga de rembg y de TripoSR incluida, y usa ``dir_modelos()``. Si falta la foto
+(``tests/datos/taza.jpg``, tarea 3.1) o algún archivo de modelo (tarea 3.3), se salta con un
+mensaje que lo nombra: un "skipped" no es un verde. Con ``-s`` imprime lo que salió.
 """
 
 from __future__ import annotations
@@ -183,6 +186,14 @@ def test_cli_sin_red_convierte_la_taza_de_punta_a_punta(
     assert extension[1] == extension.max(), (
         f"el modelo no está de pie: extensión (x, y, z) = {np.round(extension, 4)}, y la "
         "altura (Y) debería ser la dimensión mayor"
+    )
+    # La caja no distingue arriba de abajo. El color sí: lo claro de la foto es el interior,
+    # que va arriba, y el ícono, que está a media altura.
+    color = glb.visual.to_color().vertex_colors[:, :3].astype(np.int16)[glb.faces].mean(axis=1)
+    claras = color[:, 0] > color[:, 2]  # más rojo que azul: la taza es azul
+    altura_clara = np.average(glb.triangles_center[claras, 1], weights=glb.area_faces[claras])
+    assert altura_clara > 0.6 * extension[1], (
+        f"lo claro está a y = {altura_clara:.2f}: ¿boca abajo?"
     )
 
     # El obj, con su mtl y su png, se lee igual que el glb, y la textura es la del png.
