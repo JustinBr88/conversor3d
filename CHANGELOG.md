@@ -2,12 +2,12 @@
 
 Cambios notables de conversor3d. El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0/), con la versión más reciente primero. Los tipos de cambio van en español: Añadido (`Added`), Cambiado (`Changed`) y Eliminado (`Removed`).
 
-> **Borrador del 2026-12-09**, con corte en `main` (`2f6539e`). Se cierra el 10-dic con el hito H5 y la etiqueta `v1.0.0` (tareas 10.4 y 10.10 de [`tasks.md`](openspec/changes/conversor-2d-3d/tasks.md)).
+> **Borrador del 2026-12-09**, con corte en `main` (`c482615`) más el PR que quita el MCP. Se cierra el 10-dic con el hito H5 y la etiqueta `v1.0.0` (tareas 10.4 y 10.10 de [`tasks.md`](openspec/changes/conversor-2d-3d/tasks.md)). Las etiquetas `v0.1.0`, `v0.2.0` y `v1.0.0` se crean en la 10.10; hasta entonces, los enlaces de las versiones no resuelven.
 
-**Autoría.** "Agente: rol" sale de los trailers `Agente:` de los commits de cada PR; los números entre paréntesis son las tareas de `tasks.md`. Al corte, todos los PR fusionados llevan la etiqueta `agente` y ninguno `humano`. Tres commits no muestran el trailer y tampoco son trabajo humano:
+**Autoría.** "Agente: rol" sale de los trailers `Agente:` de los commits de cada PR; los números entre paréntesis son las tareas de `tasks.md`. Al corte, todos los PR fusionados llevan la etiqueta `agente` y ninguno `humano`. Cuatro commits no muestran el trailer y tampoco son trabajo humano:
 
 - `2b1e5c2` y `fd3226c` son anteriores a la convención: los commiteó un agente, según el [AI log](docs/ai-log.md).
-- `5e7dc65` dice `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By` y git no lo lee como trailer.
+- `5e7dc65` y `1eefdaf` dicen `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By` y git no lo lee como trailer.
 
 ## [1.0.0] - sin publicar
 
@@ -15,15 +15,13 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 
 ### Pendiente antes de publicar
 
-- **Web:** conversión y paridad con la CLI (7.3), `app.py` (7.4) y verificaciones en el navegador (7.5).
-- **Pruebas con el modelo real:** fotos de referencia (3.1), criterio de la botella en la calibración de ejes (3.6), corrida en Colab con GPU (3.7) y conversión de punta a punta (6.3).
+- **Web:** `app.py` (7.4) y verificaciones en el navegador (7.5).
+- **Pruebas con el modelo real:** fotos de referencia (3.1), criterio de la botella en la calibración de ejes (3.6), corrida en Colab con GPU (3.7) y conversión de punta a punta con las otras dos fotos (6.3).
 - **Mediciones y QA:** CPU (9.1), GPU en Colab (9.2), compatibilidad del `.glb` y Blender (9.3), sin internet (9.4), instalación limpia y licencias finales (9.5), revisión integral (9.6) y verificación contra las specs (9.7).
 - **Documentos:** README (10.3); cierre de la arquitectura (10.2), del AI log (10.5) y de las diapositivas (10.7); temas de laboratorio (10.6) y guion de la demo (10.8).
-- **Publicación:** archivar el cambio SDD (10.9), y etiqueta y release `v1.0.0` (10.10).
+- **Publicación:** archivar el cambio SDD (10.9); crear las etiquetas `v0.1.0` (en `2b1e5c2`), `v0.2.0` (en `af212ef`) y `v1.0.0`, y publicar el release (10.10).
 - **Cierre de este archivo (10.4):** poner la fecha, sumar los PR fusionados después del corte y subir a `1.0.0` la versión de `pyproject.toml`, `conversor3d.__version__` y `uv.lock`, que hoy dicen `0.2.0`.
 
-> **Decisión pendiente (MCP):** el servidor MCP quedó fuera del plan, pero `pyproject.toml` todavía declara el comando `conversor3d-mcp` y el extra `[mcp]`, y `conversor3d/mcp_server.py` no existe. ¿Se quitan antes de publicar la 1.0.0?
->
 > **Decisión pendiente (licencias):** E1 y E2 de [`docs/licencias.md`](docs/licencias.md) no tienen respuesta registrada.
 
 ### Añadido
@@ -72,11 +70,13 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 #### CLI
 
 - Comando `conversor3d`, con valores por defecto y rangos en `--help`, progreso por etapas en stderr, salida apta para scripts y códigos 0, 1 y 2 (6.2). [#85](https://github.com/JustinBr88/conversor3d/pull/85) · Agente: Desarrollador
+- Prueba de integración sin red y primera medición de punta a punta con la foto de la taza (6.3, abierta). Límite conocido: si la foto se toma desde arriba, el modelo sale inclinado. [#89](https://github.com/JustinBr88/conversor3d/pull/89) · Agente: QA y Orquestador
 
 #### Web (parcial)
 
 - Eventos y regiones HTML de la interfaz, todavía sin Gradio (7.2). [#70](https://github.com/JustinBr88/conversor3d/pull/70) · Agente: Desarrollador
 - Tema de Gradio construido desde `tokens.css`, y `app.css` que solo usa sus variables (7.1). [#71](https://github.com/JustinBr88/conversor3d/pull/71) · Agente: Desarrollador
+- Conversión web por eventos, con la misma salida que la CLI (7.3). [#87](https://github.com/JustinBr88/conversor3d/pull/87) · Agente: Desarrollador
 
 #### CI
 
@@ -96,11 +96,15 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 
 - Plan recalendarizado para entregar el 10-dic. El servidor MCP (fase 8, RF-11), el horneado con moderngl (4.4) y el glTF Validator en pytest (5.3) quedan fuera. [#65](https://github.com/JustinBr88/conversor3d/pull/65) · Agente: Orquestador
 
+### Eliminado
+
+- El comando `conversor3d-mcp`, el extra `[mcp]` y la dependencia `mcp` del grupo dev: el servidor MCP no llegó a construirse. El mismo PR trae este CHANGELOG. [#88](https://github.com/JustinBr88/conversor3d/pull/88) · Agente: Documentador
+
 ## [0.2.0] - 2026-12-05
 
 Alcance v2 y diseño, todavía sin código de la aplicación.
 
-> **Decisión pendiente (qué cuenta como 0.2.0):** aquí entran el commit `fd3226c` (3-dic) y el PR de la planificación v2, y la fecha es la de su merge. El PR de plantillas e issues, del mismo día, quedó en la 1.0.0 porque abre la implementación. No hay etiquetas `v0.1.0` ni `v0.2.0`: ¿se crean?
+Reúne el commit `fd3226c` (3-dic) y el PR de la planificación v2, con la fecha de su merge. El PR de plantillas e issues, del mismo día, va en la 1.0.0 porque abre la implementación.
 
 ### Añadido
 
@@ -131,6 +135,6 @@ Planificación v1 con SDD en `openspec/`, sin código de la aplicación. [`2b1e5
 - Exploración, propuesta, specs (7 dominios, 30 requisitos y 51 escenarios), diseño y 38 tareas en 7 fases.
 - Configuración de Depth Anything V2 Small en `models/` y borrador de `pyproject.toml`.
 
-[1.0.0]: https://github.com/JustinBr88/conversor3d/compare/af212ef...main
-[0.2.0]: https://github.com/JustinBr88/conversor3d/compare/2b1e5c2...af212ef
-[0.1.0]: https://github.com/JustinBr88/conversor3d/commit/2b1e5c2
+[1.0.0]: https://github.com/JustinBr88/conversor3d/compare/v0.2.0...v1.0.0
+[0.2.0]: https://github.com/JustinBr88/conversor3d/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/JustinBr88/conversor3d/releases/tag/v0.1.0
