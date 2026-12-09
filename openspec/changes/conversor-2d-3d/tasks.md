@@ -194,6 +194,10 @@ Ya decididas, como referencia: criterio de licencias RNF-06 (2026-11-30); D1 Tri
   **Decisión del Director (2026-12-09):** aprobadas las tres decisiones de la 6.2 (#85), anotadas en design §3.4: (1) `ObservadorConsola` escribe `etapa: {etapa}` en stderr al empezar cada etapa, en el orden de `ETAPAS`, y stdout no cambia; (2) argparse habla en español en los mensajes comunes y no acepta abreviaturas (`allow_abbrev=False`); (3) en el resumen, las dimensiones van con hasta 6 decimales sin ceros de más y el tiempo con 1 decimal.
 - [ ] 6.3 [#29](https://github.com/JustinBr88/conversor3d/issues/29) **Primera conversión real de punta a punta** [demo]: `tests/integracion/test_cli_sin_red.py` ("CLI sin red": `conversor3d foto.jpg --salida out/` con `sin_red`, código 0 y los 4 archivos) y una corrida manual con las 3 fotos en el i7. Anotar en `docs/mediciones.md` el tiempo total y por etapa (preliminar) y en `docs/compatibilidad.md` las observaciones de calidad. Si supera 5 min en CPU, escalar al Director (bajar `mc_resolucion` o la textura por defecto, que RNF-02 permite) y ajustar el plan de la demo (10.8). **Hecho:** `uv run pytest -m integracion` en verde; los 4 archivos de cada foto se recargan con trimesh y la botella queda de pie (Y arriba). `[calidad, reconstruccion-3d, cli · RNF-01, RF-03, RF-09]`
   QA · dep. 6.2, 3.5, 3.6 · `test/29-integracion-cli` · 1,5 h · **H3**
+  **Sigue abierta (2026-12-09):**
+  - Lo hecho, con la taza: `test_cli_sin_red.py`, la corrida manual en frío y en caliente (no supera 5 min) y las dos secciones de `docs/`.
+  - Lo que falta: la botella y la tercera foto (3.1), y con ellas "la botella queda de pie".
+  - Para cerrarla, con las fotos: convertirlas con `conversor3d`, recargar sus 4 archivos con trimesh, completar `docs/mediciones.md` y `docs/compatibilidad.md` y correr `uv run pytest -m integracion`.
 
 ## Fase 7: Interfaz web porcelana y cuarzo (11,5 h, 6–10 dic)
 
