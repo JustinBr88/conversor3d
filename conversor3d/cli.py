@@ -238,8 +238,19 @@ def _imprimir(resultado: Resultado) -> None:
     """stdout de una conversión exitosa (design §3.4): cuatro rutas y el resumen."""
     archivos = resultado.archivos
     for ruta in (archivos.glb, archivos.obj, archivos.mtl, archivos.textura):
-        print(ruta)
-    print(_resumen(resultado), flush=True)
+        _linea(str(ruta))
+    _linea(_resumen(resultado))
+    sys.stdout.flush()
+
+
+def _linea(texto: str) -> None:
+    """Una línea de stdout. En Windows, redirigido, stdout usa la página de códigos local
+    y es estricto: un carácter que no entra sale como escape, sin tirar la conversión."""
+    try:
+        print(texto)
+    except UnicodeEncodeError:
+        codificacion = sys.stdout.encoding or "utf-8"
+        print(texto.encode(codificacion, "backslashreplace").decode(codificacion))
 
 
 def _fallar(mensaje: str, codigo: int) -> int:
@@ -294,7 +305,10 @@ def main(argv: Sequence[str] | None = None, deps: Dependencias | None = None) ->
             traceback.print_exc(file=sys.stderr)
         return _fallar(mensaje_error_inesperado(error), CODIGO_ERROR)
 
-    _imprimir(resultado)
+    try:
+        _imprimir(resultado)
+    except OSError:  # tubería cerrada (`| head`): los archivos ya están publicados
+        pass
     return CODIGO_EXITO
 
 

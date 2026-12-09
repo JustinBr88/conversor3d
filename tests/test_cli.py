@@ -145,6 +145,33 @@ def test_stdout_lleva_solo_las_rutas_y_el_resumen(
     assert all(linea.startswith("aviso: ") for linea in salida.err.splitlines())
 
 
+def test_una_ruta_fuera_de_la_pagina_de_codigos_no_tira_la_conversion(
+    archivo_imagen, imagen_sintetica, deps_falsas, monkeypatch, tmp_path
+):
+    """Windows, stdout redirigido: cp1252 estricto. La ruta sale con escapes y el código es 0."""
+    foto = archivo_imagen(imagen_sintetica(), "杯子.jpg")
+    crudo = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(crudo, encoding="cp1252"))
+
+    codigo = main([str(foto), "--salida", str(tmp_path / "out"), *RAPIDO], deps_falsas().deps)
+
+    lineas = crudo.getvalue().decode("cp1252").splitlines()
+    assert codigo == CODIGO_EXITO
+    assert lineas[0].endswith(r"\u676f\u5b50.glb")  # el escape, no el car\u00e1cter
+    assert RESUMEN.fullmatch(lineas[4])
+
+
+def test_una_tuberia_cerrada_no_cambia_el_codigo(foto, deps_falsas, monkeypatch, tmp_path):
+    class TuberiaCerrada(io.StringIO):
+        def write(self, texto):
+            raise BrokenPipeError(32, "Broken pipe")
+
+    monkeypatch.setattr(sys, "stdout", TuberiaCerrada())
+    codigo = main([str(foto), "--salida", str(tmp_path / "out"), *RAPIDO], deps_falsas().deps)
+    assert codigo == CODIGO_EXITO
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == sorted(ARCHIVOS_DE_FOTO)
+
+
 def test_salida_por_defecto_en_el_directorio_de_trabajo(foto, deps_falsas, monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     assert main(["foto.jpg", *RAPIDO], deps_falsas().deps) == CODIGO_EXITO
