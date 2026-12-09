@@ -1,6 +1,6 @@
 # Diapositivas: borrador del contenido
 
-> **Borrador del 2026-12-09** de la [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51). Es el **contenido** de las diapositivas, no el archivo: el formato lo elige el Director (ver [Formato](#formato-decisión-pendiente-del-director)). Las cifras salen de `main` en `e31ab5b` (2026-12-09) y se rehacen antes del ensayo con la [tabla del final](#cifras-y-cómo-rehacerlas).
+> **Borrador del 2026-12-09** de la [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51). Es el **contenido** de las diapositivas. Las diapositivas mismas están en [`diapositivas.html`](diapositivas.html), y su exportación, en [`diapositivas.pdf`](diapositivas.pdf), según el [formato elegido por el Director](#formato-elegido-por-el-director). Las cifras salen de `main` en `e31ab5b` (2026-12-09) y se rehacen antes del ensayo con la [tabla del final](#cifras-y-cómo-rehacerlas).
 
 La guía del curso pide una presentación de **4 minutos como máximo y 5 diapositivas como máximo**, y después la demo en vivo, que prepara la [tarea 10.8](https://github.com/JustinBr88/conversor3d/issues/52). El [índice de entregables](../entregables/00-indice.md) resume la guía. La presentación es el **lunes 14-dic a las 18:30**; la entrega del código y los documentos, el jueves 10-dic.
 
@@ -70,7 +70,7 @@ Cómo leer este archivo:
 |---|---|
 | ![Arquitectura original](../entregables/02-arquitectura.png) | ![Arquitectura final, borrador](../entregables/03-arquitectura-final.png) |
 
-- Son `docs/entregables/02-arquitectura.png` y `docs/entregables/03-arquitectura-final.png`, de 3200×2000 px. Con las dos lado a lado en una pantalla 16:9, el texto del diagrama queda ilegible desde el fondo del aula. Conviene **la final grande (unos dos tercios del ancho) y la original en miniatura**, con los cuatro cambios numerados sobre la final.
+- Son `docs/entregables/02-arquitectura.png` y `docs/entregables/03-arquitectura-final.png`, de 3200×2000 px. Con las dos lado a lado en una pantalla 16:9, el texto del diagrama queda ilegible desde el fondo del aula. En `diapositivas.html` va **la final grande y la original en miniatura**, con los cuatro cambios numerados debajo de la miniatura. Aun así, el texto interno del diagrama final no se lee proyectado: el orador señala las zonas, o el diagrama de la 10.2 se rehace con letra más grande.
 - ⚠ **La imagen 03 está desactualizada en dos puntos.** Es el borrador del 8-dic (`main` en `96ff924`) y todavía dibuja `pipeline.py` y el notebook de Colab punteados, «en curso»; los dos ya están en `main` (PR #83 y #82). <!-- fuente: docs/entregables/03-arquitectura-final.md, encabezado; git log origin/main: PR #82 y #83 --> Hay que reemplazarla por la versión final de la 10.2, que se cierra después de la 7.4.
 
 **Notas del orador**
@@ -184,19 +184,31 @@ Opcional, si sobra espacio: una captura de la lista de PR fusionados (`gh pr lis
 
 ---
 
-## Formato (decisión pendiente del Director)
+## Formato (elegido por el Director)
 
-La [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51) dice «formato a elección del Director; por defecto `.pptx` + PDF». Este borrador no generó ningún archivo de diapositivas: en este equipo no están python-pptx, pptxgenjs ni LibreOffice, y no se instaló nada. Sí hay Node y Edge. Opciones, de menor a mayor costo de descarga:
+**Formato elegido por el Director el 9-dic (en la sesión del Orquestador): HTML + PDF con Edge.** No se instaló nada. La [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51) decía «por defecto `.pptx` + PDF, a elección del Director».
 
-| Opción | Qué da | Costo | Riesgos |
-|---|---|---|---|
-| **A. HTML con export a PDF por Edge** | Una página HTML de 5 secciones a pantalla completa y su PDF (`msedge --headless --print-to-pdf`) | **Cero descargas.** Un agente la escribe (≈ 1,5 h de Documentador) y el Director la revisa | No es `.pptx`: si el profesor pide ese formato, no sirve sola. Las banderas de impresión de Edge **no se probaron**. Las notas del orador van en otra vista, no en la diapositiva |
-| **B. `.pptx` a mano en PowerPoint, Google Slides o Canva, desde este archivo** | El `.pptx` o el enlace, con las notas del orador en su campo | **Cero descargas.** ≈ 1 h del Director para copiar el texto y colocar las imágenes | El tiempo es del Director, no del agente. Si PowerPoint no está instalado, el PDF sale del servicio en línea |
-| **C. `.pptx` generado con python-pptx** (`uv run --with python-pptx`) o con pptxgenjs (`npm install`) | El `.pptx` con notas, imágenes y figuras desde un script | **Una descarga** (python-pptx trae lxml, entre otras dependencias; pptxgenjs, sus paquetes de npm) que **el Director tiene que aprobar**. ≈ 2 h de Documentador | Sin LibreOffice, el agente no puede abrir el `.pptx` para revisarlo ni exportar el PDF (no se verificó si hay PowerPoint en el equipo). El diseño sale de un script y se ve más rígido |
+- [`diapositivas.html`](diapositivas.html): una diapositiva por pantalla, 16:9 (1920×1080 px, escalada a la ventana).
+  - Avanza con las flechas, Re Pág, Av Pág o la barra espaciadora; Inicio y Fin saltan a los extremos, y `#3` en la dirección abre la diapositiva 3.
+  - **N** muestra u oculta las notas del orador, con su tiempo; están ocultas por defecto. **F** pone la pantalla completa.
+  - Los colores, las fuentes y las medidas son los tokens de [`tokens.css`](../diseno/interfaz/tokens.css) («Porcelana y cuarzo»), enlazados desde el HTML y sin ningún color suelto. Las imágenes son las de [`docs/entregables/`](../entregables/), por ruta relativa.
+  - Es un solo archivo, pero no se abre suelto: necesita `tokens.css` y las imágenes, así que se abre desde el repositorio clonado.
+- [`diapositivas.pdf`](diapositivas.pdf): 5 páginas de 1920×1080 px, una por diapositiva, sin las notas. Se regenera, desde la raíz del repositorio y en Git Bash, con:
 
-Recomendación del Documentador: **A como base**, porque no pide nada y deja un PDF para la entrega; y **C solo si el profesor exige un `.pptx`**, pidiendo la aprobación de la descarga entonces. Si prefiere diseñar a su gusto, **B**. Cualquiera de las tres parte de este mismo contenido: el texto, las notas y los tiempos no cambian.
+```bash
+"/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless --disable-gpu --no-pdf-header-footer --user-data-dir="$TEMP/edge-pdf" --print-to-pdf="$(pwd -W)/docs/presentacion/diapositivas.pdf" "file:///$(pwd -W)/docs/presentacion/diapositivas.html"
+```
 
-Pendiente en cualquier caso: las dos imágenes de la taza (foto y modelo) y la versión final del diagrama (10.2).
+`--user-data-dir` usa un perfil aparte, para no chocar con un Edge ya abierto. El HTML y el PDF repiten el texto, las cifras y las notas de este archivo: si una cifra cambia, se rehace aquí, en el HTML y en el PDF.
+
+**Qué se revisó, y qué no**
+
+- Del HTML: las cinco diapositivas a 1920×1080 px en el panel del navegador, las flechas, el salto por `#n` y el panel de notas.
+- Del PDF: su estructura, con 5 páginas de 1440×810 pt (los 1920×1080 px), y la maquetación de impresión, con una copia temporal del HTML que aplica las reglas de `@media print` en pantalla (cada diapositiva a su tamaño, sin notas y sin desbordes). La copia no se commiteó.
+- **Las páginas del PDF no se vieron como imágenes.** En este equipo no hay `pdftoppm` ni otro rasterizador, el panel del navegador descarga los PDF en vez de abrirlos y el modo auto bloqueó un script de PowerShell con `-ExecutionPolicy Bypass`, que no se rodeó. **El Director tiene que abrir el PDF una vez antes del ensayo.**
+- Sigue sin ensayarse con cronómetro, y quedan pendientes las dos imágenes de la taza y la versión final del diagrama (10.2).
+
+Opciones descartadas por ahora: un `.pptx` a mano en PowerPoint, Google Slides o Canva, y uno generado con python-pptx o pptxgenjs, que sí pide una descarga que el Director tendría que aprobar. Si el profesor exige `.pptx`, se vuelve a esta decisión.
 
 ---
 
