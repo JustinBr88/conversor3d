@@ -1139,6 +1139,42 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - Con PowerShell, si se canaliza stdout (`| Out-File`), una ruta con tildes puede verse mal según la página de códigos; en la consola se ve bien. `PYTHONUTF8=1` lo evita.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · Desarrollador (tarea 7.3, conversión web y paridad)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, con la 7.3 en la ruta crítica (detrás viene la 7.4, H4). La sesión se cortó una vez por el límite de uso, con el código ya commiteado, y siguió donde había quedado.
+- **Pedido**: tarea 7.3, issue [#32](https://github.com/JustinBr88/conversor3d/issues/32), con commit, push y PR: `web.convertir_web` según A21, sin tocar `pipeline.py` ni `cli.py` (había un PR abierto sobre el pipeline, #86) y sin importar gradio en `web.py`; ampliar `tests/test_web.py` y sumar la paridad CLI/web a `tests/test_cli.py`.
+- **Producido**:
+  - `conversor3d/web.py`:
+    - `ObservadorCola`: pone cada etapa y cada aviso en una `queue.SimpleQueue` como eventos, y no repite la etapa en curso;
+    - `convertir_web`: sin foto da "Primero elige una foto"; valida los parámetros antes de anunciar etapas; llama a `activar_offline()`; corre `preparar` en el generador y emite la etapa `recorte`, sus avisos y `EventoRecorte`; después corre `completar` en un `Thread` y emite cada etapa y cada aviso en el momento, hasta `EventoListo` o `EventoFallo`;
+    - nunca lanza: un `ErrorConversor` da su mensaje y la etapa en curso; otra excepción da "error interno (Tipo)", con la traza solo en el registro (`logging`, logger `conversor3d.web`).
+  - `tests/test_web.py`: 29 pruebas nuevas. Cubren:
+    - "Vista del recorte": cuando llega `EventoRecorte`, el reconstructor todavía no se cargó ni se usó, y la imagen es la de `preparar`;
+    - las etapas en el orden de `ETAPAS`, la secuencia completa sin avisos y que los avisos llegan en su etapa y son los de `Resultado`;
+    - que los eventos llegan en el momento: con `codificar` en pausa, la etapa y el aviso de CPU ya salieron;
+    - cada fila de la tabla de errores (imagen inexistente, sin objeto, pesos faltantes, malla vacía, memoria, salida no escribible, error imprevisto en `preparar` y en `completar`): un solo `EventoFallo` al final, con mensaje y etapa, sin escenas vivas ni hilos sueltos;
+    - sin foto, los parámetros fuera de rango y los enteros que llegan como `float`;
+    - cerrar el generador a mitad de camino espera al hilo.
+  - `tests/test_cli.py`: el escenario "Paridad con doble de prueba" (mismos nombres y triángulos, posiciones a 1e-6 en el glb y en el obj, textura idéntica píxel a píxel y, además, los mismos bytes) y que la CLI y la web anuncian las mismas etapas y avisos, en el mismo orden.
+  - `tasks.md`: la 7.3 marcada.
+- **Decisiones propias**:
+  - `convertir_web` anuncia `recorte` antes de llamar a `preparar`, que también la anuncia; `ObservadorCola` no repite la etapa en curso. Si no, el recorte en curso no se vería mientras dura, y la primera conversión del proceso tarda ahí unos 40 s por la carga de rembg (hallazgo de la 6.1).
+  - Los enteros que llegan como `1000.0` pasan a `int`; uno con decimales (`1500.5`) o un `bool` llegan tal cual a `validar_parametros`, que los rechaza: la web no redondea a escondidas (guía §8). `dimension_max` pasa a `float`, como en la CLI.
+  - Si el generador se cierra antes del final, espera a que termine el hilo de `completar`: así la cola de Gradio no empieza otra conversión con esta en curso (design §3.3). La conversión abandonada llega al final y publica sus archivos. El hilo es `daemon`, para que Ctrl+C cierre la app.
+  - La decisión 0.5 no se activó: la textura de la web y la de la CLI son idénticas píxel a píxel (xatlas es determinista, `docs/compatibilidad.md`, 1.6).
+- **Verificación**:
+  - `uv run pytest` completo: 1098 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`); después de los arreglos de la revisión, `test_ai_log`, `test_web` y `test_cli` otra vez: 211 en verde, sobre `0903b71` más los commits de la 7.3, sin cargar pesos (RNF-05). En el worktree, `uv run` funcionó sin el bloqueo 4551.
+  - ruff `check` (E501 a 100, F, B) limpio en las líneas nuevas; quedan dos E501 previos en `tests/test_web.py`, de la 7.2.
+  - Sin corrida manual con los pesos reales: la web con Gradio es de la 7.4.
+- **Revisión** (Revisor, skill `code-review` en medium): 5 hallazgos menores, ninguno bloqueante. Se corrigieron el docstring del módulo, que seguía diciendo que la conversión "llega después", cuatro líneas de más de 100 caracteres y la falta de esta entrada y de la marca en `tasks.md`. Los dos de concurrencia quedan como hallazgos para la 7.4.
+- **Hallazgos para la 7.4**:
+  - `convertir_web(ruta, triangulos, textura, dimension_max, deps=..., salida=...)` acepta lo que entregan `gr.File` (ruta en texto o `None`), `gr.Slider`, `gr.Radio` y `gr.Number` tal cual: no hace falta `precision=0`.
+  - Cada evento se traduce en componentes: `EventoEtapa` → `html_etapas(etapa)`; `EventoAviso` → `gr.Warning` (o la cinta, si es el de CPU); `EventoRecorte` → el medallón; `EventoListo` → visor, resumen, descargas y `html_etapas(None, completa=True)`; `EventoFallo` → `html_cinta("error", mensaje)` y `html_etapas(None, fallida=etapa)`. Con `etapa=None` (sin foto o parámetro inválido) no hay nodo que marcar.
+  - Si Gradio cierra el generador al cancelar, `close()` espera en `hilo.join()` hasta que termina `completar` (cerca de un minuto en CPU). Hay que verificar desde qué hilo lo cierra Gradio: si es el del bucle de eventos, la interfaz se congela mientras tanto.
+  - La traza de un error imprevisto sale por `logging` (logger `conversor3d.web`); sin configuración, Python la escribe en stderr.
+  - `app.py` también tiene que llamar a `activar_offline()` antes de importar gradio. `convertir_web` la vuelve a llamar, pero eso no alcanza para la importación de gradio.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)

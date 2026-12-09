@@ -1061,7 +1061,9 @@ def test_un_aviso_de_preparar_llega_antes_que_el_recorte(
 def test_sin_foto_pide_elegir_una(ruta, deps_falsas, tmp_path):
     falsas = deps_falsas()
 
-    eventos = list(convertir_web(ruta, 20_000, 1024, 1.0, deps=falsas.deps, salida=tmp_path / "out"))
+    salida = tmp_path / "out"
+
+    eventos = list(convertir_web(ruta, 20_000, 1024, 1.0, deps=falsas.deps, salida=salida))
 
     assert eventos == [EventoFallo("Primero elige una foto", None)]
     assert _sin_cargas(falsas)
@@ -1104,7 +1106,12 @@ def test_los_enteros_que_llegan_como_float_se_convierten(foto, deps_falsas, monk
     monkeypatch.setattr(web, "preparar", espia)
 
     eventos = _convertir(
-        foto, deps_falsas().deps, tmp_path / "out", triangulos=1000.0, textura=512.0, dimension_max=2
+        foto,
+        deps_falsas().deps,
+        tmp_path / "out",
+        triangulos=1000.0,
+        textura=512.0,
+        dimension_max=2,
     )
 
     assert isinstance(eventos[-1], EventoListo)
@@ -1170,7 +1177,8 @@ def test_malla_vacia(foto, deps_falsas, reconstructor_falso, tmp_path):
 
     eventos = _convertir(foto, falsas.deps, tmp_path / "out")
 
-    assert _fallo_final(eventos, falsas) == EventoFallo(str(ErrorGeometriaVacia()), "reconstruccion")
+    final = _fallo_final(eventos, falsas)
+    assert final == EventoFallo(str(ErrorGeometriaVacia()), "reconstruccion")
     assert _indice(eventos, EventoRecorte) < len(eventos) - 1  # el recorte ya se había mostrado
     assert not (tmp_path / "out").exists()
 

@@ -647,7 +647,8 @@ def test_la_cli_produce_los_mismos_archivos_que_el_pipeline(foto, deps_falsas, t
 def _vertices_obj(ruta: Path) -> np.ndarray:
     """Las posiciones ``v x y z`` de un ``.obj``, en orden."""
     lineas = ruta.read_text(encoding="utf-8").splitlines()
-    return np.array([[float(n) for n in linea.split()[1:4]] for linea in lineas if linea.startswith("v ")])
+    vertices = [linea.split()[1:4] for linea in lineas if linea.startswith("v ")]
+    return np.array(vertices, dtype=np.float64)
 
 
 def test_paridad_con_la_web(foto, deps_falsas, tmp_path):
@@ -677,9 +678,10 @@ def test_paridad_con_la_web(foto, deps_falsas, tmp_path):
     assert cli_obj.shape == web_obj.shape and len(cli_obj) > 0
     np.testing.assert_allclose(web_obj, cli_obj, rtol=0, atol=1e-6)
 
-    with Image.open(por_cli / "foto_textura.png") as cli_png, Image.open(
-        por_web / "foto_textura.png"
-    ) as web_png:
+    with (
+        Image.open(por_cli / "foto_textura.png") as cli_png,
+        Image.open(por_web / "foto_textura.png") as web_png,
+    ):
         assert cli_png.mode == web_png.mode and cli_png.size == web_png.size
         np.testing.assert_array_equal(np.asarray(web_png), np.asarray(cli_png))
 

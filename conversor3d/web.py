@@ -1,9 +1,10 @@
-"""Parte pura de la interfaz web: eventos y regiones HTML (design §3.5; spec interfaz-web).
+"""Parte pura de la interfaz web: conversión, eventos y regiones HTML (design §3.5).
 
 Este módulo **no importa gradio** (RNF-05): cada región es una función de datos a un
 fragmento de HTML, así la web se prueba sin navegador. ``app.py`` (tarea 7.4) mete
-esos fragmentos en ``gr.HTML``; ``convertir_web`` (tarea 7.3) llega después y produce
-los eventos de aquí.
+esos fragmentos en ``gr.HTML`` y traduce cada evento de ``convertir_web`` (tarea 7.3,
+A21) en actualizaciones de componentes. ``convertir_web`` usa ``pipeline``, que no
+carga torch ni rembg al importarse: los cargan las fábricas de ``Dependencias``.
 
 El marcado y los nombres de clase salen de la maqueta (``docs/diseno/interfaz/index.html``,
 guía §7 y §8): el CSS de ``app.css`` ya los conoce. Todo el HTML es XML bien formado.
