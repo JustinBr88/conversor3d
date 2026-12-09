@@ -877,6 +877,79 @@ def test_el_escape_no_depende_de_que_el_texto_sea_un_aviso_conocido():
         _sin_marcado_inyectado(html_resumen(_resultado(avisos=(Aviso(codigo, CARGA_HOSTIL),))))  # type: ignore[arg-type]
 
 
+# --- Losa del modelo, ficha y anuncio (tarea 7.4) ---------------------------------
+
+
+def test_vacio_es_el_titulo_de_la_maqueta():
+    raiz = _arbol(web.HTML_VACIO)
+
+    (vacio,) = _con_clase(raiz, "vacio")
+    (titulo,) = _con_clase(vacio, "vacio-titulo")
+    assert _texto(titulo) == "Tu foto,hecha pieza."  # "hecha pieza." va en su propia línea
+    assert "Blender" in _texto(vacio)
+
+
+@pytest.mark.parametrize(("indice", "etapa"), list(enumerate(ETAPAS)))
+def test_paso_cuenta_las_etapas_en_el_orden_de_etapas(indice: int, etapa: str):
+    assert web.texto_paso(etapa) == f"Etapa {indice + 1} de 5"  # type: ignore[arg-type]
+
+
+def test_en_curso_muestra_el_nombre_y_el_paso_y_lo_oculta_al_lector():
+    raiz = _arbol(web.html_en_curso("horneado"))
+
+    (bloque,) = _con_clase(raiz, "en-curso")
+    assert bloque.get("aria-hidden") == "true"  # lo dicen el anuncio y la lista de etapas
+    assert _texto(_con_clase(bloque, "en-curso-nombre")[0]) == "Horneado de textura"
+    assert _texto(_con_clase(bloque, "en-curso-paso")[0]) == "Etapa 4 de 5"
+
+
+def test_ficha_html_con_nombre_tamano_con_miles_y_formato():
+    html = web.html_ficha(FichaFoto("taza.jpg", 6000, 4000, "JPG"))
+
+    (ficha,) = _con_clase(_arbol(html), "ficha-foto")
+    assert ficha.find("b").text == "taza.jpg"  # type: ignore[union-attr]
+    assert [_texto(m) for m in _con_clase(ficha, "medida")] == ["6 000 × 4 000 px", "JPG"]
+
+
+def test_ficha_html_sin_ficha_no_dibuja_nada():
+    assert web.html_ficha(None) == ""
+
+
+def test_ficha_html_escapa_el_nombre_del_archivo():
+    html = web.html_ficha(FichaFoto(f"{CARGA_HOSTIL}.png", 10, 10, "PNG"))
+
+    _sin_marcado_inyectado(html)
+    assert _texto(_arbol(html)).startswith(f"{CARGA_HOSTIL}.png")
+
+
+def test_anuncio_es_una_region_viva_oculta_y_escapa_el_texto():
+    html = web.html_anuncio(f"Foto cargada: {CARGA_HOSTIL}.")
+
+    _sin_marcado_inyectado(html)
+    (anuncio,) = _arbol(html)
+    assert anuncio.get("aria-live") == "polite"
+    assert "visually-hidden" in anuncio.get("class", "").split()
+    assert _texto(anuncio) == f"Foto cargada: {CARGA_HOSTIL}."
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("  sin GPU CUDA: se usa CPU ", "Sin GPU CUDA: se usa CPU"),
+        ("Ya empieza con mayúscula", "Ya empieza con mayúscula"),
+        ("<b>no se escapa</b>", "<b>no se escapa</b>"),
+    ],
+)
+def test_texto_para_persona_recorta_y_pone_mayuscula_sin_escapar(texto: str, esperado: str):
+    assert web.texto_para_persona(texto) == esperado
+
+
+def test_texto_listo_da_los_triangulos_con_espacio_de_miles():
+    assert web.texto_listo(_resultado(triangulos=19_991)) == (
+        "Modelo listo: 19 991 triángulos. Los cuatro archivos se pueden descargar."
+    )
+
+
 # --- convertir_web (tarea 7.3, A21) -----------------------------------------------
 
 

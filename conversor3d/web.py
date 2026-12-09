@@ -610,3 +610,67 @@ def html_cinta(tipo: Literal["aviso", "error"], texto: str) -> str:
         encabezado, separador, resto = texto.partition(": ")
         cuerpo = f"<strong>{escape(encabezado)}:</strong> {escape(resto)}" if separador else escape(texto)
     return f'<div class="cinta cinta--{tipo}" role="{_ROL_CINTA[tipo]}"><p>{cuerpo}</p></div>'
+
+
+# --- Losa del modelo, ficha de la foto y anuncio (tarea 7.4) ----------------------
+
+HTML_VACIO: Final = (
+    '<div class="vacio"><p class="vacio-titulo">Tu foto,<span>hecha pieza.</span></p>'
+    "<p>El modelo aparece aquí, de pie y a escala, listo para Blender, un motor de juego "
+    "o la web.</p></div>"
+)
+"""El lugar del título en la losa del modelo, sin conversión (estados ``inicio`` y ``foto``)."""
+
+
+def html_en_curso(etapa: Etapa) -> str:
+    """El nombre de la etapa en grande y "Etapa k de 5", mientras convierte (guía §7).
+
+    Es ``aria-hidden``: el anuncio de ``app.py`` y la lista de ``html_etapas`` ya lo dicen.
+    """
+    return (
+        '<div class="en-curso" aria-hidden="true">'
+        f'<p class="en-curso-nombre">{NOMBRES_ETAPA[etapa]}</p>'
+        f'<p class="en-curso-paso">{texto_paso(etapa)}</p></div>'
+    )
+
+
+def texto_paso(etapa: Etapa) -> str:
+    """El paso de ``etapa`` en el orden de ``ETAPAS``: "Etapa 2 de 5"."""
+    return f"Etapa {ETAPAS.index(etapa) + 1} de {len(ETAPAS)}"
+
+
+def html_ficha(ficha: FichaFoto | None) -> str:
+    """La ficha de la foto cargada, debajo de la copia del cuenco: nombre, tamaño y formato.
+
+    Con espacio de miles (B18): "6 000 × 4 000 px". Sin ficha (cuenco vacío o un archivo
+    que no se pudo leer) devuelve ``""``.
+    """
+    if ficha is None:
+        return ""
+    return (
+        f'<p class="ficha-foto"><b>{escape(ficha.nombre)}</b> '
+        f'<span class="medida">{_miles(ficha.ancho)} × {_miles(ficha.alto)} px</span> '
+        f'<span class="medida">{escape(ficha.formato)}</span></p>'
+    )
+
+
+def html_anuncio(texto: str) -> str:
+    """El anuncio para el lector de pantalla (guía §8): texto oculto en un ``aria-live``."""
+    return f'<p class="visually-hidden" aria-live="polite">{escape(texto)}</p>'
+
+
+def texto_para_persona(texto: str) -> str:
+    """Un mensaje del núcleo listo para mostrar: sin espacios de más y con mayúscula inicial.
+
+    Es lo que hacen ``html_cinta`` y ``html_resumen`` con su texto; ``app.py`` lo usa en
+    los avisos emergentes (``gr.Warning``) y en el anuncio. No escapa.
+    """
+    return _con_mayuscula(texto.strip())
+
+
+def texto_listo(r: Resultado) -> str:
+    """El anuncio del final de una conversión, como en la maqueta (B18)."""
+    return (
+        f"Modelo listo: {_miles(r.triangulos)} triángulos. "
+        "Los cuatro archivos se pueden descargar."
+    )

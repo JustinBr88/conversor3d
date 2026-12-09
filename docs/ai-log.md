@@ -1205,6 +1205,68 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - `app.py` también tiene que llamar a `activar_offline()` antes de importar gradio. `convertir_web` la vuelve a llamar, pero eso no alcanza para la importación de gradio.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · Desarrollador (tarea 7.4, app.py y H4)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, para llegar a H4: la web convierte una foto de punta a punta. El contexto se compactó una vez y la sesión siguió donde había quedado.
+- **Pedido**: tarea 7.4, issue [#33](https://github.com/JustinBr88/conversor3d/issues/33), con commit, push y PR. Lo pedido:
+  - `app.py` en Gradio 6.17.3, conectado a `convertir_web`;
+  - pruebas sin pesos con `deps_falsas`;
+  - una corrida real con la taza en el navegador integrado;
+  - revisar lo que dejó abierto la 7.3: qué pasa al cancelar y si quedan temporales en `salida/`.
+- **Producido**:
+  - `app.py`:
+    - arranque en el orden de design §6.7. Primero `activar_offline()` y después `import gradio`. `cargar_estilo` arma el tema con `tema.construir_tema` y el CSS con `tokens.css + app.css`; sin `tokens.css`, o con un defecto, usa `gr.themes.Base()` y lo avisa en la consola. Siguen `gr.Blocks(analytics_enabled=False)`, la cola de 1 con Convertir en `concurrency_limit=1`, y `launch(server_name="127.0.0.1", share=False, allowed_paths=[salida], theme=…, css=…, footer_links=[])`;
+    - la pared de losas de la maqueta con componentes de Gradio. Tiene el cuenco `gr.File` con su copia y su ficha (A13), los tres ajustes, el medallón y el visor `Model3D`. Suma los cinco controles de la vista, la veta, el resumen y los cuatro `DownloadButton`;
+    - `traducir` lleva cada evento de `convertir_web` a cambios por nombre de región, que se prueban sin navegador. Con la misma forma: `al_cargar`, `al_subir`, `al_vaciar`, `elegir_otra_foto`, `al_cambiar_ajuste` y `mover_camara`. `advertir` es `gr.Warning` con título "Aviso" y el texto escapado;
+    - `Conversiones`: las conversiones van de a una y cancelar no congela la interfaz (ver Decisiones).
+  - `conversor3d/web.py`, sin gradio: `HTML_VACIO`, `html_en_curso`, `texto_paso`, `html_ficha`, `html_anuncio`, `texto_para_persona` y `texto_listo`.
+  - `app.css`: el titular, la cinta de CPU, los controles de la vista y el medallón van donde los pone la maqueta. Suma la ficha de la foto y `.otra-foto.hidden`.
+  - `tests/test_app.py`, con 43 casos:
+    - los escenarios "Valores por defecto" (sin `mc_resolucion` ni `foreground_ratio`), "Pesos faltantes al arrancar" (la ruta, sin traza y sin cargar nada), "Vista del recorte", "Resultado", "PC sin GPU", "Sin objeto" e "Imagen muy grande";
+    - la traducción de cada evento;
+    - la cola de 1 y el cierre a mitad de conversión: `close()` vuelve en menos de 1 s y la siguiente espera a la abandonada;
+    - `cargar_estilo` sin `tokens.css`, con un defecto y sin `app.css`;
+    - los argumentos de `launch` y los controles de la vista;
+    - en un proceso aparte, que `HF_HUB_OFFLINE` ya vale `1` cuando `app` pide gradio.
+  - `tests/test_web.py`: 15 casos de los textos nuevos.
+  - Documentos:
+    - la guía §10 anota el desvío A13 (decisión 0.3), los controles con nombre en texto y dónde van los avisos;
+    - `docs/compatibilidad.md` llena la fila V8 y suma dos hallazgos de Gradio;
+    - `tasks.md` marca la 7.4.
+- **Decisiones propias**:
+  - **Cancelar sin congelar.** Gradio 6.17.3 cierra el generador desde el hilo de su bucle de eventos: `SyncToAsyncIterator.aclose` llama a `iterator.close()`. Ahí `convertir_web` espera a `completar`, así que la interfaz se habría congelado hasta un minuto. `Conversiones` cierra `convertir_web` en un hilo `daemon` y un candado mantiene las conversiones de a una. Si llega otra mientras termina la abandonada, Convertir dice "Esperando a que termine la conversión anterior".
+  - **El medallón siempre montado.** Con `visible=False`, Gradio no llegaba a mostrar el recorte. Ahora solo cambia su valor, y `app.css` lo oculta cuando no hay imagen.
+  - **Los controles de la vista con nombre en texto.** `gr.Button` no acepta `aria-label`, así que no llevan los íconos de la maqueta. La pista baja a su propia línea para no tapar el medallón.
+  - **Los avisos emergentes.** Llevan el título "Aviso" (el de Gradio dice "Warning"). El texto va escapado porque Gradio lo muestra como HTML.
+  - **La cámara inicial** es (90°, 75°, 2,2 × la dimensión mayor): de frente y un poco desde arriba. **El pie** va sin los enlaces de Gradio (`footer_links=[]`).
+- **Verificación**:
+  - `uv run pytest` completo: 1180 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`), sin cargar pesos (RNF-05). Después de los últimos cambios (`advertir` y el largo de las líneas) se volvieron a correr `test_app`, `test_web`, `test_tema` y `test_ai_log`. ruff (E501 a 100, F, B) queda limpio en `app.py` y `tests/test_app.py`.
+  - Corrida real con `uv run python app.py`, los pesos de `models/` y CPU sin CUDA, en el navegador integrado a 1440×900:
+    - "Resultado" con `taza.jpg`: 19 991 triángulos y 0,94 × 1,00 × 0,88 m. Tardó 3 min 8 s en frío y 1 min 18 s en caliente. El medallón apareció a los 6 s y el modelo a los 78 s, de frente;
+    - "PC sin GPU": la cinta de CPU arriba a la izquierda, y la conversión termina;
+    - "Sin objeto" con un PNG transparente: "No se encontró un objeto en la foto", el nodo del recorte en rojo y "Elegir otra foto";
+    - "Imagen muy grande" con una foto de 6000×4000: el aviso "Imagen reducida: 6000×4000 → 4096×2731", y la conversión termina (19 993 triángulos en 1 min 9 s);
+    - cancelar: al recargar la pestaña a mitad de conversión, el servidor sigue respondiendo (unos 15 ms). La conversión abandonada termina y publica sus archivos, y la siguiente la espera. No quedan carpetas `.conversor3d-*` en `salida/`.
+  - Durante la sesión, el Director convirtió una foto propia en la misma app: 20 000 triángulos en 1 min 27 s, en CPU.
+- **Revisión** (Revisor, skill `code-review` en medium): 6 hallazgos menores, ninguno bloqueante.
+  - Corregidos dos: "Elegir otra foto" dejaba el recorte de la conversión fallida en el medallón, y esta entrada decía "pendiente".
+  - Quedan como están tres:
+    - un fallo antes de la primera etapa borra el modelo en vista, a propósito: si no, la cinta de error queda encima del modelo;
+    - `al_cargar` pregunta el dispositivo en cada carga, que es barato después del primer import de torch;
+    - una conversión que espera a la abandonada no tiene tiempo límite (riesgo bajo; ver el PR).
+  - Para la 7.5 (V7): el medallón se oculta con `:has()`, que Firefox soporta desde la 121.
+- **Hallazgos para la 7.5**:
+  - V1: el `gr.File` entrega la ruta de su caché con el nombre original (`taza.jpg`). Falta comparar el SHA-256.
+  - V3 y V4: en `listo`, `#convertir` tiene la clase `secondary` y el `DownloadButton` del `.glb` la clase `primary`.
+  - V7: Gradio oculta un componente con la clase `hidden`, y un `display` propio de `app.css` le gana. Pasó con "Elegir otra foto" y se corrigió con `.otra-foto.hidden`.
+  - V8: cumple (fila llena en `docs/compatibilidad.md`).
+  - V10: el anuncio `aria-live` es un `gr.HTML` que Gradio vuelve a crear en cada cambio; hay que probar si el lector de pantalla lo lee. El nombre accesible del cuenco queda en inglés ("Click to upload or drop files"), aunque el texto visible sale en español.
+  - La rueda del mouse sobre el visor acerca el modelo y no mueve la página.
+  - El cuenco muestra el nombre, el peso y el botón "Limpiar" de Gradio. El slider trae un botón "Reset to default value", en inglés.
+  - Un `DownloadButton` vacío usa `disabled`, no `aria-disabled`.
+  - Con Ctrl+C durante la exportación puede quedar una carpeta `.conversor3d-*` en `salida/` (límite C1): no se probó.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
