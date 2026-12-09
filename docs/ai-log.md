@@ -1109,6 +1109,66 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - Esta entrada, que faltaba.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · Documentador (tarea 10.7, diapositivas, borrador del contenido)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.7, issue [#51](https://github.com/JustinBr88/conversor3d/issues/51): el borrador del contenido de las diapositivas, con 5 como máximo para 4 minutos. Por cada una, el título, el contenido visible, la imagen, las notas del orador y el tiempo. Las cifras salen del repo, cada una con su fuente en un comentario, y lo que no existe va como pendiente. Sin generar `.pptx` ni PDF y sin instalar nada: el formato lo elige el Director. Commit, push y PR. Después, el Orquestador trasladó la elección del Director («HTML + PDF con Edge», del 9-dic, en la sesión del Orquestador) y pidió sumar al mismo PR el HTML y el PDF.
+- **Producido**:
+  - `docs/presentacion/diapositivas.md`: las 5 diapositivas (problema y outcome; arquitectura original y final; entregables; AI log y roles; cierre y paso a la demo), con 3:45 en total; las notas suman 462 palabras. Al final, la tabla de cifras con el comando de cada una.
+  - `docs/presentacion/diapositivas.html`: las 5 diapositivas a 1920×1080 px, con flechas y barra espaciadora, las notas ocultas (tecla N) y los colores y fuentes de `tokens.css`, sin colores sueltos (algunas medidas son propias de la diapositiva). Las imágenes van por ruta relativa.
+  - `docs/presentacion/diapositivas.pdf`: 5 páginas, exportado con Edge headless.
+  - La sección «Formato» del `.md` pasó de las tres opciones a lo elegido, con el comando para regenerar el PDF.
+  - Esta entrada. La 10.7 queda abierta: faltan las imágenes de la taza, la versión final del diagrama (10.2) y el ensayo cronometrado.
+- **Hallazgos**:
+  - La imagen `03-arquitectura-final.png` es del 8-dic y todavía dibuja `pipeline.py` y el notebook de Colab como «en curso», aunque ya están en `main` (PR #83 y #82). La diapositiva 2 necesita la versión final de la 10.2.
+  - Los 132 commits de `main` tienen como autor a Justin Barrios: lo único que distingue a un agente es el trailer. Hoy 100 llevan `Agente:` y los 32 sin trailer son 30 merges de PR y los 2 previos a la convención. Ningún commit es trabajo escrito a mano, y los 30 PR llevan `agente` y ninguno `humano`. El primer commit manual previsto es el de las fotos de referencia (3.1, abierta). La diapositiva 3 lo dice y deja una nota para el Director.
+  - El resumen de este log cortó sus cifras el 7-dic (98 commits, 23 PR, 33 entradas). Hoy son 132, 30 y 39 (sin contar esta). Se recuentan en la 10.5, el 10-dic; la diapositiva 4 ya usa las de hoy.
+  - Faltan la foto de la taza (3.1) y una captura del modelo en Blender o en el visor (9.3 o el ensayo). La web (7.3 y 7.4), la CLI (6.2), las mediciones formales (9.1 y 9.2), la verificación (9.7), el README y el CHANGELOG van marcados como pendientes.
+- **Verificación**:
+  - `uv run pytest` no pudo correr en el worktree: Windows (Control de aplicaciones) bloqueó el `pytest.exe` del entorno nuevo, error 4551. Con el Python del checkout principal: 1016 en verde, 2 omitidas, 3 deseleccionadas y 1 fallida, `test_importar_tsr_system_sin_torchmcubes_imageio_ni_rembg`. Esa prueba exige que `tsr` salga del `vendor/triposr` del propio árbol, y el `_conversor3d.pth` de ese entorno apunta al del checkout principal. Con `PYTHONPATH` en el `vendor/triposr` del worktree, el archivo pasa completo (8 de 8).
+  - Cada cifra se recontó con `git log`, `gh` y `rg` sobre `origin/main` en `e31ab5b`; los comandos están en la tabla final del archivo. Los 41 requisitos y 58 escenarios coinciden con el índice de la 10.1.
+  - El tiempo es una estimación por palabras (140 por minuto): las notas dan unos 3:18 y el plan suma 3:45. **Sin ensayar con cronómetro.**
+  - HTML: las 5 diapositivas a 1920×1080 px en el panel del navegador, las flechas, `#n` y las notas. Un primer PDF salió con 6 páginas por un elemento oculto que seguía ocupando lugar al imprimir; se corrigió y salen 5, de 1440×810 pt (1920×1080 px). El comando de regeneración documentado se probó y da el mismo tamaño.
+  - **Sin verificar**: las páginas del PDF como imágenes. No hay `pdftoppm`, el panel del navegador descarga los PDF y el modo auto bloqueó un script de PowerShell con `-ExecutionPolicy Bypass`, que no se rodeó. Se revisó la maquetación de impresión con una copia temporal del HTML (no commiteada) y la estructura del PDF; el Director debe abrir el PDF una vez. Tampoco que los diagramas se lean proyectados: miden 3200×2000 px y el texto interno queda chico.
+- **Revisión** (Revisor, vía el Orquestador): sin hallazgos que bloqueen; las cifras coinciden con el repo. Cuatro detalles corregidos: la nota de la diapositiva 2 pasó a futuro, porque la CLI y la web aún no están en `main`; la de la 4 se recortó de 116 a 97 palabras, para dejar holgura en sus 0:50; el `.md` aclara que solo los colores y las fuentes salen de los tokens, y esta entrada ya no cita las tres opciones de formato. El PDF se regeneró.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-09 · Desarrollador (tarea 6.2, CLI)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, con la 6.2 en la ruta crítica: detrás vienen la 6.3 (H3) y la 7.3. La sesión se cortó una vez por el límite de uso y siguió donde había quedado.
+- **Pedido**: tarea 6.2, issue [#28](https://github.com/JustinBr88/conversor3d/issues/28), con commit, push y PR: `conversor3d/cli.py` sobre el pipeline de la 6.1, sin tocar `pipeline.py`, y `tests/test_cli.py` con `main(argv, deps)`.
+- **Producido**:
+  - `conversor3d/cli.py`:
+    - `main(argv, deps) -> int`, con los códigos 0, 1 y 2;
+    - argparse con las opciones de la spec cli y `--depurar`. La ayuda se genera desde `Parametros()` y `texto_rango`, sin números escritos a mano;
+    - `validar_parametros` antes de `activar_offline()` y de `dependencias_reales()`: un rango inválido sale con 2 sin tocar nada;
+    - `ObservadorConsola`: `etapa: {etapa}` y `aviso: {texto}` en stderr en el momento, con `flush`;
+    - stdout apto para scripts (B18): las cuatro rutas y `triangulos=… dimensiones_m=x,y,z dispositivo=… tiempo_s=…`;
+    - `if __name__ == "__main__"`, para `python -m conversor3d.cli`. El entry point de `pyproject.toml` ya apuntaba a `cli:main`.
+  - `tests/test_cli.py`: 50 pruebas. Cubren:
+    - "Conversión por defecto", "Sin GPU", "Formato no admitido" (BMP y archivo dañado) y "Rango inválido" (los cuatro casos de la spec, más NaN e infinito);
+    - cada fila de la tabla de errores (imagen inexistente, sin objeto, pesos faltantes con dobles y con `dependencias_reales`, memoria en CPU y en CUDA, salida no escribible), la malla vacía y los errores de sintaxis de argparse;
+    - `--help` con opciones, valores por defecto y rangos, y que la ayuda cambia si cambian `Parametros` o `RANGOS`;
+    - que la CLI produce los mismos bytes que `convertir`, que las opciones llegan al pipeline con su tipo y que importar la CLI no carga torch, gradio ni mcp.
+  - `tasks.md`: la 6.2 marcada, con la decisión del Director; design §3.4, con la misma decisión.
+- **Decisiones propias** (las tres primeras, aprobadas por el Director el 9-dic en la sesión del Orquestador; están en design §3.4):
+  - Progreso por etapas en stderr (`etapa: {etapa}`, en el orden de `ETAPAS`), con stdout sin cambios. Design §3.4 limitaba stderr a avisos y errores, y en CPU quedaba casi un minuto sin salida después del aviso de CPU. En la primera versión del PR las etapas no se mostraban; se sumaron con la aprobación.
+  - argparse habla en español en lo común (uso, tipo inválido, falta un valor, argumentos que faltan o sobran) y no acepta abreviaturas de opciones (`allow_abbrev=False`).
+  - Formato del resumen: las dimensiones van con hasta 6 decimales, sin ceros de más; el tiempo, con 1 decimal.
+  - `--depurar` muestra la traza solo de los errores imprevistos: un `ErrorConversor` nunca la muestra (design §2.5).
+- **Verificación**:
+  - `uv run pytest` completo: 1067 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`), sobre `e31ab5b` más los commits de la 6.2, sin cargar pesos (RNF-05).
+  - ruff (`check`, con E501, y `format --check`; líneas de 100) limpio en los dos archivos.
+  - Prueba de mutación a mano sobre `cli.py`: las pruebas mataron los 11 defectos sembrados. Al principio sobrevivía "dimensiones con 2 decimales", porque la icoesfera mide lo mismo en los tres ejes; la prueba de stdout ahora usa un elipsoide con factores irracionales.
+  - Corrida manual con `uv run conversor3d taza.jpg --salida …`, los pesos reales (`CONVERSOR3D_MODELOS` apuntando a `models/`, solo lectura) y la foto de la taza, en CPU. La foto y la salida no se commitearon. Código 0, las cuatro rutas y `triangulos=19991 dimensiones_m=0.94449,1,0.877243 dispositivo=cpu tiempo_s=70.3`, con el aviso de CPU en stderr. Es la primera conversión del proceso, con las cargas de rembg y de TripoSR incluidas; las medidas coinciden con las de la 6.1. El glb se recarga con trimesh: 19 991 caras. Una primera corrida se cortó con la sesión, sin dejar archivos.
+  - No se corrió `uv build`.
+- **Revisión** (Revisor, skill `code-review` en medium): tres hallazgos menores, corregidos. En Windows, un stdout redirigido usa la página de códigos local de forma estricta, y una ruta con caracteres fuera de ella tiraba la CLI con traza y código 1 después de publicar los archivos: ahora esos caracteres salen como escapes. Una tubería cerrada (`| head`) ya no cambia el código 0. Faltaba esta entrada.
+- **Hallazgos para la 6.3 y la 7.3**:
+  - La 6.3 puede llamar a `main([...])` en proceso o correr `conversor3d` en un subproceso: las dos vías están probadas.
+  - Para la paridad de la 7.3, `test_la_cli_produce_los_mismos_archivos_que_el_pipeline` muestra que la CLI no agrega nada a `convertir`: los mismos bytes con los dobles. Basta comparar la web con `convertir`.
+  - Con PowerShell, si se canaliza stdout (`| Out-File`), una ruta con tildes puede verse mal según la página de códigos; en la consola se ve bien. `PYTHONUTF8=1` lo evita.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
