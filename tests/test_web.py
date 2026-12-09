@@ -1,16 +1,23 @@
-"""Regiones HTML de la web: la parte pura de ``web.py`` (tarea 7.2, spec interfaz-web).
+"""La parte pura de ``web.py``: regiones HTML (tarea 7.2) y conversión (tarea 7.3).
 
-Cubre RF-08 y RF-10, la guía §7 (estados) y §8 (accesibilidad) y B18 (números). Todo
-se prueba sin Gradio y sin navegador: cada región es un fragmento de HTML que se
-parsea como XML (el HTML que escribe ``web.py`` es XML bien formado), así las
-pruebas miran elementos y atributos y no cadenas sueltas. Las convenciones de números
-y de marcado salen de la maqueta (``docs/diseno/interfaz/index.html``).
+Cubre RF-02, RF-08 y RF-10 (spec interfaz-web), la guía §7 (estados) y §8
+(accesibilidad) y B18 (números). Todo se prueba sin Gradio y sin navegador:
+
+- cada región es un fragmento de HTML que se parsea como XML (el HTML que escribe
+  ``web.py`` es XML bien formado), así las pruebas miran elementos y atributos y no
+  cadenas sueltas. Las convenciones de números y de marcado salen de la maqueta
+  (``docs/diseno/interfaz/index.html``);
+- ``convertir_web`` (A21) corre con los dobles de ``conftest.py`` (``deps_falsas`` y
+  ``reconstructor_falso``), sin pesos ni red (RNF-05); las conversiones completas usan
+  xatlas de verdad, en su proceso hijo. La paridad con la CLI está en ``test_cli.py``.
 """
 
 import dataclasses
+import os
 import re
 import subprocess
 import sys
+import threading
 import typing
 import xml.etree.ElementTree as ET
 from collections.abc import Callable
@@ -20,13 +27,27 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from conversor3d.errores import aviso_cpu, aviso_reduccion
+from conversor3d import web
+from conversor3d.errores import (
+    ErrorEntrada,
+    ErrorGeometriaVacia,
+    ErrorMemoria,
+    ErrorModelo,
+    ErrorParametro,
+    ErrorSinObjeto,
+    aviso_cpu,
+    aviso_reduccion,
+)
+from conversor3d.modelos import VARIABLE_REMBG, VARIABLES_OFFLINE
+from conversor3d.pipeline import preparar
 from conversor3d.tipos import (
     ETAPAS,
     ArchivoModelo,
     Archivos,
     Aviso,
     EstadoModelos,
+    Malla,
+    Parametros,
     Resultado,
     Tiempos,
 )
@@ -40,6 +61,8 @@ from conversor3d.web import (
     EventoRecorte,
     EventoWeb,
     FichaFoto,
+    ObservadorCola,
+    convertir_web,
     ficha_foto,
     html_cinta,
     html_entorno,
@@ -50,6 +73,23 @@ from conversor3d.web import (
 PESADAS = ("torch", "gradio", "mcp", "rembg", "transformers")
 ORIENTACION = 0x0112  # etiqueta EXIF Orientation
 CARGA_HOSTIL = '<img src=x onerror=alert(1)><script>alert("x")</script>&"\''
+
+RAPIDO: typing.Final = {"triangulos": 1000, "textura": 512, "dimension_max": 1.0}
+"""Con la icoesfera de 1 280 caras del doble: decima a ≈ 1 000 y hornea a 512 px."""
+
+ARCHIVOS_DE_FOTO = ("foto.glb", "foto.obj", "foto.mtl", "foto_textura.png")
+
+
+@pytest.fixture(autouse=True)
+def entorno_limpio(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``convertir_web`` llama a ``activar_offline``, que escribe ``os.environ``.
+
+    Como en ``test_cli.py``: ``setenv`` antes de ``delenv`` hace que ``monkeypatch``
+    anote cada variable aunque no exista, y al terminar la borra o la restituye.
+    """
+    for nombre in (*VARIABLES_OFFLINE, VARIABLE_REMBG):
+        monkeypatch.setenv(nombre, "temporal")
+        monkeypatch.delenv(nombre)
 
 
 # --- Ayudas -----------------------------------------------------------------------
@@ -835,6 +875,405 @@ def test_el_escape_no_depende_de_que_el_texto_sea_un_aviso_conocido():
     # El código del aviso no se usa para decidir qué se escapa: todo texto se escapa.
     for codigo in ("cpu", "reduccion", "varios_objetos", "pocos_triangulos"):
         _sin_marcado_inyectado(html_resumen(_resultado(avisos=(Aviso(codigo, CARGA_HOSTIL),))))  # type: ignore[arg-type]
+
+
+# --- convertir_web (tarea 7.3, A21) -----------------------------------------------
+
+
+@pytest.fixture
+def foto(archivo_imagen, imagen_sintetica) -> Path:
+    """``foto.jpg``: RGB de 800 × 600 con un círculo, sin alfa (usa la quita de fondo)."""
+    return archivo_imagen(imagen_sintetica(), "foto.jpg")
+
+
+def _convertir(ruta: object, deps: object, salida: Path, **parametros: object) -> list[EventoWeb]:
+    """Todos los eventos de ``convertir_web``, con ``RAPIDO`` salvo lo que cambie ``parametros``.
+
+    También comprueba que la conversión no deja hilos vivos: cuando el generador termina,
+    el hilo de ``completar`` ya terminó (de a una conversión, design §3.3).
+    """
+    valores = {**RAPIDO, **parametros}
+    antes = set(threading.enumerate())
+    eventos = list(
+        convertir_web(
+            None if ruta is None else str(ruta),
+            valores["triangulos"],
+            valores["textura"],
+            valores["dimension_max"],
+            deps=deps,
+            salida=salida,
+        )
+    )
+    assert set(threading.enumerate()) <= antes
+    return eventos
+
+
+def _etapas_emitidas(eventos: list[EventoWeb]) -> list[str]:
+    return [e.etapa for e in eventos if isinstance(e, EventoEtapa)]
+
+
+def _indice(eventos: list[EventoWeb], tipo: type) -> int:
+    (indice,) = [i for i, e in enumerate(eventos) if isinstance(e, tipo)]  # exactamente uno
+    return indice
+
+
+def _sin_cargas(falsas) -> bool:
+    """No se cargó ningún modelo: ni la quita de fondo ni el reconstructor."""
+    return falsas.cargas == 0 and falsas.cargas_quitador == 0 and not falsas.reconstructor.registro
+
+
+def _fallo_final(eventos: list[EventoWeb], falsas) -> EventoFallo:
+    """Lo común a toda conversión fallida; devuelve su ``EventoFallo``.
+
+    Un solo evento final, al final; las etapas anunciadas, en el orden de ``ETAPAS``; el
+    fallo nombra la última anunciada (``None`` si no se anunció ninguna); y ninguna
+    escena queda viva.
+    """
+    *antes, final = eventos
+    assert isinstance(final, EventoFallo)
+    assert not any(isinstance(e, (EventoListo, EventoFallo)) for e in antes)
+    etapas = _etapas_emitidas(eventos)
+    assert etapas == list(ETAPAS[: len(etapas)])
+    assert final.etapa == (etapas[-1] if etapas else None)
+    assert falsas.reconstructor.vivas() == 0
+    return final
+
+
+# Escenario "Vista del recorte" (RF-02) y orden de los eventos
+
+
+def test_vista_del_recorte_antes_de_reconstruir(foto, deps_falsas, tmp_path):
+    """Escenario "Vista del recorte": el recorte aparece antes que el modelo 3D.
+
+    Cuando llega ``EventoRecorte``, el reconstructor todavía no se cargó ni se usó: la
+    imagen preparada se muestra antes de que empiece la reconstrucción.
+    """
+    falsas = deps_falsas()
+    al_recibir_el_recorte = []
+    eventos = []
+    for evento in convertir_web(str(foto), **RAPIDO, deps=falsas.deps, salida=tmp_path / "out"):
+        if isinstance(evento, EventoRecorte):
+            al_recibir_el_recorte.append((falsas.cargas, falsas.reconstructor.metodos()))
+        eventos.append(evento)
+
+    recorte = _indice(eventos, EventoRecorte)
+    assert recorte < eventos.index(EventoEtapa("reconstruccion")) < _indice(eventos, EventoListo)
+    assert al_recibir_el_recorte == [(0, [])]
+    imagen = eventos[recorte].imagen
+    assert imagen.shape == (512, 512, 3) and imagen.dtype == np.uint8
+    esperada = preparar(foto, Parametros(**RAPIDO), deps_falsas().deps).imagen
+    np.testing.assert_array_equal(imagen, esperada)  # la imagen preparada, tal cual
+
+
+def test_las_etapas_salen_en_el_orden_de_etapas(foto, deps_falsas, tmp_path):
+    eventos = _convertir(foto, deps_falsas().deps, tmp_path / "out")
+
+    assert _etapas_emitidas(eventos) == list(ETAPAS)
+    assert isinstance(eventos[-1], EventoListo)
+
+
+def test_secuencia_completa_de_una_conversion_sin_avisos(foto, deps_falsas, tmp_path):
+    """Con CUDA y sin reducir ni simplificar de menos, no hay avisos: solo etapas."""
+    eventos = _convertir(foto, deps_falsas(dispositivo="cuda").deps, tmp_path / "out")
+
+    assert eventos[0] == EventoEtapa("recorte")
+    assert isinstance(eventos[1], EventoRecorte)
+    assert eventos[2:-1] == [EventoEtapa(etapa) for etapa in ETAPAS[1:]]
+    assert isinstance(eventos[-1], EventoListo)
+
+
+def test_listo_trae_el_resultado_con_los_cuatro_archivos(foto, deps_falsas, tmp_path):
+    salida = tmp_path / "out"
+
+    eventos = _convertir(foto, deps_falsas().deps, salida, dimension_max=2.5)
+
+    resultado = eventos[-1].resultado
+    assert resultado.nombre == "foto"
+    assert sorted(p.name for p in salida.iterdir()) == sorted(ARCHIVOS_DE_FOTO)
+    archivos = (resultado.archivos.glb, resultado.archivos.obj, resultado.archivos.mtl)
+    for ruta, nombre in zip((*archivos, resultado.archivos.textura), ARCHIVOS_DE_FOTO, strict=True):
+        assert ruta.is_absolute() and ruta.samefile(salida / nombre)
+    assert max(resultado.dimensiones) == pytest.approx(2.5)
+    assert resultado.dispositivo == "cpu"
+
+
+def test_cada_evento_llega_en_el_momento_y_no_al_terminar(
+    foto, deps_falsas, reconstructor_falso, tmp_path
+):
+    """``completar`` corre en otro hilo (A21): la etapa ``reconstruccion`` y el aviso de CPU
+    llegan mientras el motor todavía está en ``codificar``, no al final de la conversión."""
+    seguir = threading.Event()
+    esperas = []
+
+    class EnPausa(reconstructor_falso):
+        def codificar(self, imagen):
+            esperas.append(seguir.wait(timeout=10))
+            return super().codificar(imagen)
+
+    falsas = deps_falsas(EnPausa())
+    vistos = []
+    for evento in convertir_web(str(foto), **RAPIDO, deps=falsas.deps, salida=tmp_path / "out"):
+        vistos.append(evento)
+        if evento == EventoAviso(aviso_cpu()):
+            assert EventoEtapa("reconstruccion") in vistos
+            assert falsas.reconstructor.metodos() == []  # codificar sigue en pausa
+            seguir.set()
+
+    assert esperas == [True]  # la pausa terminó por el evento, no por el tiempo
+    assert isinstance(vistos[-1], EventoListo)
+
+
+# Avisos (RF-10)
+
+
+def test_los_avisos_llegan_en_su_etapa_y_son_los_del_resultado(foto, deps_falsas, tmp_path):
+    # 20 000 contra la icoesfera de 1 280 caras: el aviso de pocos triángulos.
+    eventos = _convertir(foto, deps_falsas().deps, tmp_path / "out", triangulos=20_000)
+
+    avisos = [e.aviso for e in eventos if isinstance(e, EventoAviso)]
+    assert avisos == list(eventos[-1].resultado.avisos)
+    assert [a.codigo for a in avisos] == ["cpu", "pocos_triangulos"]
+    cpu = eventos.index(EventoAviso(aviso_cpu()))
+    assert eventos[cpu - 1] == EventoEtapa("reconstruccion")  # al empezar la reconstrucción
+    (pocos,) = [i for i, e in enumerate(eventos) if e == EventoAviso(avisos[1])]
+    simplificacion = eventos.index(EventoEtapa("simplificacion"))
+    assert simplificacion < pocos < eventos.index(EventoEtapa("horneado"))
+
+
+def test_un_aviso_de_preparar_llega_antes_que_el_recorte(
+    archivo_imagen, imagen_sintetica, deps_falsas, tmp_path
+):
+    grande = archivo_imagen(imagen_sintetica(4200, 600), "grande.png")
+
+    eventos = _convertir(grande, deps_falsas(dispositivo="cuda").deps, tmp_path / "out")
+
+    assert eventos[0] == EventoEtapa("recorte")
+    assert isinstance(eventos[1], EventoAviso) and eventos[1].aviso.codigo == "reduccion"
+    assert "4200×600 → 4096×" in eventos[1].aviso.texto
+    assert isinstance(eventos[2], EventoRecorte)
+    assert eventos[-1].resultado.avisos == (eventos[1].aviso,)
+
+
+# Sin foto y parámetros (B17; hallazgos de la 6.1)
+
+
+@pytest.mark.parametrize("ruta", [None, ""])
+def test_sin_foto_pide_elegir_una(ruta, deps_falsas, tmp_path):
+    falsas = deps_falsas()
+
+    eventos = list(convertir_web(ruta, 20_000, 1024, 1.0, deps=falsas.deps, salida=tmp_path / "out"))
+
+    assert eventos == [EventoFallo("Primero elige una foto", None)]
+    assert _sin_cargas(falsas)
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor"),
+    [
+        ("triangulos", 500),
+        ("triangulos", 1500.5),  # con decimales: no se redondea a escondidas (guía §8)
+        ("triangulos", True),
+        ("textura", 1000),
+        ("dimension_max", 0.0),
+        ("dimension_max", float("nan")),
+    ],
+)
+def test_un_parametro_fuera_de_rango_falla_sin_anunciar_etapas(
+    campo, valor, foto, deps_falsas, tmp_path
+):
+    falsas = deps_falsas()
+
+    eventos = _convertir(foto, falsas.deps, tmp_path / "out", **{campo: valor})
+
+    assert eventos == [EventoFallo(str(ErrorParametro.fuera_de_rango(campo, valor)), None)]
+    assert _sin_cargas(falsas)
+    assert not (tmp_path / "out").exists()
+
+
+def test_los_enteros_que_llegan_como_float_se_convierten(foto, deps_falsas, monkeypatch, tmp_path):
+    """Un ``gr.Slider`` sin ``precision=0`` entrega ``1000.0`` (hallazgo de la 6.1), y los
+    enteros de ``Parametros`` no aceptan ``float``: la web los convierte si no tienen
+    decimales. ``dimension_max`` queda en ``float``, como en la CLI."""
+    recibidos = []
+
+    def espia(origen, p, deps, obs):
+        recibidos.append((origen, p))
+        return preparar(origen, p, deps, obs)
+
+    monkeypatch.setattr(web, "preparar", espia)
+
+    eventos = _convertir(
+        foto, deps_falsas().deps, tmp_path / "out", triangulos=1000.0, textura=512.0, dimension_max=2
+    )
+
+    assert isinstance(eventos[-1], EventoListo)
+    [(origen, p)] = recibidos
+    assert origen == foto
+    assert p == Parametros(triangulos=1000, textura=512, dimension_max=2.0)
+    assert [type(getattr(p, c.name)) for c in dataclasses.fields(p)] == [int, int, float, int]
+
+
+def test_activa_el_modo_sin_red_antes_de_preparar(foto, deps_falsas, monkeypatch, tmp_path):
+    """``activar_offline`` va antes de las fábricas de ``deps`` (hallazgo de la 6.1)."""
+    vistos = []
+
+    def espia(origen, p, deps, obs):
+        vistos.append(os.environ.get("HF_HUB_OFFLINE"))
+        return preparar(origen, p, deps, obs)
+
+    monkeypatch.setattr(web, "preparar", espia)
+
+    _convertir(foto, deps_falsas().deps, tmp_path / "out")
+
+    assert vistos == ["1"]
+
+
+# Errores: siempre un EventoFallo con mensaje y etapa, nunca una excepción
+
+
+def test_imagen_inexistente(deps_falsas, tmp_path):
+    ruta = tmp_path / "no_existe.jpg"
+    falsas = deps_falsas()
+
+    final = _fallo_final(_convertir(ruta, falsas.deps, tmp_path / "out"), falsas)
+
+    assert final == EventoFallo(str(ErrorEntrada.no_existe(ruta)), "recorte")
+    assert _sin_cargas(falsas)
+    assert not (tmp_path / "out").exists()
+
+
+def test_sin_objeto_en_la_foto(foto, deps_falsas, quitador_fondo_falso, tmp_path):
+    falsas = deps_falsas(quitador=quitador_fondo_falso(vacia=True))
+
+    eventos = _convertir(foto, falsas.deps, tmp_path / "out")
+
+    assert _fallo_final(eventos, falsas) == EventoFallo(str(ErrorSinObjeto()), "recorte")
+    assert not any(isinstance(e, EventoRecorte) for e in eventos)
+    assert falsas.cargas == 0  # el reconstructor no se cargó
+    assert not (tmp_path / "out").exists()
+
+
+def test_pesos_faltantes(foto, deps_falsas, tmp_path):
+    falsas = deps_falsas(faltantes=("triposr/model.ckpt",))
+
+    final = _fallo_final(_convertir(foto, falsas.deps, tmp_path / "out"), falsas)
+
+    ruta = falsas.estado.dir_modelos / "triposr" / "model.ckpt"
+    assert final == EventoFallo(str(ErrorModelo.faltante(ruta)), "recorte")
+    assert _sin_cargas(falsas)
+
+
+def test_malla_vacia(foto, deps_falsas, reconstructor_falso, tmp_path):
+    vacia = Malla(np.zeros((0, 3)), np.zeros((0, 3), np.int64))
+    falsas = deps_falsas(reconstructor_falso(vacia))
+
+    eventos = _convertir(foto, falsas.deps, tmp_path / "out")
+
+    assert _fallo_final(eventos, falsas) == EventoFallo(str(ErrorGeometriaVacia()), "reconstruccion")
+    assert _indice(eventos, EventoRecorte) < len(eventos) - 1  # el recorte ya se había mostrado
+    assert not (tmp_path / "out").exists()
+
+
+def test_memoria_insuficiente(foto, deps_falsas, reconstructor_falso, tmp_path):
+    falsas = deps_falsas(reconstructor_falso(error=MemoryError(), falla_en="extraer_malla"))
+
+    final = _fallo_final(_convertir(foto, falsas.deps, tmp_path / "out"), falsas)
+
+    assert final == EventoFallo(str(ErrorMemoria.en("cpu")), "reconstruccion")
+    assert not (tmp_path / "out").exists()
+
+
+def test_salida_no_escribible(foto, deps_falsas, tmp_path):
+    ocupado = tmp_path / "ocupado"
+    ocupado.write_bytes(b"un archivo, no una carpeta")
+    falsas = deps_falsas()
+
+    final = _fallo_final(_convertir(foto, falsas.deps, ocupado / "out"), falsas)
+
+    assert final.etapa == "exportacion"
+    assert final.mensaje.startswith(f"no se puede escribir en {ocupado / 'out'}: ")
+    assert ocupado.read_bytes() == b"un archivo, no una carpeta"
+
+
+@pytest.mark.parametrize("donde", ["preparar", "completar"])
+def test_un_error_imprevisto_es_error_interno_con_la_traza_solo_en_la_consola(
+    donde, foto, deps_falsas, reconstructor_falso, caplog, tmp_path
+):
+    falla = RuntimeError("falla del motor")
+    if donde == "preparar":
+
+        def quitador_roto(rgb):
+            raise falla
+
+        falsas = deps_falsas(quitador=quitador_roto)
+    else:
+        falsas = deps_falsas(reconstructor_falso(error=falla))
+
+    final = _fallo_final(_convertir(foto, falsas.deps, tmp_path / "out"), falsas)
+
+    etapa = "recorte" if donde == "preparar" else "reconstruccion"
+    assert final == EventoFallo("error interno (RuntimeError)", etapa)  # sin el texto interno
+    [registro] = [r for r in caplog.records if r.exc_info]
+    assert registro.exc_info[1] is falla  # la traza, en el registro de la consola
+    assert not (tmp_path / "out").exists()
+
+
+def test_cerrar_el_generador_espera_a_que_termine_la_conversion(
+    foto, deps_falsas, reconstructor_falso, tmp_path
+):
+    """Si Gradio abandona el generador a mitad de camino, el generador no termina hasta que
+    termina el hilo de ``completar``: la conversión siguiente no se cruza con esta
+    (de a una, design §3.3). La conversión abandonada llega al final y publica."""
+    antes = set(threading.enumerate())
+    falsas = deps_falsas(reconstructor_falso(demora=0.2))
+    eventos = convertir_web(str(foto), **RAPIDO, deps=falsas.deps, salida=tmp_path / "out")
+    for evento in eventos:
+        if evento == EventoEtapa("reconstruccion"):
+            break
+
+    eventos.close()
+
+    assert set(threading.enumerate()) <= antes
+    assert falsas.reconstructor.metodos()[-1] == "liberar"
+    assert falsas.reconstructor.vivas() == 0
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == sorted(ARCHIVOS_DE_FOTO)
+
+
+# ObservadorCola
+
+
+def test_observador_cola_pone_cada_etapa_y_cada_aviso_en_orden():
+    obs = ObservadorCola()
+
+    obs.etapa("recorte")
+    obs.aviso(aviso_cpu())
+    obs.etapa("reconstruccion")
+
+    assert list(obs.pendientes()) == [
+        EventoEtapa("recorte"),
+        EventoAviso(aviso_cpu()),
+        EventoEtapa("reconstruccion"),
+    ]
+    assert list(obs.pendientes()) == []  # ya se sacaron
+    assert obs.etapa_actual == "reconstruccion"
+
+
+def test_observador_cola_no_repite_la_etapa_en_curso():
+    """``convertir_web`` anuncia ``recorte`` antes de llamar a ``preparar``, que también la
+    anuncia: la etapa sale una sola vez."""
+    obs = ObservadorCola()
+
+    obs.etapa("recorte")
+    obs.etapa("recorte")
+
+    assert list(obs.pendientes()) == [EventoEtapa("recorte")]
+
+
+def test_observador_cola_empieza_sin_etapa():
+    obs = ObservadorCola()
+    assert obs.etapa_actual is None
+    assert list(obs.pendientes()) == []
 
 
 # --- Importaciones ----------------------------------------------------------------
