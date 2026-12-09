@@ -1079,6 +1079,36 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (Revisor): la celda de la foto usaba como ruta la clave que devuelve `files.upload()`. En el código actual de `colabtools` es la ruta completa, pero la documentación solo promete el nombre, y así la prueba de humo no encontraba la foto. Ahora la celda la guarda con ruta absoluta; se probó imitando las dos formas.
 - **Corrección humana**: ninguna al notebook. El Director decidió usar el runtime 2026.07 y no admitir Python 3.13 (lo transmitió el Orquestador).
 
+## 2026-12-09 · Desarrollador (revisión de la 6.1, hallazgos menores)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, en la misma sesión de la 6.1. Lo pidió el Orquestador después del merge del #83.
+- **Pedido**: corregir los hallazgos 1 a 4 que el Revisor dejó sobre la 6.1 (issue [#27](https://github.com/JustinBr88/conversor3d/issues/27)) en un PR `fix/` aparte. El 5 entró con las decisiones del Director; el 6 (xatlas sin memoria) queda para la 9.6.
+- **Producido**:
+  - `conversor3d/pipeline.py`:
+    - el aviso `pocos_triangulos` y el control de ± 10 % de B6 usan las caras que quedan después de las limpiezas que siguen a `decimar` (`_controlar_triangulos`); si se decimó y las limpiezas dejan el conteo fuera de rango, `ErrorInterno` como en B6;
+    - `ErrorMemoria` nombra el dispositivo que se quedó sin memoria: `cpu` para un `MemoryError` de Python o NumPy y para el asignador de CPU de torch, aunque la sesión use CUDA;
+    - `preparar` traduce los errores de memoria a `ErrorMemoria` en `cpu`, sin encadenar.
+  - `conversor3d/reconstruccion.py`: `dispositivo_sin_memoria`, junto a `es_error_memoria` y con sus mismos textos.
+  - `conversor3d/postproceso.py`: `en_tolerancia`, el control de ± 10 % que comparten `decimar` y el pipeline.
+  - 25 pruebas nuevas:
+    - en `test_pipeline.py`, `MemoryError` al decimar y al exportar, la rama CUDA de `_error_memoria` con un torch falso que cuenta `empty_cache`, la memoria en `preparar`, el aviso con el conteo final y el `ErrorInterno`;
+    - en `test_reconstruccion.py` y `test_postproceso.py`, las de `dispositivo_sin_memoria` y `en_tolerancia`.
+- **Decisiones propias**:
+  - Para el hallazgo 1, `ErrorInterno` y no una segunda decimación: las limpiezas solo quitan caras, así que el conteo solo puede quedar por debajo, y decimar otra vez no lo sube. En el PR queda como decisión pendiente si el Director prefiere entregar el modelo con un aviso.
+  - En una sesión CUDA, la caché de CUDA se vacía aunque la memoria agotada sea la RAM: no cuesta nada.
+- **Verificación**:
+  - `uv run pytest`: 1042 en verde, 2 omitidas y 3 deseleccionadas;
+  - la reproducción del Revisor ahora avisa 1 280 triángulos, los mismos del resultado;
+  - ruff `check` limpio en los archivos tocados.
+- **Revisión** (`code-review`, nivel medium): 5 hallazgos, ninguno bloqueante.
+  - Decisiones pendientes para el Director:
+    - el `ErrorInterno` del hallazgo 1;
+    - design §2.4 y B6 todavía atribuyen el aviso y el error solo a `decimar`.
+  - Preexistente, verificado con onnxruntime 1.32.0: `RuntimeException` hereda de `Exception` y no de `RuntimeError`, así que `es_error_memoria` no reconoce una falta de memoria de rembg. Queda para la 9.6, con el hallazgo 6.
+  - Menor: el consejo de `ErrorMemoria` en `cpu` es genérico.
+  - Esta entrada, que faltaba.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-09 · Documentador (tarea 10.7, diapositivas, borrador del contenido)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic.

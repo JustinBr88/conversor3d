@@ -142,7 +142,8 @@ def elegir_dispositivo(
 
 # --- Memoria (RNF-03, design §6.6) --------------------------------------------------
 
-_TEXTOS_DE_MEMORIA: Final = ("out of memory", "can't allocate memory", "not enough memory")
+_TEXTO_MEMORIA_CUDA: Final = "out of memory"
+_TEXTOS_DE_MEMORIA: Final = (_TEXTO_MEMORIA_CUDA, "can't allocate memory", "not enough memory")
 """Fragmentos, en minúscula, de los ``RuntimeError`` de torch por falta de memoria:
 
 - ``out of memory``: CUDA ("CUDA out of memory. Tried to allocate…").
@@ -179,6 +180,22 @@ def es_error_memoria(exc: BaseException) -> bool:
         mensaje = str(exc).lower()
         return any(texto in mensaje for texto in _TEXTOS_DE_MEMORIA)
     return False
+
+
+def dispositivo_sin_memoria(exc: BaseException, dispositivo: Dispositivo) -> Dispositivo:
+    """El dispositivo que se quedó sin memoria, para un ``exc`` de ``es_error_memoria``.
+
+    Solo ``torch.cuda.OutOfMemoryError`` y el "out of memory" de CUDA son de la GPU:
+    ahí devuelve ``dispositivo``, el de la sesión. Lo demás es de la RAM y devuelve
+    ``"cpu"`` aunque la sesión use CUDA: ``MemoryError`` (de Python o de NumPy, por
+    ejemplo al decimar o al exportar) y el ``DefaultCPUAllocator`` de torch ("can't
+    allocate memory", "not enough memory").
+    """
+    if isinstance(exc, MemoryError):
+        return "cpu"
+    if _es_oom_de_torch(exc) or _TEXTO_MEMORIA_CUDA in str(exc).lower():
+        return dispositivo
+    return "cpu"
 
 
 # --- Adaptador TripoSR (tarea 3.5, design §6.6) -------------------------------------

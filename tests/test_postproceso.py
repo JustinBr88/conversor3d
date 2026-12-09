@@ -29,6 +29,7 @@ from conversor3d.errores import (
 from conversor3d.postproceso import (
     aplicar,
     decimar,
+    en_tolerancia,
     inversa,
     limpiar,
     normales_vertice,
@@ -471,6 +472,15 @@ def test_limpiar_y_decimar_encadenados(icosfera):
     assert 18_000 <= len(decimada.caras) <= 22_000
     assert avisos == ()
     _assert_hacia_afuera(decimada)
+
+
+@pytest.mark.parametrize(
+    ("triangulos", "dentro"),
+    [(900, True), (899, False), (1_100, True), (1_101, False), (1_000, True)],
+)
+def test_en_tolerancia_incluye_los_bordes_del_10_por_ciento(triangulos, dentro):
+    # El mismo control que usan decimar y el pipeline (B6): intervalo cerrado.
+    assert en_tolerancia(triangulos, 1_000) is dentro
 
 
 # --- Normalización (RF-06) ----------------------------------------------------------
@@ -942,6 +952,7 @@ def test_el_modulo_declara_su_api():
     assert {
         "limpiar",
         "decimar",
+        "en_tolerancia",
         "normalizacion",
         "aplicar",
         "inversa",
