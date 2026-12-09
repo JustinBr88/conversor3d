@@ -20,6 +20,9 @@ De cada conversión toma:
   ``nvidia-smi``, se anota la memoria máxima que informó la GPU durante cada caso;
 - la carga de la PC: la RAM libre al empezar y la CPU que usaron otros procesos.
 
+Anota además si Python guarda el bytecode: con ``PYTHONDONTWRITEBYTECODE`` cada proceso
+nuevo recompila las bibliotecas que importa y el arranque en frío sale más lento.
+
 Uso (con la carpeta de modelos en ``CONVERSOR3D_MODELOS`` si no es ``models/``)::
 
     uv run python scripts/medir.py foto.jpg --salida medicion
@@ -599,8 +602,8 @@ def armar_informe(
 ) -> dict[str, Any]:
     """Todos los datos de la medición, listos para JSON.
 
-    ``contexto``: ``hardware``, ``fecha`` (``date``), ``versiones``, ``commit`` y
-    ``carga_previa``. ``corridas``: lo que devuelve ``medir_modos``.
+    ``contexto``: ``hardware``, ``fecha`` (``date``), ``versiones``, ``commit``,
+    ``bytecode`` y ``carga_previa``. ``corridas``: lo que devuelve ``medir_modos``.
     """
     mediciones = [
         resumir(modo, corridas[modo], p, contexto["hardware"], contexto["fecha"])
@@ -665,6 +668,12 @@ def a_markdown(informe: Mapping[str, Any]) -> str:
         f" medida a {foto['medida_px'][0]}×{foto['medida_px'][1]} px.",
         f"- **Parámetros:** {p['triangulos']} triángulos, textura de {p['textura']} px,"
         f" {_numero(p['dimension_max'], 1)} m y marching cubes a {p['mc_resolucion']}.",
+        "- **Bytecode de Python:** "
+        + (
+            "se guarda (`.pyc`), como por defecto."
+            if informe["bytecode"]
+            else "no se guarda (`PYTHONDONTWRITEBYTECODE`): en frío, cada proceso recompila."
+        ),
         f"- **Antes de empezar:** CPU en uso {informe['carga_previa']['cpu_pct']:g} % y"
         f" {_gib(informe['carga_previa']['ram_libre_bytes'])} de RAM libre.",
         "",
@@ -691,6 +700,20 @@ def a_markdown(informe: Mapping[str, Any]) -> str:
             *("**sí**" if m["cumple_meta"] else "**NO**" for m in (frio, caliente)),
         ),
         "",
+    ]
+    comprometida = [
+        c["pico_comprometida_bytes"]
+        for corridas in informe["corridas"].values()
+        for c in corridas
+        if c["pico_comprometida_bytes"]
+    ]
+    if comprometida:
+        lineas += [
+            "Memoria comprometida (en RAM o paginada; solo Windows): pico de "
+            f"{_gib(max(comprometida))}.",
+            "",
+        ]
+    lineas += [
         "Cada corrida:",
         "",
         _fila(
@@ -776,6 +799,7 @@ def main(argv: Sequence[str] | None = None, *, lanzar: Lanzador = lanzar_proceso
         "fecha": datetime.date.today(),
         "versiones": versiones(),
         "commit": _salida_de("git", "-C", str(RAIZ_REPO), "describe", "--always", "--dirty"),
+        "bytecode": not sys.dont_write_bytecode,  # los procesos hijos heredan la variable
         "carga_previa": {
             "cpu_pct": psutil.cpu_percent(interval=1),
             "ram_libre_bytes": psutil.virtual_memory().available,

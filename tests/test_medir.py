@@ -284,6 +284,8 @@ def test_main_mide_en_frio_y_en_caliente_y_escribe_json_y_markdown(
     markdown = (salida / "medicion.md").read_bytes().decode("utf-8")
     assert "\r" not in markdown
     assert "- **Dispositivo:** `cpu`; torch con 4 hilos." in markdown
+    assert informe["bytecode"] is (not sys.dont_write_bytecode)
+    assert "- **Bytecode de Python:** " in markdown
     assert "| Carga del modelo |" in markdown
     assert "| Proceso completo (reloj) | 12,5 s | no aplica |" in markdown
     assert "| **Cumple la meta (< 5 min)** | **sí** | **sí** |" in markdown
