@@ -6,9 +6,80 @@ Registro de cada sesión de agente que dejó un commit o un artefacto (regla del
 - **Herramienta y modelo**: con qué se hizo.
 - **Corrección humana**: qué decidió o corrigió el Director (Justin Barrios).
 
-Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el historial: los artefactos SDD v1 están en `2b1e5c2` y el replanteo v2 en `fd3226c`.
+Las cinco primeras entradas (del 2026-11-30 a la tarde del 2026-12-03) se reconstruyeron el 2026-12-07, desde el historial de git y las transcripciones locales de Claude Code, que no se publican. Lo que no se pudo confirmar dice "sin verificar".
+
+Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commits, PR, correcciones y lecciones.
 
 ---
+
+## 2026-11-30 · Ingeniería inversa (REA sobre Depth Anything V2 Small)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con REA (MCP, `inspect_model_artifact`). La conversación empezó el 2026-11-25 y siguió el 30.
+- **Pedido**: usar [REA](https://github.com/morluto/rea) para ver cómo funciona un conversor de imagen 2D a 3D y replicarlo, instalándolo si faltaba. Después, la vía más fácil y rápida, con su estimado.
+- **Producido**:
+  - propuesta: analizar un archivo de modelo y construir un conversor propio (estimado del agente: 5 a 8 h), con el aviso de que salía un relieve 2.5D y no un objeto completo;
+  - descarga de Depth Anything V2 Small a `models/depth-anything-v2-small/`;
+  - análisis del `model.safetensors` sin ejecutarlo: backbone DINOv2 ViT-S/14, neck DPT y head (`exploration.md` §7 en `2b1e5c2`);
+  - borrador de `pyproject.toml`.
+- **Hallazgos**: REA ya estaba disponible como plugin. Lee declaraciones de safetensors y GGUF, pero no un `.ckpt` en formato pickle.
+- **Corrección humana**: el Director pidió la opción más fácil y rápida, y aprobó la descarga del modelo.
+
+## 2026-11-30 · Orquestador, Explorador, Analista, Arquitecto y Planificador (SDD v1: relieve 2.5D)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Subagentes en segundo plano (Claude Opus 5.5) con las skills `sdd-*`, y uno de lectura web (Claude Haiku 5.5) para los datos de TripoSR.
+- **Pedido**: el proyecto quedó aprobado; hacer la especificación, el plan, el stack y el funcionamiento del sistema.
+- **Producido**:
+  - alcance v1: relieve 2.5D en CPU con Depth Anything V2 Small y modo de objeto 360° con TripoSR en Google Colab;
+  - `openspec/`: configuración, exploración, propuesta, 7 dominios de specs (30 requisitos y 51 escenarios), `design.md` (10 decisiones), `tasks.md` (38 tareas en 7 fases) y `state.yaml`;
+  - un documento de especificación para entregar, fuera del repo;
+  - `git init` y el commit base `2b1e5c2`.
+- **Incidente**: el primer subagente (init y propuesta) se colgó. Dejó la configuración y la exploración; la propuesta se relanzó con un encargo más acotado.
+- **Nota sobre la autoría**: `2b1e5c2` lo commiteó el agente sin trailer `Agente:`, porque la convención nació el 3-dic.
+- **Corrección humana**:
+  - pidió las dos cosas: documento para entregar y artefactos en el repo;
+  - eligió "2.5D + objeto 360°" y no la opción recomendada (solo relieve);
+  - pidió reintentar tras el fallo del subagente;
+  - amplió RNF-06 a licencias permisivas (suma BSD-3-Clause y MIT-CMU);
+  - aprobó el `git init` y el commit.
+
+## 2026-12-01 · Orquestador, Explorador y Analista (cambio de alcance a v2)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con subagentes (Claude Opus 5.5) para `sdd-propose`, `sdd-spec` y `sdd-design`.
+- **Pedido**: cambio drástico de objetivo. Ya no un relieve 2.5D, sino convertir el objeto de la imagen en un modelo 3D utilizable; "no imprimibles sino utilizables".
+- **Producido**:
+  - verificación de TripoSR, SF3D, TRELLIS y Hunyuan3D-2 en sus fuentes oficiales;
+  - `exploration.md` v2 (D1 a D7), propuesta nueva y 7 dominios de specs (33 requisitos y 48 escenarios), sin `profundidad`, `malla-relieve` ni `objeto-360`;
+  - `config.yaml`: en `models/` se pueden sumar carpetas de pesos sin tocar las que existen;
+  - el documento de entrega reescrito, fuera del repo.
+  - Todo entró recién el 3-dic, en `fd3226c`.
+- **Decisión**: TripoSR (MIT). La licencia de SF3D no cumple RNF-06, TRELLIS pide 16 GB de VRAM, y Hunyuan3D-2, 16 GB para generar la textura.
+- **Incidente**: el subagente de diseño no llegó a escribir `design.md`, que siguió en la v1, igual que `tasks.md`.
+- **Corrección humana**:
+  - **el cambio de alcance**, de relieve 2.5D a modelo 3D utilizable, antes de que existiera código;
+  - la aclaración de que no es para impresión 3D;
+  - rechazó las preguntas sobre el motor, los objetos por foto y dónde corre. El agente siguió con valores marcados "[por defecto]". En la pregunta rechazada había recomendado SF3D; sin respuesta, eligió TripoSR por la licencia.
+
+## 2026-12-02 · Documentador (entregables de la etapa: outcome y arquitectura)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Un script de un solo uso generó el `.drawio` y el SVG; el PNG se renderizó con Edge.
+- **Pedido**: los dos entregables que pidió el profesor para ese día: problema y outcome en Markdown, y un diagrama de arquitectura de alto nivel.
+- **Producido**: `docs/entregables/01-problema-outcome.md` y `02-arquitectura.{drawio,svg,png}`, commiteados el 3-dic en `fd3226c`.
+- **Hallazgos**: el usuario objetivo lo definió el agente, porque la spec no lo nombraba, y quedó a revisar. Si se revisó y cuándo se enviaron: sin verificar.
+- **Corrección humana**: el agente había empezado a trabajar con documentos de otro proyecto; el Director lo frenó y aclaró que el pedido era para el conversor 3D.
+
+## 2026-12-03 · Orquestador (commit del replanteo v2 y relanzamiento del diseño)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con un subagente `sdd-design`.
+- **Pedido**: commitear el árbol de trabajo, seguir con el diseño, y explicar el plan, los casos de uso y el flujo del sistema.
+- **Producido**:
+  - commit `fd3226c`, con el replanteo del 1-dic y los entregables del 2-dic;
+  - `state.yaml` corregido: marcaba todo como terminado;
+  - un borrador v2 de `design.md`, que se cerró el 5-dic.
+- **Hallazgos**:
+  - `problematica.md` y `diagrama.png` eran copias idénticas (SHA-256) de los archivos numerados; quién las creó: sin verificar. Se borraron el 7-dic (tarea 10.1).
+  - El subagente de diseño se cortó al reiniciarse la sesión.
+  - `fd3226c` también lo commiteó el agente sin trailer.
+- **Corrección humana**: ninguna. El Director pidió el commit y aprobó seguir.
 
 ## 2026-12-03 · Orquestador y Analista
 
@@ -711,6 +782,191 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
 - **Incidente**: un `uvx ruff` para revisar el estilo descargó ruff (9,9 MiB) a la caché de uv, contra la regla de no descargar. No tocó el repo ni `models/`.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-07 · Desarrollador (tarea 3.5, adaptador TripoSR y primera malla real)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del lunes 7, en paralelo con 4.2, 5.2 y 10.1, sobre `main` en `787f879`.
+- **Pedido**: tarea 3.5, issue [#16](https://github.com/JustinBr88/conversor3d/issues/16), hito H2: el adaptador real de TripoSR y la primera malla con los pesos en el i7. El Orquestador pidió el commit, el push y el PR en el encargo.
+- **Producido**:
+  - `conversor3d/reconstruccion.py`, todavía sin torch a nivel de módulo:
+    - `cargar_triposr(dir_modelos, dispositivo, extractor)`. Comprueba los tres archivos de TripoSR antes de importar torch (`ErrorModelo` con la ruta). Después lee `config.yaml` con OmegaConf, apunta el tokenizador a la ruta absoluta de `dino-vitb16/`, arma `TSR(cfg)`, carga los pesos, fija el chunk en 8192 y hace `.to(dispositivo).eval()`. La caché es un `lru_cache(maxsize=1)` por carpeta resuelta, como `quitador_rembg`.
+    - `_leer_pesos`: `torch.load(weights_only=True)`, con `mmap=True` si el archivo es un zip. Si da `pickle.UnpicklingError`, compara el SHA-256 con el `SHA256SUMS` **versionado** en git; solo si coincide relee con `weights_only=False`, y si no, `ErrorModelo` (B12).
+    - `ReconstructorTripoSR`, que cumple `Reconstructor`:
+      - `codificar` valida la imagen (512, 512, 3) `uint8`;
+      - `extraer_malla` arma una grilla propia `linspace(−radio, radio, R)`, consulta la densidad de a un corte en X bajo `no_grad`, extrae en el umbral 25,0 y pasa los índices a coordenadas con `indices_a_coordenadas`;
+      - `consultar_color` consulta en lotes de 262 144 puntos;
+      - `liberar` suelta los triplanos (y en CUDA llama a `empty_cache`). Una escena liberada da `ValueError`.
+  - `tests/test_adaptador_triposr.py`: 26 pruebas sin pesos. El modelo falso imita `query_triplane` con un elipsoide de semiejes distintos, así se detecta una permutación de ejes. Cubren:
+    - los archivos faltantes, sin importar torch;
+    - la caché, también con la carpeta escrita como ruta relativa;
+    - todas las ramas del respaldo de B12: carga directa, SHA-256 que coincide, que no coincide, registro ausente, registro sin la entrada y otro error de lectura;
+    - los ejes y el tamaño de la malla, las caras hacia afuera y el volumen;
+    - la consulta por cortes y los lotes de color;
+    - la malla vacía, `liberar` y el contrato.
+  - `tests/integracion/test_reconstruccion_real.py` (marcador `integracion`): el escenario "Objeto de referencia" con `tests/datos/taza.jpg`. Arma la imagen preparada como el pipeline (`cargar_imagen`, rembg y `preparar_imagen`) y exige:
+    - caras, vértices finitos e índices en rango;
+    - las tres extensiones ≥ 25 % de la mayor, así no depende de cuál sea el eje de la cámara (lo fija la 3.6);
+    - volumen con signo positivo;
+    - colores en [0, 1] con más azul que rojo, porque la taza es azul y así se detecta un cambio de orden RGB;
+    - la segunda carga desde la caché.
+
+    Si faltan la foto o los pesos, se salta con un mensaje que los nombra. `sin_red` sigue activa, así que también comprueba que no se usa la red (RNF-01).
+  - `docs/mediciones.md`, sección 3.5: los tiempos. `design.md` §12: la pregunta de compatibilidad, resuelta.
+- **Verificación**:
+  - `CONVERSOR3D_MODELOS=<checkout principal>/models uv run pytest -m integracion -k reconstruccion` pasó en el i7, en CPU, las dos veces que se corrió.
+  - `uv run pytest`: 736 pruebas en verde y 1 omitida (ya lo estaba). La de integración queda fuera, como pide `addopts`.
+  - La foto de la taza se copió del worktree de la 3.1 para la corrida y **no** se commiteó: la sube el Director con un commit humano.
+  - No se corrió `uv build`, no se descargó nada y no se escribió en `models/`.
+- **Respaldos de design §6.4 y §12**: ninguno hizo falta. Con transformers 4.57.6, NumPy 2.5.5 y torch 2.15.0, `weights_only=True` carga `model.ckpt` y la red funciona sin cambios. No se tocó `vendor/`.
+- **Hallazgos**:
+  - **`mmap=True` en `torch.load`**: design §6.6 no lo pedía. `model.ckpt` tiene el formato zip de `torch.save` (553 entradas), así que el archivo se mapea en lugar de copiarse, y no conviven dos copias de 1,7 GB en RAM. Al arrancar la corrida quedaban entre 1,8 y 2,3 GiB libres, con otras tres sesiones abiertas.
+  - **La primera malla es una taza reconocible**: el asa, el logo "Esc" al frente y el interior crema, con 88 016 vértices y 176 028 caras. Es estanca y tiene dos componentes: la taza y una de 32 caras. Las dos corridas dieron la misma malla.
+  - **Para la 3.6, la taza sale inclinada**:
+    - el eje del cuerpo, estimado con las normales, forma 23,0° con +Z y se inclina hacia +X, el lado de la cámara;
+    - la foto se tomó desde arriba, y TripoSR reconstruye en el marco de la cámara sin corregir esa elevación;
+    - la vista desde +X sí coincide con la foto, con el asa a la derecha (+Y), lo que apoya la hipótesis de §6.3.
+
+    Una rotación alineada a los ejes no endereza 23°. La calibración, el criterio "eje largo sobre Y" y RF-06 tienen que contar con eso (sin verificar con la botella).
+  - **El recorte pesa más que TripoSR en frío**: 102,6 s en la primera corrida, contra 36,7 s de carga del modelo. En la segunda bajó a 7,7 s: el costo es leer del disco rembg, onnxruntime, numba y los 176 MB de u2net, con la PC paginando. Lo tienen que mirar la 6.3 y la 9.1, porque la primera conversión de la web lo paga.
+  - **La carpeta temporal de pytest no sirve para guardar artefactos**: pytest conserva solo las 3 últimas, y con varias sesiones corriendo pytest en paralelo, la de la primera corrida desapareció en minutos. La segunda corrida usó `--basetemp` en una carpeta propia.
+- **Revisión** (`code-review` en nivel alto, Revisor): 5 hallazgos menores, ninguno bloqueante.
+  - Se corrigieron dos:
+    - con `mmap=True` fijo, un `model.ckpt` en el formato antiguo de torch (no zip) ya no cargaba: torch lanza `RuntimeError` y no se llegaba al respaldo de B12. Ahora `mmap` se pide solo si el archivo es un zip. El real lo es, así que la corrida verificada no cambia;
+    - la docstring de la prueba de integración prometía la malla en la carpeta temporal de pytest, que rota. Ahora recomienda `--basetemp`.
+  - Quedan documentados tres:
+    - que la prueba se salte si faltan los pesos, como pidió el encargo: un "skipped" no es un verde;
+    - que `reconstruccion.py` ahora importa scikit-image, por el extractor por defecto;
+    - el volumen de 512 MB a `mc_resolucion` 512, que mide la 9.1.
+- **Sin verificar**: `ROTACION_TRIPOSR` (la calibra la 3.6; la prueba no depende de ella); el camino de CUDA (`.to("cuda")` y `empty_cache`), que se prueba en Colab con la 3.7; el respaldo de B12 con un archivo real que no pase `weights_only` (solo con dobles); los tiempos sin otras sesiones en la PC (9.1).
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 4.2, normalización, normales y validación final)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con las skills `sdd-apply` (modo `openspec`) y `code-review` (rol Revisor, en la misma sesión). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del lunes 7, en paralelo con 3.5, 5.2 y 10.1.
+- **Pedido**: tarea 4.2, issue [#21](https://github.com/JustinBr88/conversor3d/issues/21), con commit, push y PR.
+- **Producido**:
+  - `conversor3d/postproceso.py`, sin tocar `limpiar` ni `decimar`:
+    - `normalizacion`: rota, mide la caja ya rotada, escala parejo y traslada (base en y = 0, centro en x = z = 0). Rechaza reflejos, cizallas y escalas (`ValueError`) y las mallas sin extensión (`ErrorGeometriaVacia`).
+    - `aplicar` e `inversa`.
+    - `normales_vertice`: ponderadas por área y unitarias. Un vértice sin dirección recibe +Y.
+    - `validar_final`: formas y dtypes de §2.2, valores finitos, índices, caras degeneradas (con el criterio de `limpiar`), vértices sueltos, normales unitarias y UV en [0, 1].
+  - `conversor3d/errores.py`: `DETALLE_VALIDACION`, nueve `MOTIVO_*` y `ErrorInterno.modelo_invalido`.
+  - `tests/test_postproceso.py`: 64 pruebas nuevas, 99 en total. La entrada de "Fragmentos sueltos" pasó a una ayuda para que "Verificación final" use las mismas mallas.
+- **Verificación**:
+  - `uv run pytest`: 774 en verde y 1 omitida (710 antes de la tarea).
+  - Se sembraron 18 defectos a mano, uno por vez: las pruebas detectaron los 18.
+  - No se corrió `uv build`.
+- **Hallazgos para la 6.1** (`design.md` no se cambió):
+  - Con el orden de design §5 (`limpiar → decimar → normalizacion → aplicar → limpiar`), la segunda limpieza puede borrar una pieza que la decimación dejó bajo el 1 %. Reproducido con una esfera de 81 920 caras más una placa de 1 152 y objetivo 20 000: el modelo sale de 0,667 m en vez de 1,0 m, y `validar_final` no puede verlo. Orden propuesto: `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`.
+  - Una cara apenas sobre el umbral de área en float64 puede quedar en cero al redondear a float32. Por eso el redondeo va antes de la última limpieza.
+- **Revisión** (`code-review`, Revisor): 3 hallazgos, los 3 corregidos:
+  - el docstring de `normalizacion` daba por buena la salida de `decimar` (el orden de arriba);
+  - una extensión que desborda a infinito daba una escala 0;
+  - faltaba esta entrada.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Documentador (tarea 10.1, mapeo de las specs a los nombres del profesor)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 7-dic, en paralelo con 3.5, 4.2 y 5.2.
+- **Pedido**: tarea 10.1, issue [#45](https://github.com/JustinBr88/conversor3d/issues/45): índice de entregables, comparación de los posibles duplicados, chequeo de enlaces, commit, push y PR.
+- **Producido**:
+  - `docs/entregables/00-indice.md`: un apartado por cada nombre del profesor (outcome, architecture, business-rules, api, acceptance criteria, ai-log y extras), con enlaces relativos y los pendientes marcados.
+  - `tests/test_indice_entregables.py`: enlaces locales, anclas y un archivo por cada nombre, sin red ni pesos.
+- **Verificación**:
+  - `uv run pytest`: 730 pruebas en verde, 1 omitida (ya lo estaba).
+  - Las 48 anclas hacia otros archivos existen en el HTML que GitHub renderiza de `main`.
+  - Escenarios contados en las specs: 58, para 41 requisitos; 10 son del servidor MCP, fuera del plan.
+- **Hallazgos**:
+  - `problematica.md` y `diagrama.png` tenían el mismo SHA-256 que `01-problema-outcome.md` y `02-arquitectura.png`, y solo los nombraba la línea de la 10.1 en `tasks.md`. El Director decidió borrarlos (2026-12-07), después de abierto el PR.
+  - `02-arquitectura.*` todavía nombra `torchmcubes`, `moderngl` y `trimesh`: el índice lo presenta como el diagrama original.
+  - design §12 muestra como abiertas decisiones y verificaciones que `tasks.md` ya da por cerradas. No se tocó.
+  - En un worktree recién creado, `uv run --no-sync pytest` crea un entorno vacío y termina usando un pytest global. El entorno se armó con `uv sync --offline --locked`, desde la caché y sin descargas.
+- **Revisión** (`code-review`, Revisor): 7 hallazgos.
+  - Corregidos:
+    - el índice daba por aprobada la relajación de C2, que nunca se activó;
+    - architecture mostraba el servidor MCP sin decir que quedó fuera;
+    - faltaban datos de las specs en dos tablas;
+    - la prueba aceptaba una carpeta como archivo y saltaba los enlaces que no sabía leer.
+  - Sin cambios: design §12 (ya estaba) y las mayúsculas en Windows, que detecta el CI en Linux.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Desarrollador (tarea 3.6, calibración de ejes)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 7-dic, en paralelo con 3.8 y 10.5. El límite de uso de la cuenta cortó la sesión a mitad de camino, y se retomó cuando se reinició.
+- **Pedido**: tarea 3.6, issue [#17](https://github.com/JustinBr88/conversor3d/issues/17).
+  - Escribir `scripts/calibrar_ejes.py`, que puntúa las 24 rotaciones propias con (a) el eje largo de la botella y (b) el IoU de la silueta de la taza.
+  - Copiar la mejor matriz en `ROTACION_TRIPOSR`.
+  - Fijarla con `tests/integracion/test_orientacion.py`.
+- **Producido**:
+  - `scripts/calibrar_ejes.py`:
+    - reconstruye cada foto una sola vez y guarda la malla en una caché `.npz`, cuyo nombre lleva el SHA-256 de la foto;
+    - puntúa las 24 rotaciones con los dos criterios, multiplica los puntajes disponibles y avisa si dos totales empatan;
+    - para la silueta, reusa `textura.rasterizar_uv`.
+  - `tests/test_calibrar_ejes.py`: 30 pruebas sin pesos. La más importante arma una taza sintética, la lleva a un marco "nativo" con una rotación conocida y comprueba que el script la recupera.
+  - `tests/integracion/test_orientacion.py`: la prueba de la taza (IoU ≥ 0,8, sin empate) y la de la botella, que se salta mientras falte la foto.
+  - `ROTACION_TRIPOSR` no cambió, porque la calibración confirmó la hipótesis de §6.3. Su docstring dice ahora que está calibrada y con qué datos.
+  - La sección 3.6 de `docs/compatibilidad.md`, con la matriz y los puntajes de las 24 rotaciones.
+- **Resultado**:
+  - Gana `(x, y, z) → (y, z, x)`, con un IoU de 0,8429. La segunda, `(y, −z, −x)`, es la taza dada vuelta y da 0,7825.
+  - El asa, que está por encima del centro, desempata arriba y abajo.
+  - `to_gradio_3d_orientation` (`(−y, z, −x)`) da 0,4993: espeja el asa.
+- **Pendiente**: el criterio (a), porque no hay `tests/datos/botella.jpg` (tarea 3.1). Por eso la 3.6 queda `[ ]` en `tasks.md` y el PR dice `Refs #17`.
+- **Verificación**:
+  - `CONVERSOR3D_MODELOS=… uv run pytest -m integracion -k orientacion`: 1 en verde (la taza, con los mismos puntajes que la calibración) y 1 omitida (la botella, porque falta la foto).
+  - `uv run pytest`: 850 en verde y 1 omitida, que ya lo estaba. No carga pesos.
+  - No se corrió `uv build`.
+- **Revisión** (`code-review`, Revisor): 4 hallazgos menores, los 4 corregidos:
+  - `--siluetas` guardaba los PNG a 256 px aunque `--lado` pidiera otro tamaño;
+  - un `.npz` de caché dañado cortaba el script con una traza: ahora se vuelve a producir;
+  - sin la foto de la taza, `--siluetas` no hacía nada y no lo decía;
+  - a esta entrada le faltaban la revisión y la corrección humana.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Ingeniería inversa (tarea 3.8, REA de TripoSR)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `rea` (plugin REA 6.10.1) y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 3.8, issue [#19](https://github.com/JustinBr88/conversor3d/issues/19): convertir `model.ckpt` a `model.safetensors` según design §6.10, inspeccionarlo con REA y documentar la arquitectura con formas y parámetros por bloque.
+- **Producido**:
+  - `scripts/ckpt_a_safetensors.py`: SHA-256 contra `models/triposr/SHA256SUMS`, `torch.load(weights_only=True)` y `--confiar-pickle` solo con el hash correcto (y vuelto a calcular justo antes de `weights_only=False`), tensores contiguos, escritura atómica (temporal, fsync, relectura y `os.replace`) con metadatos de origen, hash y fecha, y relectura con `torch.equal` de claves, formas, dtypes y valores.
+  - `models/triposr/model.safetensors` (no versionado): 1 677 171 256 bytes, SHA-256 `d01ec297b6519fc04d8b2e713fdb9cc76b072ec9abe3b57d6ae4bb13e3fae5b8`. `model.ckpt` quedó igual (mismo hash y fecha).
+  - `docs/rea_triposr.md`: flujo de datos con formas, parámetros por bloque y detalle de los cinco bloques con pesos, cada dato con su fuente (REA, el `.safetensors`, el código vendorizado y la configuración). Total: 549 tensores y 419 275 628 parámetros, todo F32; el backbone `Transformer1D` es el 78,6 %.
+  - `tests/test_ckpt_a_safetensors.py`: 32 pruebas con checkpoints pequeños hechos en la prueba, sin los pesos reales.
+  - `docs/entregables/00-indice.md`: el enlace al informe en lugar de "pendiente".
+- **Verificación**:
+  - Conversión real en 18,7 s: la relectura coincide en los 549 tensores; ningún tensor se clonó; no quedaron temporales.
+  - REA (`inspect_model_artifact`, `hash: "full"`): mismo SHA-256, 549 tensores F32, `storage_validation` consistente. Cruce de REA contra el `.safetensors`: 0 diferencias en nombres, formas y dtypes.
+  - `uv run pytest`: 849 en verde y 1 omitida, antes de los arreglos de la revisión; después, las 32 del script en verde.
+  - Prueba de mutación: sin la relectura fallan 6 pruebas; sin la clonación, 2.
+- **Hallazgos**:
+  - El checkpoint no tiene tensores con almacenamiento compartido: clonar todos (como dice la línea de `tasks.md`) habría sumado 1,7 GB de RAM sin cambiar el resultado. Se siguió design §6.10, que clona solo los compartidos.
+  - El pooler del ViT (`pooler.dense`, 590 592 parámetros) está en el checkpoint pero el código no lo usa.
+  - En Windows, `pytest.exe` del entorno lo bloquea el Control de aplicaciones: se usa `python -m pytest`.
+- **Revisión** (`code-review`, Revisor): 8 hallazgos, todos menores.
+  - Corregidos: la ventana entre el hash y `weights_only=False`; las claves fuera de `state_dict` que se descartaban sin aviso; faltaban pruebas de los caminos de error (se sumaron 3); una afirmación del informe sin verificar sobre los IDs de Evidence; faltaba esta entrada.
+  - Documentados: clonar solo los compartidos (informe §1.1 y PR) y la escritura en `models/triposr/`, que autorizan design §6.10 y el encargo.
+  - Sin cambios: el ahorro de RAM depende de safetensors 0.8, que el lock fija.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-07 · Documentador (tarea 10.5, reconstrucción de las primeras sesiones)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte, en la ola 2 del 7-dic, en paralelo con 3.6 y 3.8.
+- **Pedido**: tarea 10.5, issue [#49](https://github.com/JustinBr88/conversor3d/issues/49), parte del 7-dic: reconstruir las sesiones anteriores al 3-dic, comprobar la cobertura de los PR, preparar un resumen en borrador, revisar, push y PR.
+- **Producido**:
+  - las cinco entradas reconstruidas;
+  - el [resumen en borrador](#resumen-borrador-se-cierra-el-10-dic), con la tabla de cada PR y su entrada;
+  - `tests/test_ai_log.py`: la forma de cada entrada y los enlaces de la tabla de PR, sin red ni pesos;
+  - el apartado ai-log del [índice de entregables](entregables/00-indice.md#ai-log), al día.
+  - El límite de uso cortó la sesión después de las entradas; se retomó desde su commit.
+- **Hallazgos**:
+  - Cobertura: los 23 PR de agente fusionados (#1 y #55 a #76) tienen entrada; el encargo decía 18.
+  - Al corte `f51c31a` hay 73 commits con `Agente:` y 25 sin trailer. Los 25 los ejecutó un agente: 23 merges de PR, `2b1e5c2` y `fd3226c`. El comando del `CLAUDE.md` los cuenta como humanos.
+- **Revisión** (`code-review` en nivel alto, Revisor): 7 hallazgos.
+  - Corregidos:
+    - la prueba fallaba con paréntesis anidados en un título y con un `## ` dentro de un bloque de código;
+    - el resumen atribuía al Director autorizaciones que en varias entradas dio el Orquestador, y decía que ninguna sesión cortada rehizo trabajo, contra lo que dice la 4.3;
+    - dos precisiones: la VRAM de Hunyuan3D-2 y quién hizo los commits.
+  - Anotado sin corregir, porque es la entrada de otra sesión: la de la 10.1 cierra con "ninguna por ahora", aunque el Director decidió borrar los duplicados.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-07 · Desarrollador (tarea 5.2, publicación atómica)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, con las skills `sdd-apply` y `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte, en la ola 1 del 7-dic, en paralelo con 3.5, 4.2 y 10.1.
@@ -748,6 +1004,21 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - en POSIX, el manejador de solo lectura cambia el modo de un archivo del staging antes de relanzar.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-08 · Documentador (tarea 10.2, arquitectura final y modelo de datos, borrador)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, en una sesión lanzada por el Orquestador.
+- **Pedido**: el borrador de la 10.2: diagrama de la arquitectura según lo construido, con lo que falta marcado como "en curso"; design §2 y §2.7 contrastados con el código; y una tabla "original → final" con cada fila verificada.
+- **Producido**:
+  - `docs/entregables/03-arquitectura-final.{drawio,svg,png}`, generados con un script temporal que no va al repo, y `03-arquitectura-final.md` con los módulos y la tabla.
+  - `docs/entregables/04-modelo-datos.md`: diagrama actualizado y cada diferencia con archivo y línea.
+  - Enlaces desde `00-indice.md`. La 10.2 queda abierta hasta la versión final, después de la 7.4.
+- **Hallazgos**:
+  - Dos filas del ejemplo de la tarea no son diferencias contra `02-arquitectura`: el cambio de relieve 2.5D a TripoSR es anterior a ese diagrama, y el MCP nunca estuvo en él.
+  - `html_resumen` lista también el aviso de CPU, que design §2.4 pone solo en la cinta: se confirma en la 7.4.
+  - `pyproject.toml` todavía declara `conversor3d-mcp` y el extra `[mcp]`, aunque el MCP quedó fuera del plan.
+- **Verificación**: las referencias a archivo y línea se tomaron de `main` en `96ff924`; el PNG se revisó a la vista. El `.drawio` no se abrió en draw.io (no está instalado): solo se comprobó que el XML se lee y que los identificadores no se repiten.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-08 · Desarrollador (tarea 6.1, pipeline)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 8-dic, con la 6.1 como ruta crítica (detrás vienen la 6.2 y la 7.3).
@@ -773,7 +1044,7 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
   - `ErrorMemoria` se lanza fuera del `except` y sin encadenar, para que la escena y el volumen se liberen de verdad. El costo es que se pierde la traza original.
   - `Tiempos.carga_modelo` se mide siempre. Con el modelo en caché da microsegundos, no un 0 exacto.
 - **Verificación**:
-  - `uv run pytest` sobre `origin/main` (`96ff924`) más el commit de la 6.1: 1017 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`, que usan los pesos). Sin cargar pesos (RNF-05).
+  - `uv run pytest` sobre la 5.2 rebasada (`7cc4ae8`, el mismo árbol que `origin/main`) más los commits de la 6.1: 1017 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`, que usan los pesos). Sin cargar pesos (RNF-05).
   - ruff (`check` y `format --check`, líneas de 100) limpio en los tres archivos.
   - Prueba de mutación a mano sobre `pipeline.py`: las pruebas mataron 13 de 14 defectos sembrados. El sobreviviente era un chequeo de finitud redundante, que se quitó. La mutación "orden de design §5" sobrevivía al principio, porque la red de seguridad la tapaba; se sumó un espía de `normalizacion` a la prueba de la placa.
   - Corrida manual con `dependencias_reales`, los pesos reales y la foto de la taza (1004×1599), en CPU (sin CUDA). La foto y la salida no se commitearon.
@@ -782,10 +1053,113 @@ Las sesiones anteriores al 2026-12-03 están pendientes de reconstruir desde el 
     - Las dos corridas dieron los cuatro archivos idénticos byte a byte.
   - No se corrió `uv build`.
 - **Hallazgos para la 6.2 y la 7.3**:
-  - La rama sale de la punta vieja de la 5.2 (`e7098ac`), anterior a la 4.2 y a la 3.5: sola no importa. Se probó sobre `origin/main` más este commit, que es lo que deja el `rebase --onto` del Orquestador.
   - `preparar` anuncia `etapa("recorte")` antes de validar. Una puerta que no quiera mostrar progreso para un parámetro inválido llama antes a `validar_parametros`, que es barata. `completar` vuelve a validar.
   - Un `gr.Slider` sin `precision=0` puede entregar `float` (Gradio 6.17.3): la 7.3 usa `precision=0` o pasa `int(...)` en `triangulos`, `textura` y `mc_resolucion`.
   - Las puertas tienen que llamar a `activar_offline()` antes de usar las fábricas de `dependencias_reales`, que son las que importan rembg y transformers.
   - La primera conversión de cada proceso paga la carga de rembg dentro de `recorte` (unos 3 s; 40 s en la primera corrida del equipo) y la de TripoSR en `carga_modelo` (unos 14 s). La web puede precargarlos al arrancar.
   - Para las pruebas de las puertas: `deps_falsas(...)` devuelve un `DepsFalsas`; a `convertir` se le pasa `.deps`, y `.cargas` y `.reconstructor.registro` sirven para ver qué pasó. `reconstructor_falso` es la clase.
 - **Corrección humana**: ninguna por ahora.
+
+<!-- Las entradas nuevas van antes de este resumen. -->
+
+## Resumen (borrador; se cierra el 10-dic)
+
+Los commits y los PR son los de `main` en `f51c31a` (2026-12-07). Las sesiones son las entradas de este archivo, incluida la de esta tarea. No entra lo que se está haciendo en otras ramas.
+
+### Sesiones por rol
+
+33 entradas. Una entrada puede nombrar varios roles en su título, así que la columna suma más.
+
+| Rol | Entradas |
+|---|---|
+| Desarrollador | 16 |
+| Orquestador | 10 |
+| Explorador | 4 |
+| Analista | 3 |
+| Arquitecto | 3 |
+| Documentador | 3 |
+| Planificador | 2 |
+| Ingeniería inversa | 1 |
+| Revisor | 1 |
+| QA | 0 (la verificación es la [tarea 9.7](https://github.com/JustinBr88/conversor3d/issues/44)) |
+
+El Revisor casi no figura en los títulos porque trabaja dentro de las sesiones: 17 entradas registran una revisión con la skill `code-review`.
+
+### Commits: humano o agente
+
+```bash
+git log f51c31a --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"
+```
+
+| Grupo | Commits |
+|---|---|
+| Con `Agente:` y `Co-Authored-By` | 73 |
+| Sin trailer: merges de PR | 23 |
+| Sin trailer: `2b1e5c2` y `fd3226c` | 2 |
+| **Total** | **98** |
+
+- Por rol: Desarrollador 51, Orquestador 10, Documentador 5, Explorador 3, Arquitecto 2, Analista 1 y Planificador 1.
+- Por modelo: Claude Opus 5.5 en 50 y Claude Sonnet 5.5 en 23.
+- **Los 25 sin trailer no son trabajo hecho a mano.** El comando los da como humanos, pero los ejecutó un agente: los dos primeros commits son anteriores a la convención, y los merges los corrió el Orquestador con `gh`, con la cuenta del Director.
+- Al corte, ningún commit lo hizo una persona. El primero previsto es el de las fotos de referencia ([tarea 3.1](https://github.com/JustinBr88/conversor3d/issues/12), abierta).
+
+### PR
+
+23 PR fusionados, todos con la etiqueta `agente`; ninguno `humano`, abierto ni cerrado sin fusionar. El Director dio el visto bueno a los merges de #1 y de #55 a #65; los de #66 a #76 siguieron la excepción 0.9 (g).
+
+```bash
+gh pr list --state merged --label agente --limit 100
+```
+
+| PR | Qué trae | Entradas |
+|---|---|---|
+| [#1](https://github.com/JustinBr88/conversor3d/pull/1) | Planificación v2: maqueta, diseño y tareas | [3-dic](#2026-12-03--orquestador-y-analista), [4-dic](#2026-12-04--arquitecto-diseño-de-interfaz-y-revisor), [5-dic](#2026-12-05--orquestador-arquitecto-y-planificador) |
+| [#55](https://github.com/JustinBr88/conversor3d/pull/55) | 1.1, plantillas e issues | [Orquestador](#2026-12-05--orquestador-merge-issues-y-plantillas) |
+| [#56](https://github.com/JustinBr88/conversor3d/pull/56) | 1.3, entorno uv | [Desarrollador](#2026-12-05--desarrollador-tarea-13-entorno-uv) |
+| [#57](https://github.com/JustinBr88/conversor3d/pull/57) | 1.4, CI | [Desarrollador](#2026-12-05--desarrollador-tarea-14-ci) |
+| [#58](https://github.com/JustinBr88/conversor3d/pull/58) | 1.2, licencias y ruedas | [Explorador](#2026-12-05--explorador-tarea-12-licencias-y-ruedas) |
+| [#59](https://github.com/JustinBr88/conversor3d/pull/59) | 2.1, tipos y errores | [Desarrollador](#2026-12-05--desarrollador-tarea-21-tipos-errores-y-base-de-pruebas) |
+| [#60](https://github.com/JustinBr88/conversor3d/pull/60) | 2.3, entrada de imagen | [Desarrollador](#2026-12-05--desarrollador-tarea-23-entrada-de-imagen) |
+| [#61](https://github.com/JustinBr88/conversor3d/pull/61) | 2.4, segmentación | [Desarrollador](#2026-12-05--desarrollador-tarea-24-segmentación-e-imagen-preparada) |
+| [#62](https://github.com/JustinBr88/conversor3d/pull/62) | 2.2, modelos locales | [Desarrollador](#2026-12-05--desarrollador-tarea-22-modelos-locales) |
+| [#63](https://github.com/JustinBr88/conversor3d/pull/63) | 1.6, determinismo de xatlas | [Explorador](#2026-12-05--explorador-tarea-16-determinismo-de-xatlas) |
+| [#64](https://github.com/JustinBr88/conversor3d/pull/64) | 1.5, cierre de las fases 1 y 2 | [Orquestador](#2026-12-05--orquestador-fases-1-y-2-en-paralelo-merges-y-tarea-15) |
+| [#65](https://github.com/JustinBr88/conversor3d/pull/65) | Recalendario al 10-dic | [Orquestador](#2026-12-06--orquestador-recalendario-al-10-dic) |
+| [#66](https://github.com/JustinBr88/conversor3d/pull/66) | 4.1, limpieza y decimación | [Desarrollador](#2026-12-06--desarrollador-tarea-41-limpieza-y-decimación) |
+| [#67](https://github.com/JustinBr88/conversor3d/pull/67) | 3.3, obtener los modelos | [Desarrollador](#2026-12-06--desarrollador-tarea-33-obtener-modelos) |
+| [#68](https://github.com/JustinBr88/conversor3d/pull/68) | 3.2, vendorizar TripoSR | [Desarrollador](#2026-12-06--desarrollador-tarea-32-vendorizar-triposr) |
+| [#69](https://github.com/JustinBr88/conversor3d/pull/69) | 3.4, contratos de reconstrucción | [Desarrollador](#2026-12-06--desarrollador-tarea-34-contratos-de-reconstrucción-e-isosuperficie) |
+| [#70](https://github.com/JustinBr88/conversor3d/pull/70) | 7.2, regiones HTML | [Desarrollador](#2026-12-06--desarrollador-tarea-72-regiones-html-de-la-web) |
+| [#71](https://github.com/JustinBr88/conversor3d/pull/71) | 7.1, tema de Gradio | [Desarrollador](#2026-12-06--desarrollador-tarea-71-tema-desde-tokenscss) |
+| [#72](https://github.com/JustinBr88/conversor3d/pull/72) | 5.1, serialización | [Desarrollador](#2026-12-06--desarrollador-tarea-51-serialización-glb-obj-mtl-y-png), [Orquestador](#2026-12-06--orquestador-ola-2-tras-el-límite-de-uso-merges-de-34-72-71-y-51) |
+| [#73](https://github.com/JustinBr88/conversor3d/pull/73) | 4.3, UV y horneado | [Desarrollador](#2026-12-06--desarrollador-tarea-43-uv-y-horneado), [Orquestador](#2026-12-06--orquestador-ola-2-tras-el-límite-de-uso-merges-de-34-72-71-y-51) |
+| [#74](https://github.com/JustinBr88/conversor3d/pull/74) | 10.1, índice de entregables | [Documentador](#2026-12-07--documentador-tarea-101-mapeo-de-las-specs-a-los-nombres-del-profesor) |
+| [#75](https://github.com/JustinBr88/conversor3d/pull/75) | 4.2, normalización y validación | [Desarrollador](#2026-12-07--desarrollador-tarea-42-normalización-normales-y-validación-final) |
+| [#76](https://github.com/JustinBr88/conversor3d/pull/76) | 3.5, adaptador de TripoSR | [Desarrollador](#2026-12-07--desarrollador-tarea-35-adaptador-triposr-y-primera-malla-real) |
+
+### Correcciones y decisiones del Director
+
+Las que cambiaron el rumbo; las aprobaciones de commits, PR y merges están en cada entrada.
+
+| Fecha | Qué decidió o corrigió |
+|---|---|
+| 30-nov | Eligió "2.5D + objeto 360°" y no solo el relieve, y amplió RNF-06 a licencias permisivas |
+| 1-dic | **Cambió el objetivo**: de un relieve 2.5D a un modelo 3D utilizable, que no es para impresión 3D |
+| 2-dic | Frenó al agente, que estaba trabajando sobre otro proyecto |
+| 3-dic | Eligió marcar los commits de agente con un trailer y sumó el servidor MCP como opcional |
+| 4-dic | Tras ver la primera maqueta, pidió pasarla por herramientas contra el diseño genérico |
+| 5-dic | Aceptó las opciones recomendadas de la Fase 0, adelantó la fecha tope al 10-dic y pidió sesiones en paralelo |
+| 6-dic | Aprobó los recortes de la 0.9 (el MCP queda fuera, entre otros) y decidió no cambiar todavía los nombres de archivo del OBJ: lo prueba la 9.3 en Blender |
+| 7-dic | Mandó borrar las copias duplicadas de `docs/entregables/` |
+
+- 22 de las 33 entradas cierran con "ninguna" o "pendiente". En muchas, el commit, el push y el PR venían autorizados en el encargo, y no se registró una corrección posterior. Una de las 22, la de la 10.1, sí tuvo una decisión del Director: figura en sus hallazgos y en la tabla de arriba.
+- Siguen abiertas: E1 y E2 de [`licencias.md`](licencias.md), los 16 temas de laboratorio (0.6) y las fotos de referencia (3.1).
+
+### Lecciones
+
+1. **Cerrar el objetivo antes de escribir código.** El cambio del 1-dic obligó a rehacer documentos, no código.
+2. **Verificar en la fuente y en el código instalado.** Así aparecieron el renombre de `FastMCP` a `MCPServer`, que `setup-uv` ya no publica etiquetas mayores, que rembg rechaza modelos fuera de `U2NET_HOME` y que scikit-image deja las normales hacia adentro por defecto.
+3. **Una prueba vale si falla cuando debe.** Varias tareas sembraron defectos a mano, y en 2.4, 3.4 y 5.1 la primera versión de las pruebas dejó pasar alguno.
+4. **Paralelizar exige cuidar la unión.** El merge `union` borró cierres de entradas de este log sin avisar; ahora lo detecta `tests/test_ai_log.py`.
+5. **La marca de autoría tiene que existir antes del primer commit y cubrir los merges.** Si no, la ausencia de trailer no prueba que haya trabajado una persona.
+6. **El límite de uso es parte del plan.** Cortó sesiones el 5, el 6 y el 7-dic; se retomaron desde su rama o su worktree.

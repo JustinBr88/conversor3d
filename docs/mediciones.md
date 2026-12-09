@@ -21,7 +21,37 @@ Tiempos y memoria del conversor (RNF-02 y RNF-03, spec `reconstruccion-3d`; desi
 
 Tarea 3.5, issue [#16](https://github.com/JustinBr88/conversor3d/issues/16).
 
-**Pendiente.** Tiempo de la primera reconstrucción real con la foto de la taza en el i7 (CPU): carga del modelo, `codificar` y `extraer_malla`, con la fecha y las versiones.
+**Veredicto: la primera malla real de TripoSR sale en CPU (hito H2).** En el i7, cargar el modelo toma ≈ 30–37 s, `codificar` ≈ 30 s y `extraer_malla` a 256³ ≈ 50–60 s. Son unos 2 min de TripoSR por foto. Es una medición preliminar: no cuenta para RNF-02, que mide la 9.1.
+
+- **Equipo y versiones:**
+  - i7-1165G7 (8 hilos lógicos), 15,4 GB de RAM, sin GPU NVIDIA, Windows 11 Pro 10.0.26200;
+  - CPython 3.12.13, torch 2.15.0 (CPU), transformers 4.57.6, numpy 2.5.5, omegaconf 2.3.1, scikit-image 0.26.0;
+  - rembg 2.0.89, onnxruntime 1.32.0 y numba 0.68.1.
+- **Cómo se midió:** con `time.perf_counter` alrededor de cada paso de `tests/integracion/test_reconstruccion_real.py`. El comando fue `uv run pytest -m integracion -k reconstruccion -s`, con `CONVERSOR3D_MODELOS` apuntando a los pesos del checkout principal.
+  - Foto: `taza.jpg`, de 1004×1599 px, con los valores por defecto (marching cubes a 256).
+  - Cada corrida es un proceso nuevo, así que todo es "en frío" para el modelo.
+  - La segunda corrida se hizo minutos después de la primera, con la caché de disco del sistema ya caliente.
+- **Condiciones:** había otras tres sesiones de Claude Code y un navegador abiertos. Al arrancar quedaban entre 1,8 y 2,3 GiB de RAM libres, y durante la primera corrida bajaron a 0,45 GiB: el proceso paginó. Los tiempos son una cota alta.
+
+| Paso | Corrida 1 | Corrida 2 | Qué incluye |
+|---|---|---|---|
+| Recorte | 102,6 s | 7,7 s | `cargar_imagen`, la sesión de rembg (importar rembg y onnxruntime, abrir `u2net.onnx`), la máscara y `preparar_imagen` |
+| Carga del modelo | 36,7 s | 29,2 s | `cargar_triposr`: importar torch y `tsr`, `TSR(cfg)`, `torch.load` de 1,7 GB (`weights_only`, `mmap`) y `load_state_dict` |
+| `codificar` | 31,7 s | 29,3 s | DINO y el transformer: de la imagen a los triplanos |
+| `extraer_malla` (256³) | 51,9 s | 62,1 s | 16,8 M consultas de densidad en 256 cortes en X, más marching cubes |
+| `consultar_color` | 1,1 s | 0,4 s | 88 016 puntos (los vértices) |
+| Prueba completa | 246 s | 143 s | Incluye arrancar pytest |
+
+- **Malla (igual en las dos corridas):**
+  - 88 016 vértices y 176 028 caras, estanca;
+  - dos componentes: la taza y una de 32 caras, que quitará la limpieza de 4.1;
+  - extensión (x, y, z) de 0,94 × 1,01 × 1,07, dentro del cubo de ± 0,87;
+  - volumen con signo de +0,304 (caras hacia afuera);
+  - color medio RGB de (0,25; 0,33; 0,39): azul, como la taza.
+- **Pico de RAM del proceso** (`peak_wset` de psutil): 3,56 GiB en la corrida 1 y 4,10 GiB en la 2. El pico depende de cuánto pagine Windows.
+- **Qué pesa:**
+  - El recorte en frío (102,6 s) supera a toda la carga de TripoSR. En caliente baja a 7,7 s: el costo es leer del disco las bibliotecas de rembg, onnxruntime y numba, y los 176 MB del modelo u2net, con la PC paginando. Lo tienen que mirar la 6.3 y la 9.1, porque la primera conversión de la web la paga.
+  - `extraer_malla` es el paso más largo de TripoSR. A 256³ son 2048 lotes de 8192 puntos por el decodificador. Bajar `--mc-resolucion` lo reduce aproximadamente con el cubo de la resolución (sin medir).
 
 ---
 

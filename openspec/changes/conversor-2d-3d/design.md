@@ -987,7 +987,7 @@ Rollback según la propuesta. El servidor MCP es opcional: si apply no llega, se
   - `to_gradio_3d_orientation`: da `(x, y, z) → (−y, z, −x)`. Es la hipótesis de §6.3 más un giro de 180° sobre Y, que deja el frente hacia −Z. Decide la calibración;
   - el radio 0,87 no está en el código: queda en el punto siguiente.
 - [x] Radio 0,87 y activación de la densidad. No están en el código de `tsr`: `renderer.radius` no tiene valor por defecto, y el `"trunc_exp"` por defecto de `density_activation` no existe en torch (lanza `ValueError`). **Confirmados en la 3.2** con el `config.yaml` que descargó la 3.3: `radius: 0.87`, `density_activation: exp` y `density_bias: -1.0`. Con ese config y el `dino-vitb16` local, `TSR(cfg)` se arma sin red ni pesos (419 M de parámetros).
-- [ ] Compatibilidad de `tsr` con transformers ≥ 4.40, NumPy 2 y torch ≥ 2.6 (`weights_only`); si falla, fijar las versiones de TripoSR.
+- [x] Compatibilidad de `tsr` con transformers ≥ 4.40, NumPy 2 y torch ≥ 2.6 (`weights_only`); si falla, fijar las versiones de TripoSR. **Resuelto en la 3.5 (2026-12-07):** con las versiones del lock (transformers 4.57.6, NumPy 2.5.5 y torch 2.15.0), `model.ckpt` carga con `weights_only=True` y la taza se reconstruye en CPU sin ningún respaldo. El respaldo por SHA-256 de B12 queda implementado, pero no se usó.
 - [ ] Determinismo de xatlas (C2).
 - [ ] Versión de Python de Colab frente a `<3.13`; si es 3.13, relajar a `<3.14` si hay ruedas.
 - [ ] Gradio 5 o 6: `concurrency_limit`, `allowed_paths`, `demo.load` y las verificaciones V1–V10 de §6.7.
