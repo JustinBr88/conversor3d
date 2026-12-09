@@ -14,16 +14,18 @@ from __future__ import annotations
 import dataclasses
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from conversor3d import pipeline
+from conversor3d import exportacion, pipeline, postproceso
 from conversor3d.errores import (
     COMANDO_OBTENER_MODELOS,
     ErrorEntrada,
     ErrorGeometriaVacia,
+    ErrorInterno,
     ErrorMemoria,
     ErrorModelo,
     ErrorParametro,
@@ -336,6 +338,132 @@ def test_un_error_imprevisto_se_propaga_y_libera_la_escena(
     assert not (tmp_path / "salida").exists()
 
 
+# --- Memoria: qué dispositivo se agotó y en qué etapa (revisión de la 6.1) --------
+
+MENSAJE_ASIGNADOR_CPU = (
+    "[enforce fail at alloc_cpu.cpp:117] data. DefaultCPUAllocator: not enough memory: "
+    "you tried to allocate 17592186044416 bytes."
+)
+
+
+def test_sin_memoria_al_decimar_en_cuda_nombra_la_cpu(
+    foto, deps_falsas, reconstructor_falso, monkeypatch, tmp_path
+):
+    # fast-simplification corre en la CPU: su MemoryError es de la RAM aunque la sesión
+    # use CUDA, y el mensaje no debe mandar a bajar la resolución de la GPU.
+    def simplificar_sin_memoria(vertices, caras, objetivo):
+        raise MemoryError()
+
+    monkeypatch.setattr(postproceso, "_simplificar", simplificar_sin_memoria)
+    reconstructor = reconstructor_falso(dispositivo="cuda")
+    salida = tmp_path / "salida"
+    with pytest.raises(ErrorMemoria) as error:
+        convertir(foto, RAPIDO, salida, deps_falsas(reconstructor).deps)
+    assert str(error.value).startswith("memoria insuficiente en cpu: ")
+    assert error.value.__cause__ is None and error.value.__context__ is None
+    assert reconstructor.vivas() == 0
+    assert not salida.exists()
+
+
+def test_sin_memoria_al_exportar_no_deja_archivos(
+    foto, deps_falsas, reconstructor_falso, monkeypatch, tmp_path
+):
+    # El MemoryError llega con un archivo ya en el staging: exportar lo deshace y lo
+    # relanza tal cual (solo OSError se vuelve ErrorSalida), y completar lo traduce.
+    escritos = []
+    escribir = exportacion._escribir
+
+    def escribir_sin_memoria(ruta, datos):
+        if escritos:
+            raise MemoryError()
+        escritos.append(ruta)
+        escribir(ruta, datos)
+
+    monkeypatch.setattr(exportacion, "_escribir", escribir_sin_memoria)
+    reconstructor = reconstructor_falso(dispositivo="cuda")
+    salida = tmp_path / "salida"
+    with pytest.raises(ErrorMemoria, match="^memoria insuficiente en cpu: ") as error:
+        convertir(foto, RAPIDO, salida, deps_falsas(reconstructor).deps)
+    assert error.value.__cause__ is None and error.value.__context__ is None
+    assert len(escritos) == 1
+    assert reconstructor.vivas() == 0
+    assert not salida.exists()
+
+
+class _CudaFalso:
+    """``torch.cuda`` de mentira: dice si está inicializado y cuenta ``empty_cache``."""
+
+    def __init__(self, inicializado: bool) -> None:
+        self.inicializado = inicializado
+        self.vaciados = 0
+
+    def is_initialized(self) -> bool:
+        return self.inicializado
+
+    def empty_cache(self) -> None:
+        self.vaciados += 1
+
+
+@pytest.mark.parametrize(
+    ("dispositivo", "error", "inicializado", "nombrado", "vaciados"),
+    [
+        pytest.param("cuda", "cuda", True, "cuda", 1, id="oom-de-cuda"),
+        pytest.param("cuda", "ram", True, "cpu", 1, id="memoryerror-en-sesion-cuda"),
+        pytest.param("cuda", "asignador", True, "cpu", 1, id="asignador-cpu-en-sesion-cuda"),
+        pytest.param("cuda", "cuda", False, "cuda", 0, id="cuda-sin-inicializar"),
+        pytest.param("cpu", "ram", True, "cpu", 0, id="sesion-cpu"),
+    ],
+)
+def test_la_cache_de_cuda_se_vacia_en_una_sesion_cuda(
+    dispositivo,
+    error,
+    inicializado,
+    nombrado,
+    vaciados,
+    foto,
+    deps_falsas,
+    reconstructor_falso,
+    monkeypatch,
+    tmp_path,
+):
+    # La rama CUDA de _error_memoria, con un torch falso en sys.modules: no se carga el real.
+    cuda = _CudaFalso(inicializado)
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(cuda=cuda))
+    excepciones = {
+        "cuda": reconstructor_falso.error_memoria_cuda(),
+        "ram": MemoryError(),
+        "asignador": RuntimeError(MENSAJE_ASIGNADOR_CPU),
+    }
+    reconstructor = reconstructor_falso(dispositivo=dispositivo, error=excepciones[error])
+    with pytest.raises(ErrorMemoria, match=f"^memoria insuficiente en {nombrado}: "):
+        convertir(foto, RAPIDO, tmp_path / "salida", deps_falsas(reconstructor).deps)
+    assert cuda.vaciados == vaciados
+    assert reconstructor.vivas() == 0
+
+
+@pytest.mark.parametrize("falla_en", ["cargar_imagen", "quitador"])
+def test_sin_memoria_al_preparar_nombra_la_cpu(
+    falla_en, foto, deps_falsas, reconstructor_falso, monkeypatch, tmp_path
+):
+    # preparar no pregunta por el dispositivo (cargaría torch): la foto y la quita de
+    # fondo son de la CPU, aunque la sesión vaya a usar CUDA.
+    def sin_memoria(*args):
+        raise MemoryError()
+
+    if falla_en == "cargar_imagen":
+        monkeypatch.setattr(pipeline, "cargar_imagen", sin_memoria)
+        falsas = deps_falsas(reconstructor_falso(dispositivo="cuda"))
+    else:
+        falsas = deps_falsas(reconstructor_falso(dispositivo="cuda"), quitador=sin_memoria)
+    with pytest.raises(ErrorMemoria) as error:
+        preparar(foto, RAPIDO, falsas.deps)
+    assert str(error.value).startswith("memoria insuficiente en cpu: ")
+    assert error.value.__cause__ is None and error.value.__context__ is None
+    assert falsas.cargas == 0
+    assert falsas.reconstructor.registro == []
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["foto.png"]
+
+
 # --- Etapas, avisos y resultado ---------------------------------------------------
 
 
@@ -573,6 +701,48 @@ def test_si_la_ultima_limpieza_quita_una_pieza_se_vuelve_a_normalizar(
     resultado = convertir(foto, _con(textura=512, dimension_max=0.01), tmp_path / "s", falsas.deps)
     assert resultado.triangulos == 1_280
     assert max(resultado.dimensiones) == pytest.approx(0.01, rel=1e-6)
+
+
+# --- El conteo de triángulos es el final (revisión de la 6.1, hallazgo 1) ---------
+
+
+def _pieza_diminuta(icosfera, k: int, x: float) -> Malla:
+    """Icoesfera de radio 1e-4 en (x, 0, 0): a 0,01 m sus caras quedan bajo 1e-12 m²."""
+    chica = icosfera(k, radio=1e-4)
+    return Malla(chica.vertices + [x, 0.0, 0.0], chica.caras)
+
+
+def test_el_aviso_pocos_triangulos_cuenta_las_caras_finales(
+    foto, deps_falsas, reconstructor_falso, icosfera, tmp_path
+):
+    # 1 300 caras llegan a decimar, que no simplifica y avisaba "1 300"; la última
+    # limpieza quita la pieza diminuta y el modelo sale con 1 280.
+    malla = _juntar(icosfera(3), _pieza_diminuta(icosfera, 0, 5.0))
+    falsas = deps_falsas(reconstructor_falso(malla))
+    p = _con(textura=512, dimension_max=0.01)
+    resultado = convertir(foto, p, tmp_path / "salida", falsas.deps)
+    assert resultado.triangulos == 1_280
+    avisos = [aviso for aviso in resultado.avisos if aviso.codigo == "pocos_triangulos"]
+    assert avisos == [aviso_pocos_triangulos(1_280, p.triangulos)]
+
+
+def test_si_las_limpiezas_sacan_la_decimacion_del_rango_es_error_interno(
+    foto, deps_falsas, reconstructor_falso, icosfera, monkeypatch, tmp_path
+):
+    # Una decimación que entrega justo el objetivo (2 240) con tres piezas diminutas de
+    # 320 caras; a 0,01 m la última limpieza las quita y quedan 1 280, fuera de ± 10 %.
+    malla = _juntar(icosfera(3), *(_pieza_diminuta(icosfera, 2, x) for x in (5.0, 7.0, 9.0)))
+    objetivo = len(malla.caras)
+    assert objetivo == 2_240
+    monkeypatch.setattr(pipeline, "decimar", lambda m, objetivo: (m, ()))
+    falsas = deps_falsas(reconstructor_falso(malla))
+    salida = tmp_path / "salida"
+    p = _con(triangulos=objetivo, textura=512, dimension_max=0.01)
+    with pytest.raises(ErrorInterno) as error:
+        convertir(foto, p, salida, falsas.deps)
+    assert str(error.value) == str(ErrorInterno.decimacion_fuera_de_rango(1_280, objetivo))
+    assert falsas.reconstructor.vivas() == 0
+    assert not salida.exists()
 
 
 # --- Dependencias reales e importaciones perezosas --------------------------------
