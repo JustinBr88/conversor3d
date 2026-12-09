@@ -142,8 +142,8 @@ _LINEA_SUMA: Final = re.compile(r"([0-9a-fA-F]{64}) [ *](.+)")
 class ErrorObtener(Exception):
     """Falló la obtención de un modelo. El mensaje nombra la ruta y se muestra sin traza.
 
-    No es un ``ErrorConversor``: este script no es una puerta del conversor (CLI, web
-    o MCP), sino un paso de la instalación.
+    No es un ``ErrorConversor``: este script no es una puerta del conversor (CLI o
+    web), sino un paso de la instalación.
     """
 
 
