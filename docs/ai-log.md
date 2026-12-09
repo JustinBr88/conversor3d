@@ -1019,6 +1019,47 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Verificación**: las referencias a archivo y línea se tomaron de `main` en `96ff924`; el PNG se revisó a la vista. El `.drawio` no se abrió en draw.io (no está instalado): solo se comprobó que el XML se lee y que los identificadores no se repiten.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-08 · Desarrollador (tarea 6.1, pipeline)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 8-dic, con la 6.1 como ruta crítica (detrás vienen la 6.2 y la 7.3).
+- **Pedido**: tarea 6.1, issue [#27](https://github.com/JustinBr88/conversor3d/issues/27), con commit, push y PR. Reutilizar los módulos que ya estaban y usar el orden del post-proceso que propuso la 4.2, no el de design §5.
+- **Producido**:
+  - `conversor3d/pipeline.py`:
+    - `Dependencias`, `Observador` y `OBSERVADOR_NULO`;
+    - `validar_parametros` y `verificar_modelos`;
+    - `preparar`, `completar` y `convertir`;
+    - `dependencias_reales`, que no importa torch ni rembg al armarse.
+    - Solo orquesta: llama a `entrada`, `segmentacion`, `reconstruccion`, `postproceso`, `textura` y `exportacion` sin repetir su lógica.
+  - `tests/conftest.py`: `ReconstructorFalso` (malla configurable, campo de color = posición normalizada, demora, registro de llamadas, error inyectable y escenas que se pueden liberar) y `DepsFalsas` (fábricas perezosas que cuentan las cargas, dispositivo `cpu` o `cuda` y archivos faltantes). Los usan también la 6.2, la 7.3 y la 8.1.
+  - `tests/test_pipeline.py`: 72 pruebas. Cubren:
+    - los escenarios "Parámetro inválido", "Malla vacía", "Pesos faltantes" y "Sin memoria en GPU";
+    - el orden de las validaciones y de las etapas, y los avisos en `Resultado`;
+    - el horneado con `consultar_color ∘ T⁻¹`, con una rotación distinta de la identidad;
+    - el caso de la placa de la 4.2;
+    - que importar `pipeline` no carga torch, gradio ni mcp.
+- **Desvío de design §5** (aprobado por el Director el 8-dic; design §2.3 y §5 se actualizaron en el mismo PR): el post-proceso va `limpiar → decimar → limpiar → normalizacion → aplicar → float32 → limpiar → normales`, como propuso la 4.2. Con el orden de §5, la prueba de la placa da 0,6669 m en vez de 1,0 m.
+- **Decisiones propias** (aprobadas por el Director el 8-dic):
+  - Si la última limpieza todavía quita caras (caras que quedan bajo 1e-12 m² al escalar o al redondear), se vuelve a normalizar sobre la malla limpia. Sin eso, una pieza diminuta lejos del objeto dejaba un modelo de 0,0033 m en vez de 0,01.
+  - Los campos enteros de `Parametros` no aceptan `1024.0` ni `True`: cada puerta convierte el tipo antes de llamar.
+  - `ErrorMemoria` se lanza fuera del `except` y sin encadenar, para que la escena y el volumen se liberen de verdad. El costo es que se pierde la traza original.
+  - `Tiempos.carga_modelo` se mide siempre. Con el modelo en caché da microsegundos, no un 0 exacto.
+- **Verificación**:
+  - `uv run pytest` sobre la 5.2 rebasada (`7cc4ae8`, el mismo árbol que `origin/main`) más los commits de la 6.1: 1017 en verde, 2 omitidas y 3 deseleccionadas (las de `integracion`, que usan los pesos). Sin cargar pesos (RNF-05).
+  - ruff (`check` y `format --check`, líneas de 100) limpio en los tres archivos.
+  - Prueba de mutación a mano sobre `pipeline.py`: las pruebas mataron 13 de 14 defectos sembrados. El sobreviviente era un chequeo de finitud redundante, que se quitó. La mutación "orden de design §5" sobrevivía al principio, porque la red de seguridad la tapaba; se sumó un espía de `normalizacion` a la prueba de la placa.
+  - Corrida manual con `dependencias_reales`, los pesos reales y la foto de la taza (1004×1599), en CPU (sin CUDA). La foto y la salida no se commitearon.
+    - En caliente: 65,3 s en total. Recorte 3,5 s, carga del modelo 14,4 s, reconstrucción 42,3 s, simplificación 0,5 s, horneado 4,3 s y exportación 0,3 s. Salen 19 991 triángulos y 0,944 × 1,000 × 0,877 m.
+    - La primera corrida en el equipo tardó 107,5 s: el recorte se llevó 40,5 s por la primera importación de rembg, onnxruntime y numba.
+    - Las dos corridas dieron los cuatro archivos idénticos byte a byte.
+  - No se corrió `uv build`.
+- **Hallazgos para la 6.2 y la 7.3**:
+  - `preparar` anuncia `etapa("recorte")` antes de validar. Una puerta que no quiera mostrar progreso para un parámetro inválido llama antes a `validar_parametros`, que es barata. `completar` vuelve a validar.
+  - Un `gr.Slider` sin `precision=0` puede entregar `float` (Gradio 6.17.3): la 7.3 usa `precision=0` o pasa `int(...)` en `triangulos`, `textura` y `mc_resolucion`.
+  - Las puertas tienen que llamar a `activar_offline()` antes de usar las fábricas de `dependencias_reales`, que son las que importan rembg y transformers.
+  - La primera conversión de cada proceso paga la carga de rembg dentro de `recorte` (unos 3 s; 40 s en la primera corrida del equipo) y la de TripoSR en `carga_modelo` (unos 14 s). La web puede precargarlos al arrancar.
+  - Para las pruebas de las puertas: `deps_falsas(...)` devuelve un `DepsFalsas`; a `convertir` se le pasa `.deps`, y `.cargas` y `.reconstructor.registro` sirven para ver qué pasó. `reconstructor_falso` es la clase.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-08 · Desarrollador (tarea 3.7, Colab temprano)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte.
