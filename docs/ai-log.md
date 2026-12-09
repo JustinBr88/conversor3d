@@ -1169,6 +1169,22 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - Con PowerShell, si se canaliza stdout (`| Out-File`), una ruta con tildes puede verse mal según la página de códigos; en la consola se ve bien. `PYTHONUTF8=1` lo evita.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · Documentador (tarea 10.4, CHANGELOG, borrador)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con un subagente de lectura web para comprobar el formato. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.4, issue [#48](https://github.com/JustinBr88/conversor3d/issues/48): el borrador de `CHANGELOG.md` (Keep a Changelog 1.1.0) con `0.1.0`, `0.2.0` y `1.0.0` sin publicar, solo con lo que sale del repo; commit, push y PR.
+- **Producido**:
+  - `CHANGELOG.md`, con corte en `main` (`2f6539e`): la 1.0.0 agrupada por componente, con la autoría de cada PR y la lista de lo que falta, y las dos versiones de planificación.
+  - La 10.4 queda abierta: faltan la fecha, los PR posteriores al corte y subir la versión a `1.0.0`.
+- **Hallazgos**:
+  - `5e7dc65` termina con `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By`. Git no lo lee como trailer, y el comando del `CLAUDE.md` lo da como humano. El recuento de la 10.5 tiene que contarlo como de agente.
+  - `pyproject.toml` declara el comando `conversor3d-mcp`, pero `conversor3d/mcp_server.py` no existe. Queda como decisión pendiente, junto con qué cuenta como 0.2.0, sus etiquetas y E1/E2 de licencias.
+  - La página en español de Keep a Changelog deja los tipos de cambio en inglés; aquí se traducen y se anota la equivalencia.
+- **Verificación**:
+  - Un script temporal comparó el archivo con `gh pr list` y `git log`: los 33 PR fusionados figuran una vez cada uno, la autoría de las 33 líneas coincide con los commits de su PR y no hay enlaces locales rotos.
+  - Las cifras de specs y tareas de 0.1.0 y 0.2.0 se contaron sobre `2b1e5c2`, `fd3226c` y `af212ef`.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
