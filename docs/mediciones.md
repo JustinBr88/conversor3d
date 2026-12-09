@@ -98,7 +98,43 @@ xatlas corre en un proceso hijo (`conversor3d/_proceso_xatlas.py`) para que su c
 
 Tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29).
 
-**Pendiente.** Tiempo total y por etapa (`Tiempos`: recorte, carga del modelo, reconstrucción, simplificación, horneado y exportación) de la corrida manual con las 3 fotos de referencia en el i7. Si supera 5 min en CPU, se escala al Director.
+**Veredicto (2026-12-09): la CLI convierte la taza de punta a punta en el i7 y no supera los 5 min.** En frío tardó entre 56 y 111 s, y en caliente 49 s. Con la PC saturada llegó a 239 s, el 80 % del límite. Es preliminar: no cuenta para RNF-02, que mide la 9.1. **Pendiente:** la botella y la tercera foto, que todavía no están (3.1).
+
+- **Equipo y versiones:**
+  - i7-1165G7 (8 hilos lógicos), 15,4 GB de RAM, sin GPU NVIDIA, Windows 11 Pro 10.0.26200;
+  - CPython 3.12.13, torch 2.15.0 (CPU), transformers 4.57.6, numpy 2.5.5, scikit-image 0.26.0, rembg 2.0.89, onnxruntime 1.32.0, fast-simplification 0.2.0, xatlas 0.0.11 y trimesh 5.2.2.
+- **Entrada:** `taza.jpg`, de 1004×1599 px (RNF-02 mide con 1024 px de lado largo), con los valores por defecto: 20 000 triángulos, textura de 1024 px, 1,0 m y marching cubes a 256.
+- **Cómo se midió:** los pesos se leyeron de `models/` con `CONVERSOR3D_MODELOS`.
+  - **En frío:** un proceso nuevo, que importa las bibliotecas y carga rembg y TripoSR. No se vació la caché de disco de Windows.
+  - **En caliente:** la segunda conversión del mismo proceso, con los modelos en memoria. La CLI convierte una foto por proceso y siempre paga el frío; el caliente es el caso de la web.
+  - Los tiempos por etapa son los `Tiempos` del pipeline. Salen de un script que llama dos veces a `convertir` (no está versionado).
+
+### Tiempo por etapa
+
+| Etapa | En frío | En caliente | Qué incluye |
+|---|---|---|---|
+| Recorte | 10,1 s | 0,9 s | Leer la foto, rembg (en frío abre `u2net.onnx`) y preparar la imagen |
+| Carga del modelo | 25,4 s | 0,0 s | `cargar_triposr` |
+| Reconstrucción | 52,3 s | 40,6 s | `codificar` y `extraer_malla` a 256³; en frío, además, importar torch |
+| Simplificación | 0,8 s | 0,5 s | Limpieza, decimación, normalización y normales |
+| Horneado | 6,3 s | 6,8 s | UV con xatlas en su proceso hijo, color de TripoSR y validación |
+| Exportación | 0,4 s | 0,4 s | Los cuatro archivos |
+| **Total** | **95,3 s** | **49,2 s** | |
+
+### Todas las corridas
+
+| Corrida | Al empezar: RAM libre y CPU en uso | Total |
+|---|---|---|
+| `conversor3d taza.jpg --salida …`, en frío | 3,9 GiB y 45 % | 110,8 s (`tiempo_s`); 115,5 s de reloj con `uv run` |
+| `convertir`, en frío (tabla de arriba) | 1,4 GiB y 36 % | 95,3 s |
+| `convertir`, en caliente (mismo proceso) | 1,5 GiB y 56 % | 49,2 s |
+| Prueba `test_cli_sin_red.py`, en frío | 0,95 GiB y 100 % | 238,9 s |
+| La misma prueba, horas después, dentro de `-m integracion` | sin registrar | 55,8 s |
+
+- **La carga de la PC manda.** Había otras sesiones de Claude Code trabajando. La 6.2 había medido 70,3 s con el mismo comando (`docs/ai-log.md`). Para la demo (10.8) conviene cerrar lo que no se use.
+- **Pico de RAM** (`peak_wset` de psutil, proceso de las dos conversiones): 4,08 GiB.
+- **Misma salida:** las cuatro primeras corridas de la tabla dieron los cuatro archivos idénticos byte a byte (SHA-256), con 19 991 triángulos y 0,944 × 1,000 × 0,877 m.
+- **Qué pesa:** la reconstrucción es la etapa más larga. En el horneado pesa xatlas: unos 5 s de los 6 según la medición de 4.3, hecha con otra malla.
 
 ---
 

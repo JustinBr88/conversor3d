@@ -1205,6 +1205,27 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - `app.py` también tiene que llamar a `activar_offline()` antes de importar gradio. `convertir_web` la vuelve a llamar, pero eso no alcanza para la importación de gradio.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · QA (tarea 6.3, primera conversión real)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte. La sesión se cortó una vez por el límite de uso y siguió donde había quedado.
+- **Pedido**: tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29), con commit, push y PR: la prueba "CLI sin red", la corrida manual de la taza en frío y en caliente, y sus anotaciones en `docs/`, sin tocar `pipeline.py` ni `cli.py`.
+- **Producido**:
+  - `tests/integracion/test_cli_sin_red.py`: `main` sobre la taza con los pesos reales y `sin_red`. Comprueba el código 0, las etapas, los cuatro archivos (y solo esos), stdout, y recarga todo con trimesh y Pillow: base en y = 0, dimensión mayor de 1,0 m y la altura como dimensión mayor. Suma un espía sobre `sin_red`, porque `main` atrapa cualquier excepción y una biblioteca podría tragarse el bloqueo.
+  - `docs/mediciones.md` y `docs/compatibilidad.md`, secciones 6.3.
+  - `tasks.md`: la 6.3 queda **sin marcar**, con la nota de lo que falta (la botella y la tercera foto, de la 3.1).
+- **Hallazgos**:
+  - La taza convierte en 56 a 111 s en frío y 49 s en caliente; con la PC saturada, 239 s. No supera los 5 min.
+  - El modelo queda inclinado de 20° a 25° hacia la cámara (ya visto en la 3.5) y no apoya plano, y la boca sale tapada. La inclinación quedó como decisión del Director.
+  - La malla exportada tiene 6 aristas abiertas y 3 no variedad; las specs no piden que sea estanca.
+  - No se encontraron errores en `pipeline.py` ni en `cli.py`.
+- **Verificación**:
+  - `uv run pytest -m integracion` con los pesos reales: 3 en verde y 1 omitida (la botella).
+  - `uv run pytest`: 1067 en verde, 2 omitidas y 4 deseleccionadas.
+  - Un intento de conexión que alguien se traga queda anotado por el espía (prueba temporal, no commiteada).
+  - La foto de la taza se usó como copia local, sin commitearla.
+- **Revisión** (skill `code-review` en medium, en la misma sesión): tres hallazgos, corregidos. El principal: un modelo boca abajo pasaba la comprobación "de pie"; ahora la prueba exige que el interior claro quede arriba.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)

@@ -237,7 +237,22 @@ La prueba de la botella se salta mientras falte la foto.
 
 Tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29).
 
-**Pendiente.** Observaciones de calidad de la corrida manual con las 3 fotos de referencia en el i7: forma, textura y orientación (la botella de pie, con Y arriba). Registrar la fecha. Los tiempos van en `docs/mediciones.md`.
+**Veredicto (2026-12-09): con la taza, el modelo es reconocible y los cuatro archivos se recargan, pero queda inclinado hacia la cámara y con la boca tapada.** La botella y la tercera foto están **pendientes** (3.1): el escenario "la botella queda de pie" todavía no se probó. Los tiempos están en `docs/mediciones.md`.
+
+**Cómo se miró:** la salida de `conversor3d taza.jpg` con los valores por defecto, en el i7. Cuatro vistas dibujadas con un script propio (no versionado, no es un visor real) y medidas con trimesh. Blender es la 9.3.
+
+| Aspecto | Observación |
+|---|---|
+| Forma | Se reconocen el cuerpo cilíndrico, el asa con su hueco y el escalón del borde. La superficie queda granulada y el acanalado del borde se pierde |
+| Boca | **Tapada.** Es un disco plano del color del interior, sin cavidad: en el centro, la superficie está a 1,6 cm o menos del plano de la boca (el modelo mide 1 m) |
+| Dorso | Liso y coherente con el frente. La foto no lo muestra: lo completa TripoSR |
+| Textura | El azul queda cerca del de la foto, algo más claro (mediana RGB 48, 81, 104 contra 35, 62, 88). El ícono está en su lugar, pero "Esc" no se lee. El atlas sale partido en muchas cartas |
+| Orientación | Y arriba, el asa a la derecha y el ícono hacia +Z, como en la foto. La caja apoya en y = 0 y mide 0,944 × 1,000 × 0,877 m |
+| Inclinación | **La taza se inclina hacia +Z:** la base, unos 20°, y la boca, unos 25°. La base no apoya plana: un borde toca y = 0 y el opuesto queda a unos 0,20 m |
+| Topología | 19 991 triángulos en una sola pieza, con 6 aristas abiertas y 3 que no son variedad. La malla densa de la 3.5 era estanca. Las specs no lo exigen; conviene mirarlo en la 9.3 |
+
+- **La inclinación ya se conocía** (3.5 y 3.6): la foto se tomó desde arriba y ninguna rotación alineada a los ejes la corrige. "Base en y = 0" vale para la caja del modelo, no significa que la taza quede derecha sobre un piso.
+- **Decisión del Director (2026-12-09):** las fotos de referencia de la 3.1 (taza y botella) se toman con la cámara a la altura del objeto, sin tocar código, y la inclinación queda documentada como límite conocido. Que alcance para que el modelo apoye plano está **sin verificar** hasta convertir las fotos nuevas. Se descartaron un paso que nivele la base (cambio de alcance a horas del congelamiento) y dejarlo sin más.
 
 ---
 
