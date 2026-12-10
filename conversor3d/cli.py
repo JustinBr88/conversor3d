@@ -7,7 +7,7 @@
 
 Es una puerta delgada sobre ``pipeline.convertir``: arma los ``Parametros``, muestra el
 progreso, los avisos y los errores y elige el código de salida. No repite nada del pipeline, así que
-no puede divergir de la web ni del servidor MCP (RF-09).
+no puede divergir de la web (RF-09).
 
 - La ayuda se genera desde ``Parametros()`` y ``RANGOS``: los valores por defecto y los
   rangos no se escriben a mano.

@@ -1205,6 +1205,66 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - `app.py` también tiene que llamar a `activar_offline()` antes de importar gradio. `convertir_web` la vuelve a llamar, pero eso no alcanza para la importación de gradio.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · QA (tarea 6.3, primera conversión real)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte. La sesión se cortó una vez por el límite de uso y siguió donde había quedado.
+- **Pedido**: tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29), con commit, push y PR: la prueba "CLI sin red", la corrida manual de la taza en frío y en caliente, y sus anotaciones en `docs/`, sin tocar `pipeline.py` ni `cli.py`.
+- **Producido**:
+  - `tests/integracion/test_cli_sin_red.py`: `main` sobre la taza con los pesos reales y `sin_red`. Comprueba el código 0, las etapas, los cuatro archivos (y solo esos), stdout, y recarga todo con trimesh y Pillow: base en y = 0, dimensión mayor de 1,0 m y la altura como dimensión mayor. Suma un espía sobre `sin_red`, porque `main` atrapa cualquier excepción y una biblioteca podría tragarse el bloqueo.
+  - `docs/mediciones.md` y `docs/compatibilidad.md`, secciones 6.3.
+  - `tasks.md`: la 6.3 queda **sin marcar**, con la nota de lo que falta (la botella y la tercera foto, de la 3.1).
+- **Hallazgos**:
+  - La taza convierte en 56 a 111 s en frío y 49 s en caliente; con la PC saturada, 239 s. No supera los 5 min.
+  - El modelo queda inclinado de 20° a 25° hacia la cámara (ya visto en la 3.5) y no apoya plano, y la boca sale tapada. La inclinación quedó como decisión del Director.
+  - La malla exportada tiene 6 aristas abiertas y 3 no variedad; las specs no piden que sea estanca.
+  - No se encontraron errores en `pipeline.py` ni en `cli.py`.
+- **Verificación**:
+  - `uv run pytest -m integracion` con los pesos reales: 3 en verde y 1 omitida (la botella).
+  - `uv run pytest`: 1067 en verde, 2 omitidas y 4 deseleccionadas.
+  - Un intento de conexión que alguien se traga queda anotado por el espía (prueba temporal, no commiteada).
+  - La foto de la taza se usó como copia local, sin commitearla.
+- **Revisión** (skill `code-review` en medium, en la misma sesión): tres hallazgos, corregidos. El principal: un modelo boca abajo pasaba la comprobación "de pie"; ahora la prueba exige que el interior claro quede arriba.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-09 · Documentador (tarea 10.4, CHANGELOG, borrador)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con un subagente de lectura web para comprobar el formato. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.4, issue [#48](https://github.com/JustinBr88/conversor3d/issues/48): el borrador de `CHANGELOG.md` (Keep a Changelog 1.1.0) con `0.1.0`, `0.2.0` y `1.0.0` sin publicar, solo con lo que sale del repo; commit, push y PR. Después, el Orquestador trasladó las decisiones del Director y pidió quitar el MCP del proyecto en el mismo PR.
+- **Producido**:
+  - `CHANGELOG.md`, con corte en `main` (`2f6539e`): la 1.0.0 agrupada por componente, con la autoría de cada PR y la lista de lo que falta, y las dos versiones de planificación.
+  - La 10.4 queda abierta: faltan la fecha, los PR posteriores al corte y subir la versión a `1.0.0`.
+  - En el segundo pedido: fuera de `pyproject.toml` el comando `conversor3d-mcp`, el extra `[mcp]` y `mcp` del grupo dev; `uv.lock` regenerado con `uv lock --offline` (12 paquetes menos y ninguno nuevo); corregidos el README y los comentarios que daban el MCP por existente. En el CHANGELOG entraron además el #87 y el #89 (corte en `c482615`) y los enlaces a las etiquetas.
+- **Hallazgos**:
+  - `5e7dc65` termina con `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By`. Git no lo lee como trailer, y el comando del `CLAUDE.md` lo da como humano. Después apareció el mismo caso en `1eefdaf` (#89). El recuento de la 10.5 tiene que contar los dos como de agente.
+  - `pyproject.toml` declaraba el comando `conversor3d-mcp`, pero `conversor3d/mcp_server.py` no existía. `docs/licencias.md` todavía lista el extra: lo ajusta la 9.5, que lo completa contra el lock.
+  - La página en español de Keep a Changelog deja los tipos de cambio en inglés; aquí se traducen y se anota la equivalencia.
+- **Verificación**:
+  - Un script temporal comparó el archivo con `gh pr list` y `git log`: los 35 PR fusionados y el #88 figuran una vez cada uno, la autoría de las 36 líneas coincide con los commits de su PR y no hay enlaces locales rotos.
+  - Las cifras de specs y tareas de 0.1.0 y 0.2.0 se contaron sobre `2b1e5c2`, `fd3226c` y `af212ef`.
+  - `uv run pytest` completo, con el entorno sincronizado sin `mcp`: 1092 en verde, 2 omitidas y 3 deseleccionadas, sobre la base `2f6539e` (sin el código del #87 ni del #89).
+- **Revisión** (Revisor, skill `code-review` en medium, en la misma sesión): 5 hallazgos menores. Se corrigieron 3: un docstring que omitía a `web.convertir_web`, la línea del #88 en el CHANGELOG y las cifras de esta entrada. Quedan `docs/licencias.md`, que todavía lista el extra (9.5), y el README, que dice que no convierte (ya estaba; 10.3).
+- **Corrección humana**: el Director aprobó, el 9-dic en la sesión del Orquestador (que lo transmitió), la 0.2.0 como estaba, crear las tres etiquetas con la v1.0.0 y quitar el comando y el extra del MCP. Sacar además `mcp` del grupo dev lo pidió el Orquestador, porque ningún archivo lo importa: amplía lo que aprobó el Director. E1 y E2 siguen pendientes.
+
+## 2026-12-09 · QA (tarea 9.1, mediciones en CPU)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 9.1, issue [#38](https://github.com/JustinBr88/conversor3d/issues/38), con commit, push y PR: `scripts/medir.py` con sus pruebas, la medición de la taza a 1024 px en el i7 y su registro en `docs/`.
+- **Producido**:
+  - `scripts/medir.py`: en frío (3 procesos nuevos) y en caliente (un proceso, tras un calentamiento), tiempo por etapa con un observador del pipeline, pico de RAM con psutil y de VRAM con torch si hay CUDA, carga de la PC y metas. Deja `medicion.json` y `medicion.md`, para que la 9.2 lo corra igual en Colab.
+  - `tests/test_medir.py`: la lógica con `deps_falsas`, sin pesos.
+  - `docs/mediciones.md`, sección 9.1, y la 9.1 marcada en `tasks.md`.
+- **Hallazgos**:
+  - La taza cumple la meta: 66,2 s en frío (69,2 s de reloj) y 56,0 s en caliente, con un pico de RAM de 4,09 GiB.
+  - La primera conversión de un `.venv` recién creado tardó 325,7 s, por encima de la meta. Con la caché de numba vacía, `import rembg` tarda 53,3 s contra 2,8 s. Queda como decisión pendiente del Director.
+  - El shell del agente tiene `PYTHONDONTWRITEBYTECODE=1`, que hace más lento cada arranque en frío. La medición que vale se repitió sin esa variable en sus procesos. Los tiempos de tareas anteriores tomados por agentes pueden tener el mismo sesgo (sin verificar).
+  - El modo automático bloqueó una consulta sobre el origen de esa variable. No se buscó por otra vía: la medición no la necesitaba.
+- **Verificación**:
+  - `uv run pytest`: 1142 en verde, 2 omitidas y 4 deseleccionadas.
+  - Las cifras de la sección 9.1 se contrastaron con los JSON de las dos pasadas.
+  - La foto de la taza se usó desde otro worktree, sin copiarla al repo ni commitearla.
+- **Revisión** (skill `code-review` en medium, en la misma sesión, antes de medir): cinco hallazgos menores, corregidos.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-09 · Desarrollador (tarea 7.4, app.py y H4)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Lo lanzó el Orquestador como sesión aparte, el 9-dic, para llegar a H4: la web convierte una foto de punta a punta. El contexto se compactó una vez y la sesión siguió donde había quedado.

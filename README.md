@@ -14,8 +14,6 @@ Requiere [uv](https://docs.astral.sh/uv/). El proyecto usa Python 3.12 (lo fija 
 uv sync --locked
 ```
 
-Para incluir el servidor MCP opcional: `uv sync --locked --extra mcp`.
-
 ## Pruebas
 
 ```bash

@@ -24,17 +24,11 @@ dependencies = [
     "gradio>=5.0",
 ]
 
-[project.optional-dependencies]
-# Servidor MCP opcional (RF-11, A17).
-mcp = ["mcp>=2.3,<3", "pydantic>=2"]
-
 [project.scripts]
 conversor3d = "conversor3d.cli:main"
-conversor3d-mcp = "conversor3d.mcp_server:main"
 
 [dependency-groups]
-# La suite prueba el servidor MCP; anyio (dependencia de mcp) trae su plugin de pytest.
-dev = ["pytest>=8.0", "psutil>=5.9", "mcp>=2.3,<3"]
+dev = ["pytest>=8.0", "psutil>=5.9"]
 
 [build-system]
 requires = ["hatchling"]

@@ -14,7 +14,7 @@ de archivo) pasa por ``html.escape`` al entrar en un fragmento. ``FichaFoto`` y 
 eventos son datos sin escapar: quien los muestre tiene que escaparlos.
 
 **Números (B18).** La web usa coma decimal y un espacio común para los miles, como la
-maqueta: "20 000", "0,84". La CLI y el servidor MCP usan punto y nada para los miles.
+maqueta: "20 000", "0,84". La CLI usa punto y nada para los miles.
 """
 
 from __future__ import annotations
