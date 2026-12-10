@@ -142,12 +142,76 @@ Tarea 6.3, issue [#29](https://github.com/JustinBr88/conversor3d/issues/29).
 
 Tarea 9.1, issue [#38](https://github.com/JustinBr88/conversor3d/issues/38).
 
-**Pendiente.** Resultado de `scripts/medir.py` en el i7-1165G7 con la foto de referencia a 1024 px de lado largo:
+**Veredicto (2026-12-09): cumple la meta de menos de 5 min en el i7-1165G7.** Con la taza, la mediana de 3 conversiones es de **66,2 s en frío** (69,2 s de reloj del proceso) y **56,0 s en caliente**, con un **pico de RAM de 4,09 GiB**.
 
-- hardware, fecha y versiones;
-- tiempos por etapa en frío y en caliente, como mediana de 3;
-- pico de RAM (psutil);
-- si cumple la meta de menos de 5 min. Si no la cumple, se documenta y se escala.
+**Una excepción, que queda documentada y escalada:** la primera conversión de una instalación nueva superó los 5 min (325,7 s). Ver [más abajo](#la-primera-conversión-de-una-instalación-nueva). **Pendiente:** repetir con la botella cuando exista (3.1).
+
+- **Equipo:** Intel Core i7-1165G7 a 2,80 GHz (4 núcleos y 8 hilos; torch usa 4), 15,4 GiB de RAM, sin GPU NVIDIA, Windows 11 Pro 10.0.26200.
+- **Versiones:** CPython 3.12.13, torch 2.15.0 (CPU), transformers 4.57.6, numpy 2.5.5, scikit-image 0.26.0, rembg 2.0.89, onnxruntime 1.32.0, numba 0.68.1, fast-simplification 0.2.0, xatlas 0.0.11, trimesh 5.2.2, Pillow 12.3.0 y psutil 7.2.2.
+- **Código:** `ec7fa41` (agrega `scripts/medir.py`; el paquete `conversor3d` es el de `main` en `c482615`).
+- **Entrada:** `taza.jpg` (SHA-256 `14e8518b71c1…`, sin versionar hasta la 3.1), de 1004×1599 px, medida en una copia de 643×1024 px. Valores por defecto: 20 000 triángulos, textura de 1024 px, 1,0 m y marching cubes a 256.
+- **Cómo se midió:** con `scripts/medir.py` (design §2.3 y §7).
+  - En frío: 3 procesos nuevos. En caliente: un solo proceso, después de una conversión de calentamiento que no cuenta.
+  - Los segundos por etapa salen de un observador del pipeline, y la carga del modelo la informa el propio pipeline. La mediana es por etapa, así que la suma puede no dar el total.
+  - La RAM es la memoria residente del proceso y la del hijo de xatlas, muestreada con psutil; en la primera conversión de cada proceso cuenta además el pico que registra Windows.
+- **Condiciones:** había otras sesiones de Claude Code y un navegador abiertos, y no se cerró nada; otros procesos usaron del 16 % al 43 % de la CPU. Antes de empezar había 6,7 GiB de RAM libre. La caché de disco de Windows no se vació, y las de bytecode y de numba ya estaban creadas.
+
+```bash
+CONVERSOR3D_MODELOS=<carpeta de modelos> uv run python scripts/medir.py <foto> --salida medicion
+```
+
+### Mediana de 3 conversiones
+
+| Etapa | En frío | En caliente | Pico de RAM en frío | Pico de RAM en caliente |
+|---|---|---|---|---|
+| Recorte | 3,2 s | 0,7 s | 0,69 GiB | 2,94 GiB |
+| Carga del modelo | 11,3 s | 0,0 s | (con la reconstrucción) | no aplica |
+| Reconstrucción | 48,4 s | 49,1 s | 4,08 GiB | 3,20 GiB |
+| Simplificación | 0,5 s | 0,5 s | 2,63 GiB | 2,96 GiB |
+| Horneado | 5,5 s | 5,5 s | 2,73 GiB | 3,05 GiB |
+| Exportación | 0,4 s | 0,3 s | 2,64 GiB | 2,94 GiB |
+| **Total** | **66,2 s** | **56,0 s** | **4,09 GiB** | **3,20 GiB** |
+| Proceso completo (reloj) | 69,2 s | no aplica | | |
+| **Cumple la meta (< 5 min)** | **sí** | **sí** | | |
+
+El reloj del proceso suma arrancar Python e importar el paquete: es lo que espera quien usa la CLI. El pico de VRAM no aplica sin CUDA; lo mide la 9.2.
+
+### Cada corrida
+
+| Corrida | Total | Proceso (reloj) | Pico de RAM | RAM libre al empezar | CPU de otros procesos |
+|---|---|---|---|---|---|
+| frío 1 | 77,8 s | 80,5 s | 4,09 GiB | 6,67 GiB | 43 % |
+| frío 2 | 59,8 s | 63,3 s | 4,08 GiB | 4,19 GiB | 21 % |
+| frío 3 | 66,2 s | 69,2 s | 4,08 GiB | 4,47 GiB | 16 % |
+| calentamiento (no cuenta) | 69,9 s | no aplica | 4,08 GiB | 4,45 GiB | 20 % |
+| caliente 1 | 51,3 s | no aplica | 3,19 GiB | 2,05 GiB | 16 % |
+| caliente 2 | 56,0 s | no aplica | 3,20 GiB | 1,82 GiB | 23 % |
+| caliente 3 | 65,9 s | no aplica | 3,20 GiB | 3,95 GiB | 35 % |
+
+En caliente, la RAM libre ya descuenta lo que ocupa el propio proceso con los modelos cargados.
+
+### Memoria (RNF-03)
+
+- **Pico residente:** 4,09 GiB en la primera conversión del proceso (en la reconstrucción, junto con la carga del modelo) y 3,20 GiB en las siguientes.
+- **Memoria comprometida** (en RAM o paginada): 5,60 GiB. Con menos que eso libre, Windows puede paginar y la conversión tarda más.
+- Cabe en los 15,4 GiB del equipo; la spec no fija un límite de RAM.
+- Dos procesos tienen dos copias del modelo. La pregunta de design §12 sobre abrir la web y el servidor MCP a la vez no se midió: el MCP quedó fuera del plan (0.9).
+
+### La primera conversión de una instalación nueva
+
+La primera pasada del script, minutos antes, se hizo en un `.venv` recién creado:
+
+| | En frío | En caliente |
+|---|---|---|
+| Mediana de 3 (total; reloj) | 102,1 s; 107,1 s | 68,4 s |
+| Peor corrida (total; reloj) | **325,7 s; 339,5 s** (frío 1) | 80,1 s |
+| Pico de RAM | 4,08 GiB | 3,21 GiB |
+
+- **Su frío 1 superó los 5 min**, con 213,8 s solo en el recorte. La mediana igual cumple.
+- **Causa principal:** la primera vez que se importa rembg, numba compila `pymatting` y guarda 58 archivos de caché dentro del entorno. En esa corrida se escribieron a lo largo de 3,3 min. Reproducido después, apuntando `NUMBA_CACHE_DIR` a una carpeta vacía: `import rembg` tarda **53,3 s** sin caché y **2,8 s** con ella. El resto de la diferencia no se aisló (leer por primera vez un entorno nuevo, la carga de la PC).
+- **Se paga una vez por instalación:** en la segunda pasada, el recorte en frío tardó 3 s.
+- **Además, esa pasada no es comparable con la de arriba:** se corrió con `PYTHONDONTWRITEBYTECODE=1`, que el entorno del agente tiene puesta, así que cada proceso nuevo recompilaba las bibliotecas. El script ahora anota esa condición.
+- **Decisión del Director (2026-12-09):** se aprobó sumar `uv run python -c "import rembg"` como último paso de la instalación (README, 10.3) y correrlo en la PC de la demo antes del 14-dic (10.8). Es la opción recomendada: no toca código. En un runtime nuevo de Colab (9.2) también se va a pagar.
 
 ---
 
