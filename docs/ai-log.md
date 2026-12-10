@@ -1226,6 +1226,25 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Revisión** (skill `code-review` en medium, en la misma sesión): tres hallazgos, corregidos. El principal: un modelo boca abajo pasaba la comprobación "de pie"; ahora la prueba exige que el interior claro quede arriba.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-09 · Documentador (tarea 10.4, CHANGELOG, borrador)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con un subagente de lectura web para comprobar el formato. Lo lanzó el Orquestador como sesión aparte, el 9-dic.
+- **Pedido**: tarea 10.4, issue [#48](https://github.com/JustinBr88/conversor3d/issues/48): el borrador de `CHANGELOG.md` (Keep a Changelog 1.1.0) con `0.1.0`, `0.2.0` y `1.0.0` sin publicar, solo con lo que sale del repo; commit, push y PR. Después, el Orquestador trasladó las decisiones del Director y pidió quitar el MCP del proyecto en el mismo PR.
+- **Producido**:
+  - `CHANGELOG.md`, con corte en `main` (`2f6539e`): la 1.0.0 agrupada por componente, con la autoría de cada PR y la lista de lo que falta, y las dos versiones de planificación.
+  - La 10.4 queda abierta: faltan la fecha, los PR posteriores al corte y subir la versión a `1.0.0`.
+  - En el segundo pedido: fuera de `pyproject.toml` el comando `conversor3d-mcp`, el extra `[mcp]` y `mcp` del grupo dev; `uv.lock` regenerado con `uv lock --offline` (12 paquetes menos y ninguno nuevo); corregidos el README y los comentarios que daban el MCP por existente. En el CHANGELOG entraron además el #87 y el #89 (corte en `c482615`) y los enlaces a las etiquetas.
+- **Hallazgos**:
+  - `5e7dc65` termina con `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By`. Git no lo lee como trailer, y el comando del `CLAUDE.md` lo da como humano. Después apareció el mismo caso en `1eefdaf` (#89). El recuento de la 10.5 tiene que contar los dos como de agente.
+  - `pyproject.toml` declaraba el comando `conversor3d-mcp`, pero `conversor3d/mcp_server.py` no existía. `docs/licencias.md` todavía lista el extra: lo ajusta la 9.5, que lo completa contra el lock.
+  - La página en español de Keep a Changelog deja los tipos de cambio en inglés; aquí se traducen y se anota la equivalencia.
+- **Verificación**:
+  - Un script temporal comparó el archivo con `gh pr list` y `git log`: los 35 PR fusionados y el #88 figuran una vez cada uno, la autoría de las 36 líneas coincide con los commits de su PR y no hay enlaces locales rotos.
+  - Las cifras de specs y tareas de 0.1.0 y 0.2.0 se contaron sobre `2b1e5c2`, `fd3226c` y `af212ef`.
+  - `uv run pytest` completo, con el entorno sincronizado sin `mcp`: 1092 en verde, 2 omitidas y 3 deseleccionadas, sobre la base `2f6539e` (sin el código del #87 ni del #89).
+- **Revisión** (Revisor, skill `code-review` en medium, en la misma sesión): 5 hallazgos menores. Se corrigieron 3: un docstring que omitía a `web.convertir_web`, la línea del #88 en el CHANGELOG y las cifras de esta entrada. Quedan `docs/licencias.md`, que todavía lista el extra (9.5), y el README, que dice que no convierte (ya estaba; 10.3).
+- **Corrección humana**: el Director aprobó, el 9-dic en la sesión del Orquestador (que lo transmitió), la 0.2.0 como estaba, crear las tres etiquetas con la v1.0.0 y quitar el comando y el extra del MCP. Sacar además `mcp` del grupo dev lo pidió el Orquestador, porque ningún archivo lo importa: amplía lo que aprobó el Director. E1 y E2 siguen pendientes.
+
 ## 2026-12-09 · QA (tarea 9.1, mediciones en CPU)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte.

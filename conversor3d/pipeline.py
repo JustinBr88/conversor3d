@@ -1,7 +1,7 @@
 """Orquestación de la conversión: de la foto a los cuatro archivos (design §3.3 y §5).
 
-La usan las tres puertas: ``convertir = completar ∘ preparar``. La CLI y el servidor MCP
-llaman a ``convertir``; la web llama a ``preparar``, muestra el recorte y después llama a
+La usan las dos puertas: ``convertir = completar ∘ preparar``. La CLI llama a
+``convertir``; la web llama a ``preparar``, muestra el recorte y después llama a
 ``completar`` (A21). Como es el mismo código, las puertas no pueden divergir (RF-09).
 
 Este módulo no hace nada propio: valida, llama a los módulos del paquete en orden,
@@ -527,7 +527,7 @@ def convertir(
     deps: Dependencias,
     obs: Observador = OBSERVADOR_NULO,
 ) -> Resultado:
-    """``completar(preparar(origen, p, deps, obs), p, salida, deps, obs)``: la CLI y el MCP."""
+    """``completar(preparar(origen, p, deps, obs), p, salida, deps, obs)``: la usa la CLI."""
     return completar(preparar(origen, p, deps, obs), p, salida, deps, obs)
 
 

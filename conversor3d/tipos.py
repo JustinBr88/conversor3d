@@ -1,7 +1,7 @@
 """Modelo de datos del conversor (design §2.1–§2.4 y §2.6).
 
 Dataclasses inmutables (``frozen=True``) y constantes que comparten el núcleo, los
-adaptadores y las tres puertas de entrada (CLI, web y servidor MCP). Solo depende de
+adaptadores y las dos puertas de entrada (CLI y web). Solo depende de
 NumPy: no importa torch, gradio, mcp, rembg ni transformers (RNF-05).
 
 Unidades: metros, píxeles y segundos. Los arrays se describen por forma y dtype.
@@ -33,7 +33,7 @@ class Parametros:
     """Parámetros de una conversión.
 
     Estos valores por defecto y ``RANGOS`` son la única fuente para la ayuda de la
-    CLI, el esquema MCP y los controles de la web, así no pueden divergir. La clase
+    CLI y los controles de la web, así no pueden divergir. La clase
     no valida: lo hace ``pipeline.validar_parametros``, que lanza ``ErrorParametro``
     con el primer campo inválido, en el orden de ``RANGOS``.
     """
@@ -83,8 +83,8 @@ def _numero(valor: float) -> str:
 def texto_rango(campo: str) -> str:
     """Texto de los valores válidos de un campo: "1000–100000" o "512, 1024 o 2048".
 
-    Lo usan el mensaje de ``ErrorParametro``, la ayuda de la CLI y las descripciones
-    del esquema MCP, para que todas las puertas escriban el mismo rango.
+    Lo usan el mensaje de ``ErrorParametro`` y la ayuda de la CLI, para que todas las
+    puertas escriban el mismo rango.
     """
     rango = RANGOS[campo]
     if isinstance(rango, Intervalo):

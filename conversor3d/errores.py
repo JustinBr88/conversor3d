@@ -1,11 +1,11 @@
 """Errores y avisos del conversor: jerarquía y textos únicos (design §2.4 y §2.5).
 
 Todo texto de error o de aviso que ve el usuario sale de una plantilla de este
-módulo, así la CLI, la web y el servidor MCP muestran exactamente lo mismo. Cada
+módulo, así la CLI y la web muestran exactamente lo mismo. Cada
 puerta los presenta a su manera sin cambiar el texto.
 
 Los mensajes de error empiezan en minúscula porque cada puerta les antepone algo
-("error: " en la CLI, el nombre de la herramienta en MCP); la web les pone mayúscula
+("error: " en la CLI); la web les pone mayúscula
 inicial. El aviso de CPU es literal de la spec reconstruccion-3d y empieza en
 mayúscula.
 
