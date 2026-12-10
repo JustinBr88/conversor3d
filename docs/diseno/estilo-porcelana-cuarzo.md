@@ -190,14 +190,14 @@ Mapeo de regiones:
 | Maqueta | Gradio |
 |---|---|
 | Pared y losas | `gr.Blocks` con `gr.Row`/`gr.Column` y `elem_classes="losa"`; la junta es el `gap` sobre fondo `--junta` |
-| Cuenco | `gr.Image(type="filepath", sources=["upload"])` con `elem_id="cuenco"` |
+| Cuenco | ~~`gr.Image(type="filepath", sources=["upload"])`~~ → `gr.File(file_count="single", file_types=["image"])` con `elem_id="cuenco"`, más una copia propia: `gr.Image` de solo lectura y la ficha (`web.html_ficha`). Desvío A13, aprobado en la decisión 0.3 de `tasks.md`: `gr.File` conserva el nombre, los bytes y el alfa |
 | Triángulos, textura y dimensión | `gr.Slider(1000, 100000, step=1000, value=20000)`, `gr.Radio([512, 1024, 2048], value=1024)` y `gr.Number(value=1.0, minimum=0.01, maximum=100)` |
 | Convertir | `gr.Button(variant="primary")`; en `listo` pasa a secundario hasta que cambie un ajuste |
 | Recorte | `gr.Image` de salida, que se muestra antes del modelo (RF-02) |
 | Visor | `gr.Model3D(clear_color=(0, 0, 0, 0))`: el fondo transparente deja ver las vetas, puestas como `background-image` del contenedor |
-| Controles de la vista | Fila de `gr.Button` que cambia `camera_position` del `gr.Model3D` |
+| Controles de la vista | Fila de `gr.Button` que cambia `camera_position` del `gr.Model3D`. En la app llevan el nombre en texto ("Girar a la izquierda"…) y no el ícono: `gr.Button` no acepta `aria-label`. Por eso la pista baja a su propia línea |
 | Etapas y veta | `gr.HTML` con el SVG de la veta, actualizado desde el generador de la conversión (`yield` por etapa) |
-| Aviso y error | `gr.Warning` / `gr.Error`, o un `gr.HTML` con la cinta |
+| Aviso y error | En la app (7.4): el aviso de CPU, en la cinta (`gr.HTML`); los demás avisos, en `gr.Warning(title="Aviso")`; el error, en la cinta que ocupa el lugar del título, con "Elegir otra foto" |
 | Resumen | `gr.HTML` o `gr.Markdown` con las cuatro cifras |
 | Archivos | Cuatro `gr.DownloadButton`, uno por archivo |
 
@@ -217,7 +217,7 @@ tema = gr.themes.Base(
 )
 ```
 
-- Con `gradio>=5` el tema va en `gr.Blocks(theme=tema)`. En Gradio 6 pasó a `demo.launch(theme=tema)`. Hay que revisarlo con la versión que fije `uv.lock`.
+- Con `gradio>=5` el tema va en `gr.Blocks(theme=tema)`. En Gradio 6 pasó a `demo.launch(theme=tema)`. Con la 6.17.3 de `uv.lock`, `app.py` pasa `theme` y `css` a `launch` (V8, confirmado en la 7.4).
 - El resto (vetas, veta de oro, bizcocho, azulejos) va como CSS propio, sacado de `tokens.css` y pasado con `css=` / `css_paths=`.
 
 ## 11. Puntos abiertos

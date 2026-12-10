@@ -320,6 +320,11 @@ El panel del editor estaba en oscuro (Gradio puso la clase `dark` en `<body>`) y
 - El aspecto del `gr.Radio` y del `gr.Slider` frente a los segmentos y la perilla de la maqueta: el tema los deja en cobalto y porcelana, pero la forma de la maqueta no se porta.
 - Firefox y Safari: las máscaras de las vetas y `color-mix()` se probaron solo en Chromium.
 
+### Hallazgos de la 7.4 (corrida real, para 7.5)
+
+- **Un `display` propio le gana a `.hidden`.** Gradio oculta un componente con `visible=False` poniéndole la clase `hidden`, y la copia prefijada de `app.css` la pisa. Una regla de `app.css` que fije `display` en un componente que se oculta necesita su `.<clase>.hidden { display: none; }`. Pasó con "Elegir otra foto".
+- **Volver a mostrar un `gr.Image` oculto.** Un `gr.update(visible=True)` con un arreglo, después de `visible=False`, no llegó a verse. Con una ruta, en el `Model3D`, sí. El medallón queda siempre montado, solo cambia su valor, y `app.css` lo oculta sin imagen.
+
 ---
 
 ## 7.5 · Verificaciones de la web V1–V10
@@ -337,7 +342,7 @@ Tarea 7.5, issue [#34](https://github.com/JustinBr88/conversor3d/issues/34).
 | V5 | `gr.Number` fuera de rango | | | | |
 | V6 | Modo oscuro del sistema → página clara | | | | |
 | V7 | Selectores de `Model3D` y `File` fijados en `app.css` | | | | |
-| V8 | Dónde van `theme` y `css` (confirmado en 7.4) | | | | |
+| V8 | Dónde van `theme` y `css` (confirmado en 7.4) | Cumple: `app.py` los pasa a `launch(theme=…, css=…)` y la página sale con el tema y `app.css` (corrida real de la 7.4) | 6.17.3 | 2026-12-09 | No hizo falta |
 | V9 | `Model3D` sin red | | | | |
 | V10 | Foco y `aria-live` | | | | |
 

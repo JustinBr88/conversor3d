@@ -69,6 +69,9 @@
 }
 #cuenco:hover, #cuenco:focus-within { box-shadow: var(--sombra-hundida), var(--filete-vivo); }
 #cuenco button { background: transparent; color: var(--grafito-2); }
+/* La ficha de la foto cargada, bajo su copia (web.html_ficha) */
+.ficha-foto { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2xs) var(--space-sm); margin: 0; font-size: var(--text-sm); color: var(--grafito-3); }
+.ficha-foto b { font-weight: 600; color: var(--grafito); overflow-wrap: anywhere; }
 
 /* ── Convertir: esmalte de cobalto (lo pone el tema). Sin foto es bizcocho, la porcelana antes del esmalte ── */
 #convertir {
@@ -130,10 +133,17 @@
 .en-curso-nombre { line-height: 1.05; }
 .en-curso-paso { margin: var(--space-md) 0 0; font-family: var(--font-outlier); font-size: var(--text-lg); font-variant-numeric: tabular-nums; color: var(--grafito-2); }
 
+/* app.py (7.4): el lugar del título es una gr.Column .titular con el gr.HTML (vacío, en curso
+   o error) y el gr.Button "Elegir otra foto" debajo. La columna va donde la maqueta pone el
+   texto grande; adentro, el texto sigue el flujo. No atrapa el puntero sobre el visor. */
+.losa--modelo > .titular { position: absolute; z-index: 2; left: 8%; top: 24%; width: min(560px, 84%); margin: 0; gap: 0; pointer-events: none; }
+.titular .vacio, .titular .en-curso, .titular .cinta--error { position: static; max-width: none; }
+.titular .otra-foto { align-self: flex-start; width: auto; pointer-events: auto; }
+
 /* ── Cintas: aviso de CPU y error ── */
 .cinta { max-width: min(520px, calc(100% - 210px)); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-campo); font-size: var(--text-sm); line-height: 1.45; }
 .cinta p { margin: 0; }
-.cinta--aviso { background: var(--aviso-fondo); color: var(--aviso); }
+.cinta--aviso { position: absolute; z-index: 4; left: var(--space-lg); top: 60px; background: var(--aviso-fondo); color: var(--aviso); }
 /* El error ocupa el lugar del título: lo que sigue es elegir otra foto */
 .cinta--error { position: absolute; left: 8%; top: 24%; max-width: 440px; padding: 0; font-size: var(--text-md); line-height: 1.5; color: var(--grafito-2); }
 .cinta--error strong { display: block; margin-bottom: var(--space-sm); font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 400; line-height: 1.1; color: var(--error); }
@@ -145,6 +155,8 @@
 }
 .cinta button:hover, .otra-foto:hover { background: var(--porcelana-brillo); }
 .cinta button:active, .otra-foto:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-error); }
+/* app.py (7.4): Gradio oculta el gr.Button con la clase .hidden, y el display de arriba le ganaba */
+.otra-foto.hidden { display: none; }
 
 /* ── Recorte (medallón) y controles de la vista ── */
 .medallon {
@@ -152,9 +164,19 @@
   padding: var(--space-xs) var(--space-xs) var(--space-sm); border-radius: 6px;
   background-color: var(--porcelana); background-image: var(--esmalte); box-shadow: var(--sombra-pieza);
 }
+/* app.py (7.4): el gr.Image del medallón está siempre montado; sin recorte no se ve */
+.medallon:not(:has(img)) { display: none; }
+.medallon img { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-card); }
 .medallon figcaption { margin-top: var(--space-xs); display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-xs); color: var(--grafito-3); }
 .medallon figcaption b { font-weight: 600; color: var(--cobalto); }
 .controles-visor { align-items: center; gap: var(--space-2xs); }
+/* app.py (7.4): la fila de gr.Button va arriba a la izquierda, sobre el visor, como en la maqueta.
+   Con el nombre en texto los botones ocupan más que los íconos de la maqueta: no se estiran,
+   la pista baja a su propia línea y la fila no llega al medallón (150px, a la derecha). */
+.losa--modelo > .controles-visor { position: absolute; z-index: 3; top: 56px; left: var(--space-lg); width: auto; max-width: calc(100% - 150px - var(--space-lg) * 3); margin: 0; flex-wrap: wrap; }
+.losa--modelo > .controles-visor > * { flex: 0 0 auto; min-width: 0; }
+.losa--modelo > .controles-visor > .block { flex-basis: 100%; }
+.controles-visor > .block .pista { margin: 0; }
 .control-visor {
   display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; padding: 0;
   border: 0; border-radius: var(--radius-campo); cursor: pointer; color: var(--cobalto);
@@ -162,6 +184,8 @@
   box-shadow: var(--sombra-segmento), inset 0 0 0 1px var(--borde-control);
   transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
 }
+/* En la app los controles llevan su nombre en texto (un gr.Button no tiene aria-label): crecen a lo ancho */
+.controles-visor .control-visor { width: auto; padding: 0 var(--space-sm); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; }
 .control-visor:hover { color: var(--cobalto-luz); background-color: var(--porcelana-brillo); }
 .control-visor:active { box-shadow: var(--sombra-hundida), inset 0 0 0 1px var(--borde-control); }
 .pista { margin: 0 0 0 var(--space-xs); max-width: 30ch; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-card); background: var(--velo-muestrario); line-height: 1.35; font-size: var(--text-sm); color: var(--grafito-2); }
@@ -231,6 +255,9 @@
   .losa--modelo { min-height: 470px; }
   .losa--modelo > * { margin-inline: var(--space-md); }
   .vacio, .cinta--error, .en-curso { left: var(--space-md); right: var(--space-md); max-width: none; }
+  .losa--modelo > .titular { left: var(--space-md); right: var(--space-md); width: auto; }
+  .cinta--aviso { left: var(--space-md); max-width: calc(100% - 140px); }
+  .losa--modelo > .controles-visor { left: var(--space-md); max-width: calc(100% - 104px - var(--space-md) * 3); }
   .medallon { width: 104px; right: var(--space-md); }
   .cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .azulejos { grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc(100% + var(--space-md) * 2); margin-inline: calc(var(--space-md) * -1); }
