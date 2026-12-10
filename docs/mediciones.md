@@ -211,7 +211,7 @@ La primera pasada del script, minutos antes, se hizo en un `.venv` recién cread
 - **Causa principal:** la primera vez que se importa rembg, numba compila `pymatting` y guarda 58 archivos de caché dentro del entorno. En esa corrida se escribieron a lo largo de 3,3 min. Reproducido después, apuntando `NUMBA_CACHE_DIR` a una carpeta vacía: `import rembg` tarda **53,3 s** sin caché y **2,8 s** con ella. El resto de la diferencia no se aisló (leer por primera vez un entorno nuevo, la carga de la PC).
 - **Se paga una vez por instalación:** en la segunda pasada, el recorte en frío tardó 3 s.
 - **Además, esa pasada no es comparable con la de arriba:** se corrió con `PYTHONDONTWRITEBYTECODE=1`, que el entorno del agente tiene puesta, así que cada proceso nuevo recompilaba las bibliotecas. El script ahora anota esa condición.
-- **Decisión pendiente (Director):** sumar `uv run python -c "import rembg"` como último paso de la instalación (README, 10.3) y correrlo en la PC de la demo antes del 14-dic (10.8). Es la opción recomendada: no toca código. En un runtime nuevo de Colab (9.2) también se va a pagar.
+- **Decisión del Director (2026-12-09):** se aprobó sumar `uv run python -c "import rembg"` como último paso de la instalación (README, 10.3) y correrlo en la PC de la demo antes del 14-dic (10.8). Es la opción recomendada: no toca código. En un runtime nuevo de Colab (9.2) también se va a pagar.
 
 ---
 
