@@ -1327,6 +1327,15 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - Con Ctrl+C durante la exportación puede quedar una carpeta `.conversor3d-*` en `salida/` (límite C1): no se probó.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Documentador (tarea 10.6, temas de laboratorio)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, con la skill `code-review` (rol Revisor). Lo lanzó el Orquestador como sesión aparte.
+- **Pedido**: tarea 10.6, issue [#50](https://github.com/JustinBr88/conversor3d/issues/50): mapear los 16 temas del curso a tareas, PR y archivos, sin inflar la cobertura.
+- **Producido**:
+  - `docs/entregables/05-temas-laboratorio.md`: 3 temas aplicados (10, 13 y 16), 6 parciales (5, 7, 8, 9, 11 y 12) y 7 no aplicados (1, 2, 3, 4, 6, 14 y 15).
+  - La fila en `00-indice.md` y la marca de la 0.6. La 10.6 queda sin marcar: los aplicados no llegan a la mayoría y no se escaló antes del 9-dic.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)

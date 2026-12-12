@@ -113,6 +113,7 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 | Licencias | [licencias.md](../licencias.md), con [los puntos escalados al Director](../licencias.md#5-contraste-con-rnf-06-escalado-al-director) | Disponible; la [tarea 9.5](https://github.com/JustinBr88/conversor3d/issues/42) actualiza las versiones |
 | Ingeniería inversa (REA) | [exploration §7](../../openspec/changes/conversor-2d-3d/exploration.md#7-rea) y [design §6.10](../../openspec/changes/conversor-2d-3d/design.md#610-plan-rea-punto-12) | Informe: [`docs/rea_triposr.md`](../rea_triposr.md), con la arquitectura observada (bloques, formas y parámetros), [tarea 3.8](https://github.com/JustinBr88/conversor3d/issues/19) |
 | Diseño de interfaz | [Guía «Porcelana y cuarzo»](../diseno/estilo-porcelana-cuarzo.md), [maqueta](../diseno/interfaz/index.html) (se abre en el navegador tras clonar) y [`tokens.css`](../diseno/interfaz/tokens.css) | Disponible |
+| Temas de laboratorio | [Los 16 temas del curso](05-temas-laboratorio.md): dónde se aplicó cada uno | Disponible |
 
 ## Comprobación de enlaces
 
