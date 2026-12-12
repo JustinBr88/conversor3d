@@ -1327,6 +1327,38 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - Con Ctrl+C durante la exportación puede quedar una carpeta `.conversor3d-*` en `salida/` (límite C1): no se probó.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Documentador (tarea 10.2, arquitectura final y modelo de datos)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, sin subagentes. Antes del PR, la skill `code-review` en `low` sobre el diff: sin hallazgos. La sesión empezó el 10-dic (lectura del código) y se retomó el 12-dic.
+- **Pedido**: el Orquestador pidió cerrar la 10.2: actualizar el diagrama y el modelo de datos a lo construido, corregir lo que el Revisor marcó en el #81 y marcar la tarea. El 12-dic sumó que el diagrama se lea bien en una diapositiva de 1920×1080.
+- **Producido**:
+  - `docs/entregables/03-arquitectura-final.{drawio,svg,png}`, rehechos en 1920×1080 con letra de 19 px como mínimo. Los genera un script que no va al repo (SVG y draw.io, y el PNG con Edge sin ventana), que falla si un texto no entra o si falta un módulo de `conversor3d/`;
+  - `03-arquitectura-final.md` y `04-modelo-datos.md` sin la marca de borrador, con los números de línea de `8dce5ae`;
+  - el índice de entregables y la 10.2 marcada en `tasks.md`.
+- **Hallazgos**:
+  - `scripts/medir.py` define su propia `Medicion`, con los mismos campos que la de `tipos.py`, que solo usan las pruebas. No se tocó: queda documentado en `04`.
+  - El notebook de Colab hace una prueba de humo, no la conversión completa (9.2), y la compatibilidad del `.glb` (9.3) sigue pendiente. Por eso el diagrama no dibuja el glTF Validator ni Blender como verificación hecha.
+  - El diagrama original se generó el 2-dic y se commiteó el 3 (`fd3226c`): la tabla dice las dos fechas.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-12 · Documentador (tarea 10.3, README)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte: empezó el 10-dic y la retomó el 12-dic.
+- **Pedido**: tarea 10.3, issue [#47](https://github.com/JustinBr88/conversor3d/issues/47): el `README.md` completo, con los comandos probados en este equipo, sin conversiones reales y con poco consumo de cupo.
+- **Producido**:
+  - `README.md`: qué hace y qué no, instalación con el calentamiento de rembg, CLI, web, salidas, tiempos, límites, uso sin internet, Colab, pruebas, proceso y licencia.
+  - La 10.3 marcada en `tasks.md`, con la salvedad del clon limpio.
+- **Hallazgos**:
+  - En el `.venv` nuevo del worktree, Control de aplicaciones de Windows bloquea `conversor3d.exe` (os error 4551), también en un reintento. `uv run python -m conversor3d.cli` funciona, y el lanzador del checkout principal también. Si en la PC de la demo se recrea el entorno, hay que probarlo antes.
+  - El Colab todavía no se ejecutó en una GPU (3.7 abierta) y el README lo dice.
+  - El marcador `validador` está declarado, pero ninguna prueba lo usa (5.3 fuera del calendario): el README no lo menciona.
+  - El repositorio no tiene un archivo de licencia propio.
+- **Verificación**:
+  - `uv run pytest`: 1200 en verde, 2 omitidas y 4 deseleccionadas.
+  - Probados: `uv sync --locked`, el calentamiento (65 s), `--help` de la CLI y de `obtener_modelos.py`, los códigos de salida 1 y 2, `app.py` (responde en `127.0.0.1:7860`, sin enlace público) y el `git log` de la convención.
+  - No ejecutados: `obtener_modelos.py` (descarga los modelos), una conversión real, `pytest -m integracion` (solo se listaron sus pruebas), el Colab y la instalación en un clon limpio.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-12 · QA (tareas 9.5 y 9.7, licencias y verificación contra specs)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Sesión aparte, lanzada por el Orquestador.
