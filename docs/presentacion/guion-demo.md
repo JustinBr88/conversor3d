@@ -85,5 +85,5 @@ No hace falta internet para convertir, pero **la app con la red apagada no se pr
 **¿Qué pasa si un agente se equivoca?** Hay capas: pruebas, CI, revisión y la persona. Un ejemplo real: la revisión de la tarea 6.3 vio que un modelo boca abajo pasaba la prueba de «de pie», y la prueba se corrigió.
 → [`ai-log.md`](../ai-log.md), «QA (tarea 6.3, primera conversión real)»
 
-**¿Y las licencias?** El criterio es Apache-2.0, MIT, BSD-3-Clause o MIT-CMU; TripoSR es MIT. Quedan dos casos sin decidir, a la vista: lo que empaquetan torch, numpy, scipy y scikit-image (E1) y los pesos de u2net (E2).
+**¿Y las licencias?** El criterio es Apache-2.0, MIT, BSD-3-Clause o MIT-CMU; TripoSR y el código propio son MIT. Había dos casos dudosos, lo que empaquetan torch, numpy, scipy y scikit-image (E1) y los pesos de u2net (E2): el Director los aceptó el 12-dic y quedaron escritos.
 → [`licencias.md`](../licencias.md)

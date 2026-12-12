@@ -1,6 +1,6 @@
 # Diapositivas de la presentación
 
-> Versión del **2026-12-12** de la [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51), con `main` en `e4c7363`. Este archivo es el **contenido** y las notas del orador. Las diapositivas están en [`diapositivas.html`](diapositivas.html), y su exportación, en [`diapositivas.pdf`](diapositivas.pdf). **La tarea sigue abierta**: falta el ensayo cronometrado del Director.
+> Versión del **2026-12-12** de la [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51), con `main` en `e4c7363` (los escenarios, ya con las licencias decididas en `6020dc9`). Este archivo es el **contenido** y las notas del orador. Las diapositivas están en [`diapositivas.html`](diapositivas.html), y su exportación, en [`diapositivas.pdf`](diapositivas.pdf). **La tarea sigue abierta**: falta el ensayo cronometrado del Director.
 
 La guía pide **4 minutos y 5 diapositivas como máximo**, y después la demo en vivo, que sigue el [guion](guion-demo.md). La presentación es el **lunes 14-dic a las 18:30**.
 
@@ -46,14 +46,14 @@ El diagrama tiene letra chica para el fondo del aula: conviene **señalar las zo
 | **43** | PR fusionados, todos con la etiqueta `agente` |
 | **186** | commits: 136 con el trailer `Agente:` |
 | **1211** | pruebas en verde en el CI, sin cargar pesos |
-| **40** de 58 | escenarios que cumplen: 5 parciales, 3 pendientes y 10 recortados |
+| **41** de 58 | escenarios que cumplen: 4 parciales, 3 pendientes y 10 recortados |
 | **46** | ramas en el repositorio público |
 
 **Pendiente, a la vista:** GPU en Colab, Blender y glTF Validator, prueba sin internet y el release `v1.0.0`.
 
 **Notas del orador**
 
-> Todo está en un repositorio público: 53 issues, 43 pull requests fusionados y 186 commits; 136 dicen qué rol de agente los escribió. GitHub no deja fusionar si las pruebas fallan: son 1211 pruebas que no necesitan los pesos del modelo. Y el dato honesto: de 58 escenarios de las specs, 40 cumplen, 5 a medias, 3 sin evidencia todavía y 10 los recortamos, que son los del servidor MCP. Los documentos que pide la guía están en un índice.
+> Todo está en un repositorio público: 53 issues, 43 pull requests fusionados y 186 commits; 136 dicen qué rol de agente los escribió. GitHub no deja fusionar si las pruebas fallan: son 1211 pruebas que no necesitan los pesos del modelo. Y el dato honesto: de 58 escenarios de las specs, 41 cumplen, 4 a medias, 3 sin evidencia todavía y 10 los recortamos, que son los del servidor MCP. Los documentos que pide la guía están en un índice.
 
 **Si preguntan por los 50 commits sin trailer, o qué escribió el humano.** Ninguno está escrito a mano:
 
