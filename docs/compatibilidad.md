@@ -329,22 +329,58 @@ El panel del editor estaba en oscuro (Gradio puso la clase `dark` en `<body>`) y
 
 ## 7.5 · Verificaciones de la web V1–V10
 
-Tarea 7.5, issue [#34](https://github.com/JustinBr88/conversor3d/issues/34).
+Tarea 7.5, issue [#34](https://github.com/JustinBr88/conversor3d/issues/34). Fecha: **2026-12-12**.
 
-**Pendiente.** Una fila por verificación de design §6.7, contra la versión de Gradio del lock.
+**Veredicto:** 9 de las 10 cumplen; V2 y V5 fallaban y quedaron corregidas. V10 cumple en parte: al fallar, el foco no pasa a "Elegir otra foto" (decisión pendiente, abajo).
+
+- **Alcance:** el Director lo recortó el 2026-12-12 (en la sesión del Orquestador): solo 1440×900. Los anchos de 820 y 375 px quedan **sin verificar**.
+- **Entorno:** Gradio 6.17.3; el navegador integrado de Claude (Chromium) a 1440×900, y Microsoft Edge sin ventana (`--headless=new`, render por software) a 1920×1080 para V2, para V5 con un modelo en vista y para la captura de las diapositivas. i7-1165G7 en CPU, con los pesos de `models/`. Firefox y Safari, **sin verificar**.
+- **Conversiones reales:** dos, con `taza.jpg` (la foto de la 3.1, sin versionar). La primera, en frío, tardó ≈ 2 min.
 
 | # | Verificación | Resultado | Versión de Gradio | Fecha | "Si falla" aplicado |
 |---|---|---|---|---|---|
-| V1 | `gr.File` conserva el nombre base y el SHA-256 | | | | |
-| V2 | `camera_position` desde un evento | | | | |
-| V3 | Variante de Convertir (`secondary` y de vuelta a `primary`) | | | | |
-| V4 | `DownloadButton` con `variant="primary"` | | | | |
-| V5 | `gr.Number` fuera de rango | | | | |
-| V6 | Modo oscuro del sistema → página clara | | | | |
-| V7 | Selectores de `Model3D` y `File` fijados en `app.css` | | | | |
-| V8 | Dónde van `theme` y `css` (confirmado en 7.4) | Cumple: `app.py` los pasa a `launch(theme=…, css=…)` y la página sale con el tema y `app.css` (corrida real de la 7.4) | 6.17.3 | 2026-12-09 | No hizo falta |
-| V9 | `Model3D` sin red | | | | |
-| V10 | Foco y `aria-live` | | | | |
+| V1 | `gr.File` conserva el nombre base y el SHA-256 | **Cumple.** Gradio deja el archivo como `taza.jpg`, con el mismo SHA-256 que el original (`14e8518b…`) | 6.17.3 | 2026-12-12 | No hizo falta |
+| V2 | `camera_position` desde un evento | **Falló y se corrigió.** Los botones mueven la cámara sin volver a pedir el `.glb`, pero tras arrastrar con el puntero "Vista inicial" no hacía nada | 6.17.3 | 2026-12-12 | No el previsto (`js=`): un cambio en `mover_camara` (ver abajo) |
+| V3 | Variante de Convertir (`secondary` y de vuelta a `primary`) | **Cumple.** Con el modelo listo, "Convertir de nuevo" en `secondary`; al cambiar la textura, "Convertir" en `primary` con "Con los ajustes nuevos" | 6.17.3 | 2026-12-12 | No hizo falta |
+| V4 | `DownloadButton` con `variant="primary"` | **Cumple.** El `.glb` sale `primary`; `.obj`, `.mtl` y `.png`, `secondary`; los cuatro habilitados | 6.17.3 | 2026-12-12 | No hizo falta |
+| V5 | `gr.Number` fuera de rango | **Falló y se corrigió.** Gradio rechazaba 500 con "Value 500 is greater than maximum value 100.0.", en inglés, y marcaba "Error" en las losas | 6.17.3 | 2026-12-12 | Sí: sin `minimum`/`maximum`, se valida en la app y "Escribe un valor entre 0,01 y 100." sale junto al campo |
+| V6 | Modo oscuro del sistema → página clara | **Cumple.** Con `prefers-color-scheme: dark`, Gradio pone la clase `dark`, pero la página se ve clara (`color-scheme: light`) | 6.17.3 | 2026-12-12 | No hizo falta |
+| V7 | Selectores de `Model3D` y `File` fijados en `app.css` | **Cumple, a la vista.** El cuenco se ve como la maqueta y el visor es transparente sobre las vetas. Hallazgo corregido en la losa del modelo (ver abajo) | 6.17.3 | 2026-12-12 | No hizo falta |
+| V8 | Dónde van `theme` y `css` (confirmado en 7.4) | **Cumple.** `app.py` los pasa a `launch(theme=…, css=…)` y la página sale con el tema y `app.css` | 6.17.3 | 2026-12-09 | No hizo falta |
+| V9 | `Model3D` sin red | **Cumple por evidencia.** Con el modelo cargado, todo lo que pide la página sale de `127.0.0.1` y no hay scripts ni hojas externas. La prueba con la red cortada es la 9.4 | 6.17.3 | 2026-12-12 | No hizo falta |
+| V10 | Foco y `aria-live` | **Cumple en parte.** El foco queda en Convertir y el anuncio dice la foto cargada, las 5 etapas, el resultado y los errores, sobre el mismo nodo. Al fallar, el foco **no** pasa a "Elegir otra foto". Con un lector de pantalla real, sin verificar | 6.17.3 | 2026-12-12 | No (decisión pendiente) |
+
+### Lo que se corrigió
+
+- **"Vista inicial" tras arrastrar (V2).** El visor de Gradio solo aplica `camera_position` si difiere de la última posición que recibió, y lo que se gira con el puntero no vuelve al servidor. `mover_camara` suma 0,0001 m al radio cuando "Vista inicial" repetiría la posición anterior. Verificado en la conversión 2, dos veces: arrastrado, la zona del modelo difiere de la vista inicial en 55 (de 255, media por píxel); con "Vista inicial" baja a 9 y la taza vuelve de frente. Lo que queda es probablemente la inercia del giro con render por software (sin verificar con GPU).
+- **Dimensión fuera de rango (V5).** El mensaje sale junto al campo, el valor escrito no se corrige y el modelo en vista se queda. El slider de triángulos es distinto: Gradio corrige el valor a la vista al salir del campo (500 → 1000), y se deja así.
+- **La losa del modelo se podía desplazar (V7).** Sus hijos miden el 100 % y además tienen margen, así que había 48 px de desplazamiento oculto. Con el aviso de Gradio de V5 la losa quedó corrida y cortada. `overflow: clip` en vez de `hidden` lo impide.
+
+### Comportamiento conocido
+
+- **Cancelar.** Si se cierra o recarga la pestaña a mitad de una conversión, la interfaz no se congela, pero la conversión abandonada **sigue hasta el final y publica sus archivos** en `salida/`; la siguiente la espera. Lo cubre `test_cancelar_no_congela_y_la_siguiente_conversion_espera_a_la_abandonada` y se vio en la corrida manual de la 7.4; la 7.5 no gastó otra conversión.
+- **Un archivo que no es una imagen.**
+  - Un `.jpg` roto: "roto.jpg: formato no admitido o archivo dañado; usa JPG, PNG o WebP", con el nodo del recorte en rojo y "Elegir otra foto". En una de tres corridas el botón no apareció, justo después del aviso de V5 en inglés, que ya no existe; que no vuelva a pasar está sin verificar.
+  - Un `.txt` elegido con "Todos los archivos": aviso emergente en inglés, "Invalid file type only image allowed."; el texto está fijo en el frontend de Gradio.
+  - Un `.txt` arrastrado al cuenco: no pasa nada.
+  - El selector de archivos solo ofrece imágenes por defecto.
+- **Sin aceleración gráfica, la página le quita CPU a la conversión.** En Edge sin ventana (render por software), la animación de la veta obliga a redibujar las máscaras de la losa: la segunda conversión tardó 242 s contra ≈ 118 s de la primera, y la app volvió a usar tres núcleos al apagar las animaciones. En un navegador con GPU no se midió. Si pasara en la demo, apagar los efectos de animación de Windows las detiene (`prefers-reduced-motion`).
+- **Girar, acercar o alejar después de arrastrar** parte de la última posición puesta con los botones, no de lo que se ve.
+- **`:has()`.** `app.css` lo usa para ocultar el medallón sin recorte y el error de la dimensión sin texto. Firefox lo soporta desde la 121; con uno anterior el medallón vacío quedaría a la vista.
+
+### Diferencias con la maqueta a 1440×900
+
+Ninguna impide la demo:
+
+- La maqueta entra entera en la ventana; en la app hay que desplazarse para llegar a Convertir, al resumen y a las descargas. La cabecera y el cuenco son más altos.
+- El cuenco dice el texto de Gradio ("Coloque el archivo aquí") y no lista formatos; muestra además el nombre, el peso y "Limpiar".
+- Los azulejos no llevan descripción, los controles de la vista van con texto (7.4) y el visor no dibuja las cotas.
+- El visor suma dos botones propios de Gradio (restablecer y descargar) arriba a la derecha.
+
+### Decisiones pendientes (Director)
+
+1. **V10:** mover el foco a "Elegir otra foto" al fallar es el "Si falla" del diseño (`js=`). No se aplicó porque no se nota en la demo.
+2. **Aviso en inglés por un archivo que no es imagen:** quitarlo pide sacar `file_types=["image"]` del `gr.File` (decisión 0.3) y validar en la app.
 
 ---
 
