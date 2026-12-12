@@ -1405,6 +1405,18 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - La fila en `00-indice.md` y la marca de la 0.6. La 10.6 queda sin marcar: los aplicados no llegan a la mayoría y no se escaló antes del 9-dic.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Desarrollador (skill combinar-ai-log, tema 9)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, en la sesión del Orquestador.
+- **Pedido**: sumar una skill propia del proyecto para cubrir el tema 9 de los laboratorios. Lo aprobó el Director el 12-dic, a propuesta del Orquestador.
+- **Producido**:
+  - `.claude/skills/combinar-ai-log/`: la skill y su script, que une este log cuando dos ramas agregan entradas en paralelo;
+  - `tests/test_skill_ai_log.py`: ocho pruebas, una con un conflicto real en un repositorio git temporal;
+  - `docs/entregables/05-temas-laboratorio.md`: el tema 9 pasa de parcial a aplicado, y quedan 4 aplicados, 5 parciales y 7 no aplicados.
+- **Verificación**: las pruebas se escribieron antes que el script y fallaron por su ausencia; con el script, pasan.
+- **Aprendido**: el primer script miraba un solo lado del merge. Con varias entradas nuevas en `main` no encontraba una inserción única y había que invocarlo con los lados invertidos. Este prueba los dos y, si ninguno sirve, se niega a escribir.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
