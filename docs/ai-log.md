@@ -1359,6 +1359,23 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - No ejecutados: `obtener_modelos.py` (descarga los modelos), una conversión real, `pytest -m integracion` (solo se listaron sus pruebas), el Colab y la instalación en un clon limpio.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · QA (tareas 9.5 y 9.7, licencias y verificación contra specs)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Sesión aparte, lanzada por el Orquestador.
+- **Pedido**: el 10-dic, la 9.5 completa (instalación limpia y licencias finales). El 12-dic, el Orquestador transmitió el recorte aprobado por el Director ("Lo esencial"): licencias sin clon limpio, y la 9.7 como tabla corta en el mismo PR.
+- **Producido**:
+  - `docs/licencias.md` final: versiones del lock, sin `mcp` ni `pydantic` como directas, transitivas (incluidas las 20 que solo se instalan en Linux) y E1 y E2 como **decisión pendiente**;
+  - `openspec/changes/conversor-2d-3d/verify-report.md`: los 58 escenarios con evidencia: 40 cumplen, 5 parciales, 3 pendientes y 10 recortados;
+  - `tasks.md` marca la 9.5 y la 9.7, con la nota del alcance reducido.
+- **Hallazgos**:
+  - En Linux, `torch` arrastra bibliotecas de NVIDIA; 13 paquetes no declaran licencia en PyPI.
+  - `tsr` ya no importa `huggingface_hub`.
+- **Verificación**:
+  - El 10-dic, antes del recorte: clon de `8dce5ae` en una carpeta temporal y `uv sync --locked --offline` sin errores en 30 s (91 paquetes, desde la caché de uv, uv 0.11.32, CPython 3.12.13). La carpeta se borró.
+  - El 12-dic, en el worktree (`8dce5ae`): `uv run --offline --locked conversor3d --help` termina con código 0.
+  - La suite, una vez en el worktree: 1200 en verde, 2 omitidas y 4 deseleccionadas. Corrió con `python -m pytest`, porque el Control de aplicaciones de Windows bloqueó `pytest.exe` (error 4551).
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
