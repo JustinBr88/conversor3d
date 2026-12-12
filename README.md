@@ -186,7 +186,7 @@ Desarrollo guiado por especificaciones (SDD), con una persona que dirige y agent
 
 ## Licencia
 
-El repositorio todavía **no declara una licencia propia**.
+El código propio tiene [licencia MIT](LICENSE).
 
 De terceros:
 
@@ -194,7 +194,7 @@ De terceros:
 |---|---|
 | Código de TripoSR incluido en [`vendor/triposr/`](vendor/triposr/) | [MIT](vendor/triposr/LICENSE) |
 | Pesos de TripoSR | MIT |
-| Pesos de u2net (rembg) | Apache-2.0, la del repositorio U-2-Net; que cubra los pesos no está confirmado |
+| Pesos de u2net (rembg) | Apache-2.0, la del repositorio U-2-Net; sus autores no aclaran si cubre los pesos |
 | Configuración de DINO | Apache-2.0 |
 
-Las dependencias, y los dos puntos de licencias que siguen abiertos, están en [`docs/licencias.md`](docs/licencias.md).
+Las dependencias, y los dos puntos dudosos con la decisión que se tomó, están en [`docs/licencias.md`](docs/licencias.md).
