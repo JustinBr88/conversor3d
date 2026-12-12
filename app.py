@@ -67,6 +67,7 @@ __all__ = [
     "Estilo",
     "advertir",
     "al_cambiar_ajuste",
+    "al_cambiar_dimension",
     "al_cargar",
     "al_subir",
     "al_vaciar",
@@ -98,6 +99,7 @@ REGIONES: Final = (
     "ficha",
     "convertir",
     "nota",
+    "error_dimension",
     "titular",
     "otra_foto",
     "aviso",
@@ -186,6 +188,24 @@ def _html_nota(texto: str) -> str:
     return f'<p class="nota nota-convertir">{escape(texto)}</p>' if texto else ""
 
 
+def _html_error_campo(texto: str) -> str:
+    """El error de un campo de Ajustes, bajo el campo; sin texto, nada."""
+    return f'<p class="error-campo" role="alert">{escape(texto)}</p>' if texto else ""
+
+
+def mensaje_dimension(valor: float | None) -> str:
+    """El error del campo Dimensión mayor, o "" si el valor sirve (V5).
+
+    El ``gr.Number`` va sin ``minimum``/``maximum``: con ellos, Gradio 6.17.3 rechaza el valor
+    antes de llegar a la app, con un aviso en inglés.
+    """
+    rango = RANGOS["dimension_max"]
+    assert isinstance(rango, Intervalo)
+    if valor is not None and rango.minimo <= valor <= rango.maximo:  # NaN no cumple
+        return ""
+    return f"Escribe un valor entre {_numero(rango.minimo)} y {_numero(rango.maximo)}."
+
+
 def _numero(valor: float) -> str:
     """1000 → "1 000"; 0.01 → "0,01"; 100.0 → "100" (B18, como la maqueta)."""
     if float(valor).is_integer():
@@ -256,6 +276,7 @@ _RADIO_POR_DIMENSION: Final = 2.2  # el radio inicial, en dimensiones mayores
 _PASO_GIRO: Final = 30.0  # grados por clic
 _FACTOR_ACERCAR: Final = 0.8
 _RADIO_MINIMO: Final = 0.1  # el lowerRadiusLimit que fija el visor de Gradio 6.17.3
+_EMPUJE_RADIO: Final = 0.0001  # invisible; hace que "Vista inicial" siempre difiera (V2)
 
 AccionCamara = Literal["izquierda", "derecha", "acercar", "alejar", "inicial"]
 
@@ -271,9 +292,10 @@ def mover_camara(
 
     ``camara`` es el estado ``{"inicial": …, "actual": …}`` que deja ``EventoListo``; sin
     modelo no hay nada que mover. Cambia ``camera_position`` sin volver a mandar el
-    ``.glb`` (V2: falta confirmar en el navegador que el visor no recarga). Lo que la
-    persona gire con el puntero no vuelve al estado: el botón sigue desde su última
-    posición.
+    ``.glb`` (V2). Lo que la persona gire con el puntero no vuelve al estado: el botón
+    sigue desde su última posición. El visor de Gradio 6.17.3 solo aplica una posición que
+    difiera de la última que recibió; por eso, si "Vista inicial" repite la anterior, se
+    le suma al radio un empuje invisible.
     """
     if not camara:
         return {}
@@ -289,6 +311,8 @@ def mover_camara(
     else:
         alfa, beta, radio = camara["inicial"]
     nueva: Camara = (alfa % 360.0, beta, round(radio, 4))
+    if accion == "inicial" and nueva == tuple(camara["actual"]):
+        nueva = (nueva[0], nueva[1], round(nueva[2] + _EMPUJE_RADIO, 4))
     return {
         "camara": {"inicial": tuple(camara["inicial"]), "actual": nueva},
         "visor": gr.update(camera_position=nueva),
@@ -435,6 +459,13 @@ class Conversiones:
     def convertir(
         self, ruta: str | None, triangulos: float, textura: float, dimension_max: float
     ) -> Iterator[dict[str, Any]]:
+        error = mensaje_dimension(dimension_max)
+        if error:  # V5: el aviso va junto al campo y el modelo en vista se queda
+            yield {
+                "error_dimension": _html_error_campo(error),
+                "anuncio": web.html_anuncio(f"Dimensión mayor: {error}"),
+            }
+            return
         if not self._libre.acquire(blocking=False):
             espera = "Esperando a que termine la conversión anterior"
             yield {"nota": _html_nota(espera), "anuncio": web.html_anuncio(f"{espera}.")}
@@ -540,6 +571,11 @@ def al_cambiar_ajuste(fase: Fase) -> dict[str, Any]:
     return _boton("foto", nota=_NOTA_AJUSTES)  # "Convertir", primario, con la nota
 
 
+def al_cambiar_dimension(valor: float | None) -> dict[str, Any]:
+    """Muestra o quita el error bajo Dimensión mayor, sin corregir lo que se escribió (V5)."""
+    return {"error_dimension": _html_error_campo(mensaje_dimension(valor))}
+
+
 # --- La página --------------------------------------------------------------------
 
 _JS_FOCO_CUENCO: Final = (
@@ -615,14 +651,13 @@ def construir_interfaz(deps: Dependencias, salida: Path) -> gr.Blocks:
                         )
                         dimension = gr.Number(
                             value=p.dimension_max,
-                            minimum=dim.minimo,
-                            maximum=dim.maximo,
                             step=0.01,
                             label="Dimensión mayor (m)",
                             info=f"Medida real del lado más largo, de {_numero(dim.minimo)} "
                             f"a {_numero(dim.maximo)} m.",
                             elem_id="dimension",
-                        )
+                        )  # sin minimum/maximum: los revisa mensaje_dimension (V5)
+                        c["error_dimension"] = gr.HTML("", elem_classes="error-dimension")
                         c["convertir"] = gr.Button(
                             "Convertir",
                             variant="primary",
@@ -743,6 +778,12 @@ def construir_interfaz(deps: Dependencias, salida: Path) -> gr.Blocks:
                 outputs=[c["convertir"], c["nota"]],
                 **silencioso,
             )
+        dimension.change(
+            lambda valor: a_componentes(al_cambiar_dimension(valor)),
+            inputs=dimension,
+            outputs=c["error_dimension"],
+            **silencioso,
+        )
         for accion, boton in botones_vista.items():
             boton.click(
                 lambda camara, accion=accion: a_componentes(mover_camara(camara, accion)),
