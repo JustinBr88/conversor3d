@@ -1411,9 +1411,10 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Pedido**: sumar una skill propia del proyecto para cubrir el tema 9 de los laboratorios. Lo aprobó el Director el 12-dic, a propuesta del Orquestador.
 - **Producido**:
   - `.claude/skills/combinar-ai-log/`: la skill y su script, que une este log cuando dos ramas agregan entradas en paralelo;
-  - `tests/test_skill_ai_log.py`: ocho pruebas, una con un conflicto real en un repositorio git temporal;
+  - `tests/test_skill_ai_log.py`: doce pruebas, una con un conflicto real en un repositorio git temporal;
   - `docs/entregables/05-temas-laboratorio.md`: el tema 9 pasa de parcial a aplicado, y quedan 4 aplicados, 5 parciales y 7 no aplicados.
 - **Verificación**: las pruebas se escribieron antes que el script y fallaron por su ausencia; con el script, pasan.
+- **Revisión** (Revisor, agente de contexto limpio, Claude Sonnet 5.5): pidió corregir. La comprobación final comparaba el resultado consigo mismo, así que el script duplicaba una entrada que estuviera en las dos ramas y perdía una que un lado hubiera borrado, siempre con salida 0. Se agregaron las cuatro pruebas que lo muestran y ahora se niega en los dos casos.
 - **Aprendido**: el primer script miraba un solo lado del merge. Con varias entradas nuevas en `main` no encontraba una inserción única y había que invocarlo con los lados invertidos. Este prueba los dos y, si ninguno sirve, se niega a escribir.
 - **Corrección humana**: ninguna por ahora.
 

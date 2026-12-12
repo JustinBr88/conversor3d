@@ -6,8 +6,9 @@ Uso, desde la raíz del repo y con el merge a medias:
 
 Lee las tres versiones del índice de git (base, nuestra y de ellos), toma el bloque de
 entradas que agregó uno de los lados y lo pone justo antes del marcador del resumen en
-la versión del otro. Si ningún lado es una única inserción, termina con error y no
-escribe nada: ese conflicto lo resuelve una persona.
+la versión del otro. Termina con error, sin escribir nada, si ningún lado es una única
+inserción, si alguno borró o renombró una entrada o si los dos agregaron la misma: esos
+conflictos los resuelve una persona.
 """
 
 import argparse
@@ -42,7 +43,7 @@ def bloque_insertado(base: bytes, lado: bytes) -> bytes | None:
 
 def insertar(bloque: bytes, destino: bytes) -> bytes:
     """`destino` con `bloque` justo antes del marcador y una línea en blanco a cada lado."""
-    if destino.count(MARCADOR) != 1:
+    if destino.count(MARCADOR) != 1 or MARCADOR in bloque:
         raise NoSePuedeUnir("el log tiene que tener una sola vez el marcador del resumen")
     antes, despues = destino.split(MARCADOR)
     return antes.rstrip(b"\n") + b"\n\n" + bloque + b"\n\n" + MARCADOR + despues
@@ -50,17 +51,24 @@ def insertar(bloque: bytes, destino: bytes) -> bytes:
 
 def unir(base: bytes, nuestro: bytes, ellos: bytes) -> bytes:
     """El log con las entradas de los dos lados; primero prueba con la rama propia."""
+    titulos_base, titulos_nuestros, titulos_de_ellos = (
+        Counter(TITULO.findall(version)) for version in (base, nuestro, ellos)
+    )
+    borradas = (titulos_base - titulos_nuestros) + (titulos_base - titulos_de_ellos)
+    if borradas:
+        raise NoSePuedeUnir(f"un lado borró o renombró {nombres(borradas)}")
+    repetidas = (titulos_nuestros - titulos_base) & (titulos_de_ellos - titulos_base)
+    if repetidas:
+        raise NoSePuedeUnir(f"los dos lados agregaron {nombres(repetidas)}")
     for lado, otro in ((nuestro, ellos), (ellos, nuestro)):
         bloque = bloque_insertado(base, lado)
         if bloque is not None:
-            unido = insertar(bloque, otro)
-            break
-    else:
-        raise NoSePuedeUnir("los dos lados cambiaron algo más que entradas nuevas")
-    esperados = Counter(TITULO.findall(otro)) + Counter(TITULO.findall(bloque))
-    if Counter(TITULO.findall(unido)) != esperados:
-        raise NoSePuedeUnir("se perdería o se duplicaría una entrada")
-    return unido
+            return insertar(bloque, otro)
+    raise NoSePuedeUnir("los dos lados cambiaron algo más que entradas nuevas")
+
+
+def nombres(titulos: Counter) -> str:
+    return ", ".join(f"«{titulo[3:].decode()}»" for titulo in titulos)
 
 
 def version_del_indice(etapa: int) -> bytes:
@@ -83,7 +91,7 @@ def main() -> int:
         return 1
     if not args.revisar:
         Path(ARCHIVO).write_bytes(unido)
-    print(f"{len(TITULO.findall(unido))} apartados, ninguno perdido.")
+    print(f"Unido: {len(TITULO.findall(unido))} apartados.")
     return 0
 
 

@@ -66,6 +66,27 @@ def test_si_los_dos_lados_cambian_mas_que_una_entrada_se_niega():
         )
 
 
+@pytest.mark.parametrize(
+    ("nuestro", "ellos"),
+    [
+        pytest.param(log("uno", "dos", "x"), log("uno", "dos", "x"), id="misma entrada"),
+        pytest.param(log("uno"), log("uno", "dos", "y"), id="la rama borra una entrada"),
+        pytest.param(log("uno", "dos", "y"), log("uno"), id="main borra una entrada"),
+    ],
+)
+def test_no_duplica_ni_pierde_entradas_en_silencio(nuestro: bytes, ellos: bytes):
+    modulo = cargar()
+    with pytest.raises(modulo.NoSePuedeUnir):
+        modulo.unir(log("uno", "dos"), nuestro=nuestro, ellos=ellos)
+
+
+def test_el_marcador_citado_en_la_entrada_nueva_se_rechaza():
+    modulo = cargar()
+    citado = log("uno", f"cita {MARCADOR}")
+    with pytest.raises(modulo.NoSePuedeUnir):
+        modulo.unir(log("uno"), nuestro=citado, ellos=log("uno", "main"))
+
+
 def git(repo: Path, *args: str, ok: bool = True) -> subprocess.CompletedProcess:
     identidad = ["-c", "user.name=Prueba", "-c", "user.email=prueba@example.invalid"]
     return subprocess.run(
