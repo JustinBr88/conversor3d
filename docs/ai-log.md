@@ -1341,6 +1341,24 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - El diagrama original se generó el 2-dic y se commiteó el 3 (`fd3226c`): la tabla dice las dos fechas.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Documentador (tarea 10.3, README)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5. Lo lanzó el Orquestador como sesión aparte: empezó el 10-dic y la retomó el 12-dic.
+- **Pedido**: tarea 10.3, issue [#47](https://github.com/JustinBr88/conversor3d/issues/47): el `README.md` completo, con los comandos probados en este equipo, sin conversiones reales y con poco consumo de cupo.
+- **Producido**:
+  - `README.md`: qué hace y qué no, instalación con el calentamiento de rembg, CLI, web, salidas, tiempos, límites, uso sin internet, Colab, pruebas, proceso y licencia.
+  - La 10.3 marcada en `tasks.md`, con la salvedad del clon limpio.
+- **Hallazgos**:
+  - En el `.venv` nuevo del worktree, Control de aplicaciones de Windows bloquea `conversor3d.exe` (os error 4551), también en un reintento. `uv run python -m conversor3d.cli` funciona, y el lanzador del checkout principal también. Si en la PC de la demo se recrea el entorno, hay que probarlo antes.
+  - El Colab todavía no se ejecutó en una GPU (3.7 abierta) y el README lo dice.
+  - El marcador `validador` está declarado, pero ninguna prueba lo usa (5.3 fuera del calendario): el README no lo menciona.
+  - El repositorio no tiene un archivo de licencia propio.
+- **Verificación**:
+  - `uv run pytest`: 1200 en verde, 2 omitidas y 4 deseleccionadas.
+  - Probados: `uv sync --locked`, el calentamiento (65 s), `--help` de la CLI y de `obtener_modelos.py`, los códigos de salida 1 y 2, `app.py` (responde en `127.0.0.1:7860`, sin enlace público) y el `git log` de la convención.
+  - No ejecutados: `obtener_modelos.py` (descarga los modelos), una conversión real, `pytest -m integracion` (solo se listaron sus pruebas), el Colab y la instalación en un clon limpio.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
