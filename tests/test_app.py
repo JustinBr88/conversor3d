@@ -238,7 +238,8 @@ def test_valores_por_defecto(demo):
     assert (triangulos.value, textura.value, dimension.value) == (20_000, 1024, 1.0)
     assert (triangulos.minimum, triangulos.maximum) == (1_000, 100_000)
     assert [valor for _, valor in textura.choices] == [512, 1024, 2048]
-    assert (dimension.minimum, dimension.maximum) == (0.01, 100.0)
+    # V5: sin límites en el componente; Gradio los rechazaría con un aviso en inglés
+    assert (dimension.minimum, dimension.maximum) == (None, None)
 
 
 def test_no_expone_la_resolucion_de_marching_cubes_ni_foreground_ratio(app, demo):
@@ -581,6 +582,35 @@ def test_cambiar_un_ajuste_con_el_modelo_listo_vuelve_a_esmaltar_convertir(app):
     assert "Con los ajustes nuevos" in regiones["nota"]
 
 
+# --- Dimensión fuera de rango (V5) ------------------------------------------------
+
+_ERROR_DIMENSION: Final = "Escribe un valor entre 0,01 y 100."
+
+
+@pytest.mark.parametrize("valor", [500.0, 0.0, -1.0, None, float("nan")])
+def test_una_dimension_fuera_de_rango_se_avisa_junto_al_campo(app, valor):
+    regiones = app.al_cambiar_dimension(valor)
+
+    assert _ERROR_DIMENSION in regiones["error_dimension"]
+
+
+@pytest.mark.parametrize("valor", [0.01, 1.0, 100.0])
+def test_una_dimension_valida_no_avisa(app, valor):
+    assert app.al_cambiar_dimension(valor) == {"error_dimension": ""}
+
+
+def test_convertir_con_la_dimension_fuera_de_rango_no_reconstruye_ni_borra_el_modelo(
+    app, foto, deps_falsas, tmp_path
+):
+    conversiones = app.Conversiones(deps_falsas().deps, tmp_path / "salida", lambda texto: None)
+
+    (regiones,) = list(conversiones.convertir(str(foto), 20_000, 512, 500.0))
+
+    assert set(regiones) == {"error_dimension", "anuncio"}  # ni visor, ni archivos, ni etapas
+    assert _ERROR_DIMENSION in regiones["error_dimension"]
+    assert not (tmp_path / "salida").exists()
+
+
 # --- Controles de la vista (WCAG 2.5.7, V2) ---------------------------------------
 
 INICIAL: Final = (90.0, 75.0, 2.2)
@@ -605,6 +635,20 @@ def test_cada_control_mueve_la_camara_sin_volver_a_mandar_el_modelo(
 
     assert regiones["camara"] == {"inicial": INICIAL, "actual": pytest.approx(nueva)}
     assert regiones["visor"] == _actualizacion(camera_position=pytest.approx(nueva))  # sin value
+
+
+def test_vista_inicial_manda_siempre_una_posicion_distinta_de_la_ultima(app):
+    """V2: el visor de Gradio solo aplica ``camera_position`` si difiere de la última.
+
+    Tras girar con el puntero (que no vuelve al estado), "Vista inicial" mandaba los mismos
+    números y el visor no hacía nada.
+    """
+    primera = app.mover_camara({"inicial": INICIAL, "actual": INICIAL}, "inicial")["camara"]
+    segunda = app.mover_camara(primera, "inicial")["camara"]
+
+    assert primera["actual"] != INICIAL and segunda["actual"] != primera["actual"]
+    assert primera["actual"] == pytest.approx(INICIAL, abs=0.01)
+    assert segunda["actual"] == pytest.approx(INICIAL, abs=0.01)
 
 
 def test_sin_modelo_los_controles_no_hacen_nada(app):

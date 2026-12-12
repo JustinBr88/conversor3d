@@ -87,9 +87,15 @@
 #convertir.secondary { color: var(--cobalto); background: var(--porcelana); box-shadow: inset 0 0 0 1px var(--cobalto); }
 #convertir.secondary:hover { background: var(--porcelana-brillo); }
 
+/* El error de Dimensión mayor, bajo el campo (V5); sin texto no ocupa lugar */
+.error-dimension:not(:has(.error-campo)) { display: none; }
+.error-campo { margin: 0; font-size: var(--text-sm); color: var(--error); }
+
 /* ── Modelo: la losa de cuarzo, con nubes y vetas ── */
 .losa--modelo {
-  isolation: isolate; overflow: hidden; min-height: 560px; padding: 0;
+  /* clip, no hidden: los hijos con margen sobresalen 48px y un aviso de Gradio podía
+     desplazar la losa (7.5) */
+  isolation: isolate; overflow: clip; min-height: 560px; padding: 0;
   background-color: var(--cuarzo); background-image: var(--luz-cuarzo);
 }
 .losa--modelo > * { z-index: 1; margin-inline: var(--space-lg); }
