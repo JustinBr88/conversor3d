@@ -22,7 +22,7 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 - **Publicación:** archivar el cambio SDD (10.9); crear las etiquetas `v0.1.0` (en `2b1e5c2`), `v0.2.0` (en `af212ef`) y `v1.0.0`, y publicar el release (10.10).
 - **Cierre de este archivo (10.4):** poner la fecha, sumar los PR fusionados después del corte y subir a `1.0.0` la versión de `pyproject.toml`, `conversor3d.__version__` y `uv.lock`, que hoy dicen `0.2.0`.
 
-> **Decisión pendiente (licencias):** E1 y E2 de [`docs/licencias.md`](docs/licencias.md) no tienen respuesta registrada.
+> **Licencias:** el Director resolvió E1 y E2 de [`docs/licencias.md`](docs/licencias.md) el 2026-12-12, y el código propio salió con [licencia MIT](LICENSE).
 
 ### Añadido
 
