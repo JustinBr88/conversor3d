@@ -1405,6 +1405,17 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - La fila en `00-indice.md` y la marca de la 0.6. La 10.6 queda sin marcar: los aplicados no llegan a la mayoría y no se escaló antes del 9-dic.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Orquestador (licencias E1 y E2, y licencia MIT)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5.
+- **Pedido**: registrar las tres decisiones de licencias que el Director aprobó en la sesión del Orquestador ("Sí, las recomendadas").
+- **Producido**:
+  - `LICENSE` (MIT, a nombre del Director) y su declaración en `pyproject.toml` y en el README;
+  - `docs/licencias.md`, la spec `calidad` y `tasks.md`: E1 y E2 resueltas con la opción 1;
+  - `verify-report.md`: "Inventario de licencias" pasa de parcial a cumple, y quedan 41 cumplen, 4 parciales, 3 pendientes y 10 recortados.
+- **Verificación**: pruebas de documentos en el equipo; la instalación con el `pyproject.toml` nuevo la comprueba el CI.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-12 · Desarrollador (skill combinar-ai-log, tema 9)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, en la sesión del Orquestador.

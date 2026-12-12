@@ -22,7 +22,7 @@ Las líneas de las pruebas corresponden a `8dce5ae`.
 | Web sin red | `tests/test_app.py:122` y `:218` (modo sin red y `share=False`). No hay corrida sin red (9.4) | parcial |
 | Instalación limpia | CI: `uv sync --locked` y `--help` (`tests/test_cli.py:748`). Además, en Windows (`docs/ai-log.md`, 9.5): `uv sync` en un clon (10-dic) y `uv run conversor3d --help` en el worktree (12-dic) | cumple |
 | Suite sin pesos | CI; `tests/test_modelos.py:284` | cumple |
-| Inventario de licencias | `docs/licencias.md`: todo figura con su licencia; E1 y E2 tienen **decisión pendiente** | parcial |
+| Inventario de licencias | `docs/licencias.md`: todo figura con su licencia; el Director resolvió E1 y E2 el 2026-12-12 | cumple |
 | glTF Validator | Sin evidencia: `docs/compatibilidad.md` §9.3 dice "Pendiente" | pendiente |
 | Importación en Blender | Sin evidencia: `docs/compatibilidad.md` §9.3 dice "Pendiente" | pendiente |
 
@@ -118,7 +118,7 @@ La fase 8 quedó fuera (decisión 0.9 (a), 2026-12-06). RF-11 es MAY.
 
 | Spec | Cumple | Parcial | Pendiente | Recortado | Total |
 |---|---|---|---|---|---|
-| calidad | 2 | 3 | 2 | 0 | 7 |
+| calidad | 3 | 2 | 2 | 0 | 7 |
 | cli | 5 | 0 | 0 | 0 | 5 |
 | entrada-imagen | 8 | 0 | 0 | 0 | 8 |
 | exportacion | 6 | 0 | 0 | 0 | 6 |
@@ -126,7 +126,7 @@ La fase 8 quedó fuera (decisión 0.9 (a), 2026-12-06). RF-11 es MAY.
 | postproceso-utilizable | 7 | 0 | 1 | 0 | 8 |
 | reconstruccion-3d | 5 | 2 | 0 | 0 | 7 |
 | servidor-mcp | 0 | 0 | 0 | 10 | 10 |
-| **Total** | **40** | **5** | **3** | **10** | **58** |
+| **Total** | **41** | **4** | **3** | **10** | **58** |
 
 ## Pendientes
 
@@ -138,4 +138,3 @@ El "Hecho" original de la 9.7 pide que ningún MUST quede sin evidencia o sin de
 | Foto de la botella (RF-06) | Orientación real | Tareas 3.1 y 3.6 |
 | Corrida sin red (RNF-01) | CLI sin red, Web sin red | Tarea 9.4 |
 | GPU en Colab (RF-10, RNF-02, RNF-03) | Con CUDA, Mediciones registradas | Tarea 9.2 |
-| Licencias (RNF-06) | Inventario de licencias | Decisiones E1 y E2 |
