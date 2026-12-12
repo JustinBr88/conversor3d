@@ -1376,6 +1376,26 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - La suite, una vez en el worktree: 1200 en verde, 2 omitidas y 4 deseleccionadas. Corrió con `python -m pytest`, porque el Control de aplicaciones de Windows bloqueó `pytest.exe` (error 4551).
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · QA y Desarrollador (tarea 7.5, verificaciones V1–V10)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio). Lo lanzó el Orquestador como sesión aparte: empezó el 10-dic con Claude Opus 5.5, que leyó la tarea y el código y se cortó antes de verificar, y siguió el 12-dic con Claude Sonnet 5.5.
+- **Pedido**: tarea 7.5, issue [#34](https://github.com/JustinBr88/conversor3d/issues/34), con commit, push y PR, y el alcance reducido que aprobó el Director el 12-dic (transmitido por el Orquestador):
+  - como máximo dos conversiones reales, y solo 1440×900;
+  - corregir solo lo que rompería la demo y anotar lo demás;
+  - una captura 1920×1080 del modelo en el visor para las diapositivas, sin la foto original.
+- **Producido**:
+  - `docs/compatibilidad.md` §7.5: las diez verificaciones, lo corregido, lo conocido, las diferencias con la maqueta y dos decisiones pendientes;
+  - en `app.py` y `app.css`, con pruebas: V2 ("Vista inicial" tras arrastrar), V5 (dimensión fuera de rango junto al campo) y el desplazamiento oculto de la losa del modelo;
+  - `docs/presentacion/img/web-modelo-en-visor.png`;
+  - `tasks.md` marca la 7.5.
+- **Verificación**: `uv run pytest`: 1210 en verde, 2 omitidas y 4 deseleccionadas (las de `integracion`), sin cargar pesos. Dos conversiones reales de `taza.jpg`: una en el navegador integrado a 1440×900 y otra en Edge sin ventana a 1920×1080, con un script propio no versionado.
+- **Revisión** (Revisor, skill `code-review` en low): sin hallazgos.
+- **Aprendido**:
+  - el visor de Gradio solo aplica `camera_position` si cambia respecto de la última que recibió;
+  - con `minimum`/`maximum`, `gr.Number` rechaza el valor antes de la función, con un aviso en inglés;
+  - en Edge sin GPU, la animación de la veta frenó mucho la conversión, así que las capturas headless se hacen con las animaciones apagadas.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)
