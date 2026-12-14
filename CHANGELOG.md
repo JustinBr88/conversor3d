@@ -103,6 +103,7 @@ Fuera de esta versión por decisión del Director: el servidor MCP (fase 8), el 
 - Skill propia `combinar-ai-log`, que une el AI log cuando dos ramas agregan entradas. [#97](https://github.com/JustinBr88/conversor3d/pull/97) · Agente: Desarrollador
 - Licencia MIT para el código propio y decisiones E1 y E2 sobre las de terceros. [#98](https://github.com/JustinBr88/conversor3d/pull/98) · Agente: Orquestador
 - Diapositivas finales y guion de la demo (10.7 y 10.8). [#99](https://github.com/JustinBr88/conversor3d/pull/99) · Agente: Documentador
+- Cierre de la v1.0.0: este archivo, el AI log, la versión y la presentación en PowerPoint (10.4 y 10.5). [#100](https://github.com/JustinBr88/conversor3d/pull/100) · Agente: Orquestador
 
 ### Cambiado
 

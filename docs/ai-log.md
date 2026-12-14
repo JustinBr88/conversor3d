@@ -1457,6 +1457,7 @@ Al final hay un [resumen](#resumen) por rol, commits, PR, correcciones y leccion
   - fusionó el #80 sin ver que el cuerpo traía una decisión pendiente; desde entonces se busca ese texto antes de cada merge;
   - cinco commits perdieron la marca de rol por una línea en blanco entre los trailers (`5e7dc65`, `1eefdaf`, `9a94bc7`, `190d95c` y `72935a6`).
 - **Aprendido**: unir este archivo a mano en cada merge no escala. Primero hubo un script provisorio, que puso las entradas antes del resumen, y después la skill `combinar-ai-log`, con pruebas.
+- **Revisión** (Revisor, agente de contexto limpio, Claude Sonnet 5.5): las cuentas cierran; encontró líneas viejas en el índice de entregables y que faltaba el PR de cierre en el CHANGELOG. Corregido.
 - **Pendiente**: 10.9 (archivar el cambio SDD) se pospuso, porque los entregables y la presentación enlazan a esa ruta.
 - **Corrección humana**: el Director corrigió la fecha de entrega, que era el 14-dic y no el 16, y pidió la presentación en PowerPoint en lugar de HTML.
 
@@ -1493,14 +1494,14 @@ git log v1.0.0 --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"
 
 | Grupo | Commits |
 |---|---|
-| Con `Agente:` y `Co-Authored-By` | 144 |
+| Con `Agente:` y `Co-Authored-By` | 146 |
 | Sin trailer: merges de PR | 47 |
 | Sin trailer: `2b1e5c2` y `fd3226c` | 2 |
 | Con la marca mal puesta: `5e7dc65`, `1eefdaf`, `9a94bc7`, `190d95c` y `72935a6` | 5 |
-| **Total** | **198** |
+| **Total** | **200** |
 
-- Por rol: Desarrollador 81, Orquestador 24, Documentador 23, QA 8, Explorador 3, Arquitecto 2, Analista 1, Ingeniería inversa 1 y Planificador 1.
-- Por modelo: Claude Opus 5.5 en 90 y Claude Sonnet 5.5 en 54.
+- Por rol: Desarrollador 81, Orquestador 26, Documentador 23, QA 8, Explorador 3, Arquitecto 2, Analista 1, Ingeniería inversa 1 y Planificador 1.
+- Por modelo: Claude Opus 5.5 en 92 y Claude Sonnet 5.5 en 54.
 - **Los 54 sin trailer legible no son trabajo hecho a mano.** El comando los da como humanos, pero los ejecutó un agente: los dos primeros commits son anteriores a la convención, los merges los corrió el Orquestador con `gh`, con la cuenta del Director, y en los otros cinco falló el formato.
 - Ningún commit lo hizo una persona. El Director aportó las decisiones, las aprobaciones y las correcciones de la tabla de más abajo.
 
