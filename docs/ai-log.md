@@ -1429,6 +1429,21 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Aprendido**: el primer script miraba un solo lado del merge. Con varias entradas nuevas en `main` no encontraba una inserción única y había que invocarlo con los lados invertidos. Este prueba los dos y, si ninguno sirve, se niega a escribir.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Documentador (tareas 10.7 y 10.8, diapositivas y guion de la demo)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, en una sesión lanzada por el Orquestador.
+- **Pedido**: actualizar las cinco diapositivas sin cambiar el diseño aprobado, escribir el guion de la demo, regenerar el PDF y revisarlo, con commit y PR, sin correr conversiones.
+- **Producido**:
+  - `docs/presentacion/diapositivas.{md,html,pdf}`: tiempos de la 9.1, diagrama final, cifras de `main` en `e4c7363`, una corrección humana concreta y los límites; 3:45 estimados;
+  - `docs/presentacion/img/web-visor.png`, recorte de la captura al visor;
+  - `docs/presentacion/guion-demo.md`: antes de salir, demo de 3 minutos, plan B y preguntas probables;
+  - `tasks.md`: 10.7 y 10.8 anotadas y sin marcar, porque faltan los ensayos del Director.
+- **Verificación**: las 5 páginas del PDF, vistas como imágenes con la API de PDF de Windows; el perfil temporal de Edge quedó sin cuentas; los comandos de cifras, probados.
+- **Aprendido**:
+  - cuatro commits del Orquestador tienen la línea `Agente:` en un párrafo aparte y git no la cuenta como trailer;
+  - `taza.jpg` y una carpeta de salida propia no están ignoradas por git: el guion escribe en `salida\`.
+- **Corrección humana**: ninguna por ahora.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
 ## Resumen (borrador; se cierra el 10-dic)

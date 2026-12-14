@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>conversor3d · diapositivas (borrador)</title>
+<title>conversor3d · presentación del 14-dic</title>
 <!--
-  Presentación de 4 min y 5 diapositivas (tarea 10.7, issue #51). Borrador.
+  Presentación de 4 min y 5 diapositivas (tarea 10.7, issue #51).
   El contenido, las cifras y su fuente están en diapositivas.md: si una cifra cambia, se rehace allí y aquí.
   Colores y fuentes: solo los tokens de docs/diseno/interfaz/tokens.css ("Porcelana y cuarzo"); algunas medidas son propias de la diapositiva.
   Las imágenes son las de docs/entregables/, por ruta relativa.
@@ -42,7 +42,7 @@
   .slide[data-activa] { display: grid; }
   .cab { display: flex; justify-content: space-between; align-items: baseline; color: var(--grafito-3); font-size: var(--text-sm); }
   .cab .marca { font-family: var(--font-display); font-size: var(--text-lg); color: var(--cobalto); letter-spacing: var(--tracking-display); }
-  .cab .borrador { margin-left: var(--space-md); }
+  .cab .curso { margin-left: var(--space-md); }
   h1 {
     font-family: var(--font-display); font-weight: 600; font-size: var(--text-4xl); line-height: 1.1;
     letter-spacing: var(--tracking-display); text-wrap: balance; color: var(--grafito);
@@ -69,7 +69,7 @@
   .texto { font-size: var(--text-lg); color: var(--grafito); line-height: 1.35; }
   .texto b { font-weight: 600; color: var(--cobalto); }
   .chica { font-size: var(--text-sm); color: var(--grafito-3); line-height: 1.35; }
-  .cobalto .chica, .cobalto .texto { color: var(--porcelana); }
+  .cobalto .chica, .cobalto .texto, .cobalto .texto b { color: var(--porcelana); }
   .resalta { color: var(--cobalto); font-weight: 600; }
   .franja .texto { font-size: var(--text-md); }
   .pend {
@@ -91,11 +91,11 @@
   .veta li.actual::before { box-shadow: 0 0 0 5px color-mix(in srgb, var(--oro-halo) 55%, transparent); }
 
   /* ── Diapositiva 1 ── */
-  #s1 .pared { grid-template-columns: 7fr 5fr; grid-template-rows: minmax(0, 0.85fr) minmax(0, 1.15fr); }
-  #s1 .problema { grid-column: 1; grid-row: 1; }
-  #s1 .outcome { grid-column: 1; grid-row: 2; justify-content: center; gap: var(--space-md); }
-  #s1 .visor { grid-column: 2; grid-row: 1; }
-  #s1 .hero { grid-column: 2; grid-row: 2; justify-content: center; }
+  #s1 .pared { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(12, minmax(0, 1fr)); }
+  #s1 .problema { grid-column: 1; grid-row: 1 / 5; justify-content: center; }
+  #s1 .outcome { grid-column: 1; grid-row: 5 / 13; justify-content: center; gap: var(--space-md); }
+  #s1 .visor { grid-column: 2; grid-row: 1 / 9; }
+  #s1 .hero { grid-column: 2; grid-row: 9 / 13; flex-direction: row; align-items: center; gap: var(--space-xl); }
   .pasos { display: flex; align-items: stretch; gap: var(--space-xs); }
   .pasos li {
     flex: 1; background: var(--porcelana-honda); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md);
@@ -105,28 +105,22 @@
   .pasos li + li { position: relative; }
   .fichas { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .fichas li { background: var(--cuarzo); border-radius: var(--radius-pill); padding: var(--space-3xs) var(--space-md); font-size: var(--text-md); color: var(--grafito-2); }
-  .parejas { display: flex; align-items: center; gap: var(--space-md); flex: 1; min-height: 0; }
-  .hueco {
-    flex: 1; align-self: stretch; border: 2px dashed var(--borde-campo); border-radius: var(--radius-campo);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-xs); text-align: center; color: var(--grafito-2);
-  }
-  .flecha { font-size: var(--text-3xl); color: var(--oro); }
-  .hero .cifra { font-size: 8.5rem; }
+  .hero .cifra { font-size: 7.5rem; }
+  .hero .marcador { flex: none; white-space: nowrap; }
   #s1 .problema .texto { font-size: var(--text-xl); }
   .hero .unidad { font-size: var(--text-3xl); margin-left: var(--space-xs); }
 
   /* ── Diapositiva 2 ── */
-  #s2 .pared { grid-template-columns: 5fr 9fr; grid-template-rows: 1fr auto; }
+  #s2 .pared { grid-template-columns: 4fr 11fr; grid-template-rows: minmax(0, 1fr); }
   #s2 .col-izq { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: auto 1fr; gap: var(--space-xs); background: var(--junta); min-height: 0; }
   #s2 .col-izq .losa { border-radius: var(--radius-card); }
-  #s2 .final { grid-column: 2; grid-row: 1; }
-  #s2 .franja { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: center; gap: var(--space-lg); flex-wrap: wrap; padding: var(--space-sm) var(--space-lg); }
+  #s2 .final { grid-column: 2; grid-row: 1; padding: var(--space-sm); }
   .imagen { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .imagen img { max-height: 100%; width: 100%; object-fit: contain; }
   .pie-imagen { display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); }
   .cambios { display: grid; gap: var(--space-xs); }
   .cambios li { display: grid; grid-template-columns: auto 1fr; gap: var(--space-sm); align-items: baseline; font-size: var(--text-md); line-height: 1.25; }
-  #s2 .col-izq .imagen { flex: none; height: 330px; }
+  #s2 .col-izq .imagen { flex: none; height: 270px; }
   .cambios .n { font-family: var(--font-outlier); color: var(--oro-texto); font-weight: 600; }
   .cambios s { color: var(--grafito-3); text-decoration-thickness: 1px; }
   .cambios b { color: var(--cobalto); font-weight: 600; }
@@ -148,7 +142,7 @@
   #s4 .dato { grid-row: 1; justify-content: center; gap: var(--space-3xs); padding: var(--space-md); }
   #s4 .dato .cifra { font-size: 4.4rem; }
   #s4 .dato .nombre { font-size: var(--text-md); font-weight: 600; line-height: 1.2; }
-  #s4 .decide { grid-column: 2 / -1; grid-row: 2; }
+  #s4 .decide { grid-column: 2 / -1; grid-row: 2; justify-content: center; gap: var(--space-md); }
   #s4 .calidad { grid-column: 2 / -1; grid-row: 3; }
   table { border-collapse: collapse; width: 100%; }
   th { text-align: left; font-size: var(--text-md); color: var(--grafito-3); font-weight: 600; padding: 0 0 var(--space-xs); }
@@ -159,9 +153,9 @@
   .barra i { display: block; width: calc(var(--w, 100%) * 0.8); height: 26px; border-radius: var(--radius-card); background: var(--oro); min-width: 2px; }
   .barra.commits i { background: var(--cobalto); }
   .barra .num { font-weight: 600; color: var(--grafito-2); min-width: 2ch; }
-  .decide li, .calidad p { font-size: var(--text-lg); line-height: 1.3; }
-  .decide ul { display: grid; gap: var(--space-xs); }
-  .decide b { color: var(--cobalto); font-family: var(--font-outlier); font-weight: 600; }
+  .decide .caso, .calidad p { font-size: var(--text-lg); line-height: 1.3; }
+  .decide .caso { font-size: var(--text-2xl); }
+  .decide b { color: var(--cobalto); font-weight: 600; }
 
   /* ── Diapositiva 5 ── */
   #s5 .pared { grid-template-columns: 7fr 5fr; grid-template-rows: repeat(3, 1fr) auto; }
@@ -209,12 +203,12 @@
 
 <!-- ═════════ 1 · Problema y outcome · 0:40 ═════════ -->
 <section class="slide" id="s1" data-activa aria-roledescription="diapositiva" aria-label="1 de 5: problema y outcome" data-tiempo="0:40">
-  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">1 / 5</span></div>
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="curso">Tópicos Especiales II · 14-dic</span></span><span class="num">1 / 5</span></div>
   <h1>De una foto a un modelo 3D que ya se puede usar</h1>
   <div class="pared">
     <div class="losa problema">
       <span class="etiqueta">El problema</span>
-      <p class="texto">Pasar de «tengo una foto» a «tengo un modelo» cuesta horas de modelado, muchas fotos de fotogrametría o una malla de IA <b>cruda, sin escala ni orientación</b>.</p>
+      <p class="texto">Tener un modelo 3D de un objeto real cuesta horas de modelado, muchas fotos o una malla de IA <b>cruda, sin escala ni orientación</b>.</p>
     </div>
     <div class="losa outcome">
       <span class="etiqueta">El outcome</span>
@@ -235,28 +229,26 @@
       </ul>
     </div>
     <figure class="losa cuarzo visor">
-      <span class="etiqueta">La demo, en una imagen</span>
-      <div class="parejas">
-        <div class="hueco"><span class="texto">Foto de la taza</span><span class="pend">Pendiente</span></div>
-        <span class="flecha" aria-hidden="true">→</span>
-        <div class="hueco"><span class="texto">El modelo</span><span class="pend">Pendiente</span></div>
-      </div>
+      <span class="etiqueta">La web: el recorte de la foto y el modelo</span>
+      <!-- img/web-visor.png: recorte de img/web-modelo-en-visor.png, caja (726, 111, 1674, 682) -->
+      <div class="imagen"><img src="img/web-visor.png" alt="Visor de la web con la taza reconstruida en 3D y, arriba a la derecha, el recorte de la foto de entrada"></div>
     </figure>
     <div class="losa cobalto hero">
-      <span class="etiqueta">Hoy, en un i7 sin GPU</span>
-      <!-- 65 s: docs/ai-log.md, entrada de la 6.1 (65,3 s en caliente; 19 991 triángulos; 107,5 s la primera vez) -->
-      <p><span class="cifra">65</span><span class="cifra unidad">s</span></p>
-      <p class="texto">la taza, con <span class="num">19 991</span> triángulos. Meta: menos de 5 min.</p>
-      <p class="chica">En caliente; la primera vez tarda 107 s. Es una medición manual: las formales (9.1 y 9.2) están pendientes.</p>
+      <!-- docs/mediciones.md, 9.1: mediana de 3, 56,0 s en caliente y 66,2 s en frío -->
+      <p class="marcador"><span class="cifra">56</span><span class="cifra unidad">s</span></p>
+      <div>
+        <p class="texto">la taza, en un i7 <b>sin GPU</b></p>
+        <p class="chica">En caliente; <span class="num">66</span> s en frío. Meta: menos de 5 min.</p>
+      </div>
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="actual">Problema</li><li>Arquitectura</li><li>Entregables</li><li>AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>Quien necesita el modelo 3D de un objeto real tiene hoy tres caminos, y los tres son caros: modelarlo a mano, hacer fotogrametría con muchas fotos, o usar un generador con IA, que entrega una malla cruda, sin escala ni orientación. Nuestro objetivo es otro: una sola foto, en minutos, en la propia computadora y sin saber modelar, y un modelo completo, liviano, con textura, en metros y con el eje Y hacia arriba. Hoy la taza se convierte en 65 segundos, en un procesador i7 sin GPU.</aside>
+  <aside class="notas" hidden>Tener el modelo 3D de un objeto real hoy cuesta caro: horas de modelado, muchas fotos de fotogrametría, o una malla de inteligencia artificial cruda, sin escala ni orientación. Nosotros queríamos otra cosa: una sola foto, en la propia computadora y sin saber modelar, y un modelo liviano, con textura, en metros y bien parado. Con esta taza, en una notebook sin tarjeta gráfica, tarda 56 segundos en caliente y 66 en frío. La meta era menos de cinco minutos.</aside>
 </section>
 
 <!-- ═════════ 2 · Arquitectura original y final · 0:55 ═════════ -->
 <section class="slide" id="s2" aria-roledescription="diapositiva" aria-label="2 de 5: arquitectura original y final" data-tiempo="0:55">
-  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">2 / 5</span></div>
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="curso">Tópicos Especiales II · 14-dic</span></span><span class="num">2 / 5</span></div>
   <h1>Arquitectura: lo que dibujamos y lo que construimos</h1>
   <div class="pared">
     <div class="col-izq">
@@ -268,121 +260,110 @@
         <span class="etiqueta">Cuatro cambios por dentro</span>
         <!-- docs/entregables/03-arquitectura-final.md, tabla «Original → final» -->
         <ol class="cambios">
-          <li><span class="n">1</span><span><s>torchmcubes</s> → <b>scikit-image</b>: sin compilar C++</span></li>
-          <li><span class="n">2</span><span><s>moderngl</s> → <b>NumPy</b>: el horneado corre sin GPU</span></li>
-          <li><span class="n">3</span><span><b>xatlas</b> en un proceso hijo: una malla regular lo tumba</span></li>
-          <li><span class="n">4</span><span><s>trimesh</s> → escritor propio de <b>GLB y OBJ</b></span></li>
+          <li><span class="n">1</span><span><s>torchmcubes</s> → <b>scikit-image</b></span></li>
+          <li><span class="n">2</span><span><s>moderngl</s> → <b>NumPy</b></span></li>
+          <li><span class="n">3</span><span><b>xatlas</b> en un proceso hijo</span></li>
+          <li><span class="n">4</span><span><s>trimesh</s> → <b>GLB y OBJ</b> propios</span></li>
         </ol>
+        <p class="chica">Fuera del plan: el servidor MCP.</p>
       </div>
     </div>
     <figure class="losa cuarzo final">
-      <div class="imagen"><img src="../entregables/03-arquitectura-final.png" alt="Diagrama de la arquitectura final, borrador del 8 de diciembre: puertas de entrada, pipeline, las seis etapas del paquete, los pesos y las herramientas de desarrollo"></div>
-      <figcaption class="pie-imagen"><span class="etiqueta">Final · borrador del 8-dic</span><span class="pend">Pendiente: versión final (10.2)</span></figcaption>
+      <div class="imagen"><img src="../entregables/03-arquitectura-final.png" alt="Diagrama de la arquitectura final: la web y la línea de comandos llaman a pipeline.py, que recorre las seis etapas hasta el modelo 3D"></div>
+      <figcaption class="pie-imagen"><span class="etiqueta">Final: lo que está en <span class="num">main</span></span></figcaption>
     </figure>
-    <div class="losa honda franja">
-      <span class="texto"><b>Sin cambios:</b> seis etapas y un solo <span class="num">pipeline.py</span> para la web y la CLI.</span>
-      <span class="texto"><b>Hecho:</b> <span class="num">pipeline.py</span> (6.1).</span>
-      <span class="texto"><b>Pendiente:</b> CLI (6.2) y web (7.3 y 7.4).</span>
-      <span class="texto"><b>Fuera del plan:</b> servidor MCP.</span>
-    </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="actual">Arquitectura</li><li>Entregables</li><li>AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>A la izquierda, el diagrama que dibujamos el 2 de diciembre, antes del diseño técnico. A la derecha, lo que construimos. El flujo no cambió: seis etapas, desde validar la foto hasta exportar el modelo, orquestadas por un solo pipeline que usarán la web y la línea de comandos, las dos en construcción. Lo que cambió fue el interior, y cada cambio tiene su decisión escrita en el diseño. Reemplazamos torchmcubes, que obliga a compilar C++, por marching cubes de scikit-image. Reemplazamos moderngl, que necesita OpenGL, por NumPy, y así probamos sin GPU. xatlas corre en un proceso hijo porque con ciertas mallas se cae. Y la exportación es propia. El servidor MCP quedó fuera del plan.</aside>
+  <aside class="notas" hidden>A la izquierda, en chico, el diagrama del 2 de diciembre. Grande, lo que quedó construido. El flujo no cambió: seis etapas y un solo pipeline para la web y para la línea de comandos, así las dos hacen lo mismo. En la demo van a ver cinco etapas y no seis, porque la foto se valida antes de empezar. Lo que cambió fue el interior. torchmcubes había que compilarlo: usamos scikit-image. moderngl necesitaba OpenGL: la textura la pintamos con NumPy. xatlas a veces cierra el programa: va en un proceso aparte. Y los archivos los escribimos nosotros. El servidor MCP quedó afuera para llegar a la fecha.</aside>
 </section>
 
-<!-- ═════════ 3 · Entregables · 0:55 ═════════ -->
-<section class="slide" id="s3" aria-roledescription="diapositiva" aria-label="3 de 5: entregables" data-tiempo="0:55">
-  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">3 / 5</span></div>
+<!-- ═════════ 3 · Entregables · 0:50 ═════════ -->
+<section class="slide" id="s3" aria-roledescription="diapositiva" aria-label="3 de 5: entregables" data-tiempo="0:50">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="curso">Tópicos Especiales II · 14-dic</span></span><span class="num">3 / 5</span></div>
   <h1>Entregables: lo que hay en el repositorio</h1>
   <div class="pared">
-    <!-- Cifras al 9-dic con main en e31ab5b; cada comando está en diapositivas.md, tabla «Cifras y cómo rehacerlas» -->
-    <div class="losa dato"><span class="cifra">53</span><span class="nombre">issues</span><span class="chica">24 cerrados</span></div>
-    <div class="losa dato"><span class="cifra">30</span><span class="nombre">pull requests</span><span class="chica">todos con la etiqueta agente; 0 abiertos</span></div>
-    <div class="losa dato"><span class="cifra">132</span><span class="nombre">commits</span><span class="chica">100 con el trailer <span class="num">Agente:</span> y su rol</span></div>
-    <div class="losa dato"><span class="cifra">1017</span><span class="nombre">pruebas</span><span class="chica">sin cargar pesos; el CI está en verde y el check <span class="num">pytest</span> es obligatorio</span></div>
-    <div class="losa dato"><span class="cifra">58</span><span class="nombre">escenarios</span><span class="chica">de 41 requisitos, en 8 specs</span></div>
-    <div class="losa dato"><span class="cifra">31</span><span class="nombre">ramas</span><span class="chica">repositorio público <span class="num">JustinBr88/conversor3d</span></span></div>
+    <!-- Cifras del 12-dic con main en e4c7363; los comandos están en diapositivas.md, «Cifras y cómo rehacerlas» -->
+    <div class="losa dato"><span class="cifra">53</span><span class="nombre">issues</span><span class="chica">38 cerrados, 15 abiertos</span></div>
+    <div class="losa dato"><span class="cifra">43</span><span class="nombre">pull requests</span><span class="chica">fusionados, con la etiqueta <span class="num">agente</span></span></div>
+    <div class="losa dato"><span class="cifra">186</span><span class="nombre">commits</span><span class="chica">136 con el trailer <span class="num">Agente:</span> y su rol</span></div>
+    <div class="losa dato"><span class="cifra">1211</span><span class="nombre">pruebas</span><span class="chica">sin cargar pesos; sin el CI en verde no se fusiona</span></div>
+    <div class="losa dato"><span class="cifra">41</span><span class="nombre">de 58 escenarios cumplen</span><span class="chica">4 a medias, 3 pendientes, 10 recortados</span></div>
+    <div class="losa dato"><span class="cifra">46</span><span class="nombre">ramas</span><span class="chica">repositorio público</span></div>
     <div class="losa mapa">
-      <span class="etiqueta">Mapeo de la guía a los documentos (10.1)</span>
+      <span class="etiqueta">De la guía a los documentos</span>
       <!-- docs/entregables/00-indice.md -->
       <dl>
         <div><dt>outcome</dt><dd>problema, usuario y resultado buscado</dd></div>
-        <div><dt>architecture</dt><dd>diseño y los diagramas 02 y 03</dd></div>
+        <div><dt>architecture</dt><dd>diseño y los dos diagramas</dd></div>
         <div><dt>business-rules</dt><dd>los requisitos de las specs</dd></div>
-        <div><dt>api</dt><dd>pipeline, CLI y web, en el diseño</dd></div>
-        <div><dt>acceptance criteria</dt><dd>los 58 escenarios <span class="pend">verificación pendiente (9.7)</span></dd></div>
+        <div><dt>api</dt><dd>pipeline, CLI y web</dd></div>
+        <div><dt>acceptance criteria</dt><dd>los escenarios y el verify-report</dd></div>
         <div><dt>ai-log</dt><dd>una entrada por sesión</dd></div>
-        <div><dt>extras</dt><dd>exploración, mediciones, REA y licencias</dd></div>
+        <div><dt>extras</dt><dd>mediciones, REA y licencias</dd></div>
       </dl>
     </div>
     <div class="losa honda franja">
       <span class="pend">Pendiente</span>
-      <span class="texto">README (10.3) · CHANGELOG (10.4) · verificación contra las specs (9.7) · release <span class="num">v1.0.0</span> (10.10)</span>
-      <span class="chica">Los 32 commits sin trailer son 30 merges de PR y 2 anteriores a la convención. Cifras al 9-dic.</span>
+      <span class="texto">GPU en Colab · Blender y glTF Validator · prueba sin internet · release <span class="num">v1.0.0</span></span>
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="actual">Entregables</li><li>AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>Estos son los entregables de la guía, con lo que hay hoy. Todo el trabajo está en un repositorio público: 53 issues, 30 pull requests fusionados y 132 commits. De esos commits, 100 llevan el trailer «Agente» con su rol. Los otros 32 son los merges y dos commits anteriores a esa convención. Cada pull request tiene que pasar el CI de GitHub Actions, que corre las pruebas sin cargar los pesos del modelo. Las specs tienen 41 requisitos y 58 escenarios, mapeados a los siete nombres de la guía en un índice. Y lo que falta lo decimos: el README, el CHANGELOG y la verificación contra las specs.</aside>
+  <aside class="notas" hidden>Todo está en un repositorio público: 53 issues, 43 pull requests fusionados y 186 commits; 136 dicen qué rol de agente los escribió. GitHub no deja fusionar si las pruebas fallan: son 1211 pruebas que no necesitan los pesos del modelo. Y el dato honesto: de 58 escenarios de las specs, 41 cumplen, 4 a medias, 3 sin evidencia todavía y 10 los recortamos, que son los del servidor MCP. Los documentos que pide la guía están en un índice.</aside>
 </section>
 
 <!-- ═════════ 4 · AI log y roles de los agentes · 0:50 ═════════ -->
 <section class="slide" id="s4" aria-roledescription="diapositiva" aria-label="4 de 5: AI log y roles de los agentes" data-tiempo="0:50">
-  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">4 / 5</span></div>
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="curso">Tópicos Especiales II · 14-dic</span></span><span class="num">4 / 5</span></div>
   <h1>Cómo trabajamos con agentes: el humano dirige</h1>
   <div class="pared">
     <div class="losa barras">
-      <!-- Sesiones: títulos de docs/ai-log.md (39 entradas). Commits: git log origin/main, trailer Agente (100). Cada barra va a la escala de su columna. -->
+      <!-- Sesiones: 53 títulos de docs/ai-log.md. Commits: git log origin/main, trailer Agente (136). Cada barra va a la escala de su columna. -->
       <table>
-        <thead><tr><th>Rol</th><th>Sesiones en el AI log</th><th>Commits con su trailer</th></tr></thead>
+        <thead><tr><th>Rol</th><th>Sesiones en el AI log</th><th>Commits con su rol</th></tr></thead>
         <tbody>
-          <tr><td class="rol">Desarrollador</td><td class="cuenta"><div class="barra"><i style="--w:100%"></i><span class="num">20</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:100%"></i><span class="num">69</span></div></td></tr>
-          <tr><td class="rol">Orquestador</td><td class="cuenta"><div class="barra"><i style="--w:50%"></i><span class="num">10</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:17.4%"></i><span class="num">12</span></div></td></tr>
-          <tr><td class="rol">Documentador</td><td class="cuenta"><div class="barra"><i style="--w:20%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:15.9%"></i><span class="num">11</span></div></td></tr>
-          <tr><td class="rol">Explorador</td><td class="cuenta"><div class="barra"><i style="--w:20%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:4.3%"></i><span class="num">3</span></div></td></tr>
-          <tr><td class="rol">Analista</td><td class="cuenta"><div class="barra"><i style="--w:15%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
-          <tr><td class="rol">Arquitecto</td><td class="cuenta"><div class="barra"><i style="--w:15%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:2.9%"></i><span class="num">2</span></div></td></tr>
-          <tr><td class="rol">Planificador</td><td class="cuenta"><div class="barra"><i style="--w:10%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
-          <tr><td class="rol">Ingeniería inversa</td><td class="cuenta"><div class="barra"><i style="--w:10%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.4%"></i><span class="num">1</span></div></td></tr>
-          <tr><td class="rol">Revisor</td><td class="cuenta"><div class="barra"><i style="--w:5%"></i><span class="num">1</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:0"></i><span class="num">0</span></div></td></tr>
-          <tr><td class="rol">QA <span class="pend">Pendiente (9.7)</span></td><td class="cuenta"><div class="barra"><i style="--w:0"></i><span class="num">0</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:0"></i><span class="num">0</span></div></td></tr>
+          <tr><td class="rol">Desarrollador</td><td class="cuenta"><div class="barra"><i style="--w:100%"></i><span class="num">25</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:100%"></i><span class="num">79</span></div></td></tr>
+          <tr><td class="rol">Orquestador</td><td class="cuenta"><div class="barra"><i style="--w:40%"></i><span class="num">10</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:25.3%"></i><span class="num">20</span></div></td></tr>
+          <tr><td class="rol">Documentador</td><td class="cuenta"><div class="barra"><i style="--w:40%"></i><span class="num">10</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:26.6%"></i><span class="num">21</span></div></td></tr>
+          <tr><td class="rol">Explorador</td><td class="cuenta"><div class="barra"><i style="--w:16%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:3.8%"></i><span class="num">3</span></div></td></tr>
+          <tr><td class="rol">QA</td><td class="cuenta"><div class="barra"><i style="--w:16%"></i><span class="num">4</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:10.1%"></i><span class="num">8</span></div></td></tr>
+          <tr><td class="rol">Analista</td><td class="cuenta"><div class="barra"><i style="--w:12%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.3%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Arquitecto</td><td class="cuenta"><div class="barra"><i style="--w:12%"></i><span class="num">3</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:2.5%"></i><span class="num">2</span></div></td></tr>
+          <tr><td class="rol">Ingeniería inversa</td><td class="cuenta"><div class="barra"><i style="--w:8%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.3%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Planificador</td><td class="cuenta"><div class="barra"><i style="--w:8%"></i><span class="num">2</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:1.3%"></i><span class="num">1</span></div></td></tr>
+          <tr><td class="rol">Revisor</td><td class="cuenta"><div class="barra"><i style="--w:4%"></i><span class="num">1</span></div></td><td class="cuenta"><div class="barra commits"><i style="--w:0"></i><span class="num">0</span></div></td></tr>
         </tbody>
       </table>
-      <p class="chica">Una sesión puede nombrar varios roles. El Revisor trabaja dentro de las sesiones, con la skill <span class="num">code-review</span>, y no firma commits.</p>
+      <p class="chica">Una sesión puede nombrar varios roles. El Revisor trabaja dentro de las sesiones y no firma commits.</p>
     </div>
     <div class="losa dato"><span class="cifra">11</span><span class="nombre">roles</span><span class="chica">1 humano y 10 de agente</span></div>
-    <div class="losa dato"><span class="cifra">39</span><span class="nombre">sesiones</span><span class="chica">en el AI log</span></div>
-    <div class="losa dato"><span class="cifra">100</span><span class="nombre">commits de agente</span><span class="chica">Opus 5.5: 67<br>Sonnet 5.5: 33</span></div>
+    <div class="losa dato"><span class="cifra">53</span><span class="nombre">sesiones</span><span class="chica">en el AI log</span></div>
+    <div class="losa dato"><span class="cifra">136</span><span class="nombre">commits de agente</span><span class="chica">Opus 5.5: 84<br>Sonnet 5.5: 52</span></div>
+    <!-- docs/ai-log.md, entrada «2026-12-02 · Documentador», «Corrección humana» -->
     <div class="losa decide">
-      <span class="etiqueta">El humano decide</span>
-      <ul>
-        <li><b>1-dic</b> Cambió el objetivo: de un relieve 2.5D a un modelo 3D utilizable.</li>
-        <li><b>5-dic</b> Adelantó la fecha tope al 10-dic.</li>
-        <li><b>6-dic</b> Aprobó sacar el servidor MCP del plan.</li>
-      </ul>
+      <span class="etiqueta">Una corrección real · 2-dic</span>
+      <p class="caso">Un agente empezó a trabajar con documentos de <b>otro proyecto</b>. El Director lo frenó y aclaró el pedido.</p>
     </div>
     <div class="losa calidad cuarzo">
-      <span class="etiqueta">Sin sacrificar calidad</span>
-      <p>En el pipeline, las pruebas detectaron <b class="num resalta">13 de 14</b> defectos sembrados a mano.</p>
+      <span class="etiqueta">Las pruebas también se prueban</span>
+      <p>En el pipeline detectaron <b class="num resalta">13 de 14</b> defectos sembrados a mano.</p>
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="hecha">Entregables</li><li class="actual">AI log</li><li>Demo</li></ul>
-  <aside class="notas" hidden>La pregunta del curso es cómo usar agentes sin sacrificar calidad. Nuestra respuesta: el humano dirige y cada agente tiene un rol. Son diez roles de agente y el Director. Cada sesión queda en el AI log: 39 entradas con fecha, rol, modelo, pedido, producido y corrección humana. Los 100 commits de agente llevan su rol en el trailer. Y el humano decide: cambió el objetivo el 1 de diciembre y aprobó sacar el servidor MCP del plan el 6. En cuanto a calidad, en el pipeline las pruebas detectaron 13 de 14 defectos sembrados a mano.</aside>
+  <aside class="notas" hidden>¿Cómo se usan agentes sin perder calidad? Dirige una persona y cada agente tiene un rol: diez roles de agente. Cada sesión queda anotada en el AI log, con lo que se pidió, lo que salió y lo que corregí. Y corregir importa: el 2 de diciembre un agente empezó a trabajar con documentos de otro proyecto, y lo frené. Un día antes había cambiado el objetivo entero, cuando todavía no había código. Además probamos las pruebas: rompimos el pipeline a propósito 14 veces y detectaron 13.</aside>
 </section>
 
-<!-- ═════════ 5 · Cierre y paso a la demo · 0:25 ═════════ -->
-<section class="slide" id="s5" aria-roledescription="diapositiva" aria-label="5 de 5: cierre y paso a la demo" data-tiempo="0:25">
-  <div class="cab"><span><span class="marca">conversor3d</span><span class="borrador">Tópicos Especiales II · borrador del 9-dic</span></span><span class="num">5 / 5</span></div>
-  <h1>Lo que aprendimos, y a la demo</h1>
+<!-- ═════════ 5 · Límites y paso a la demo · 0:30 ═════════ -->
+<section class="slide" id="s5" aria-roledescription="diapositiva" aria-label="5 de 5: límites y paso a la demo" data-tiempo="0:30">
+  <div class="cab"><span><span class="marca">conversor3d</span><span class="curso">Tópicos Especiales II · 14-dic</span></span><span class="num">5 / 5</span></div>
+  <h1>Los límites, y a la demo</h1>
   <div class="pared">
-    <!-- docs/ai-log.md, «Lecciones» 1, 2 y 4 -->
-    <div class="losa leccion"><span class="cifra">1</span><p class="texto">Cerrar el objetivo antes de escribir código.</p></div>
-    <div class="losa leccion"><span class="cifra">2</span><p class="texto">Verificar en la fuente, no en la memoria del modelo.</p></div>
-    <div class="losa leccion"><span class="cifra">3</span><p class="texto">Paralelizar exige cuidar la unión.</p></div>
+    <!-- README.md, «Límites»; TRELLIS.2: github.com/microsoft/TRELLIS.2 (MIT; GPU NVIDIA) -->
+    <div class="losa leccion"><span class="cifra">1</span><p class="texto">Una sola foto: la parte de atrás <b>la infiere el modelo</b>.</p></div>
+    <div class="losa leccion"><span class="cifra">2</span><p class="texto">La boca de la taza <b>sale tapada</b>: TripoSR usa triplanos de 64×64.</p></div>
+    <div class="losa leccion"><span class="cifra">3</span><p class="texto">Mejora futura: <b>TRELLIS.2</b> (MIT), con GPU NVIDIA.</p></div>
     <div class="losa cobalto demo">
       <p class="grande">Demo en vivo</p>
-      <p class="cadena">una foto → <span class="num">conversor3d</span> → el modelo, en el visor 3D de la web o en Blender</p>
-      <p class="chica">Plan B: un modelo precargado. El guion es la tarea 10.8.</p>
-      <p><span class="pend">Pendiente</span> <span class="chica">la web (7.3 y 7.4), la CLI (6.2) y el glTF Validator con Blender (9.3)</span></p>
+      <p class="cadena">foto → recorte → etapas → visor 3D → descargas</p>
     </div>
     <div class="losa honda franja">
       <span class="etiqueta">Repositorio</span>
@@ -390,7 +371,7 @@
     </div>
   </div>
   <ul class="veta" aria-label="Avance"><li class="hecha">Problema</li><li class="hecha">Arquitectura</li><li class="hecha">Entregables</li><li class="hecha">AI log</li><li class="actual">Demo</li></ul>
-  <aside class="notas" hidden>Cerramos con tres lecciones: cerrar el objetivo antes de escribir código, verificar en la fuente y no en la memoria del modelo, y cuidar la unión cuando se trabaja en paralelo. Y ahora lo que importa: una foto, una conversión y un modelo que se abre en pantalla. Veamos la demo.</aside>
+  <aside class="notas" hidden>Los límites, sin maquillaje. Es una sola foto, así que la parte de atrás la inventa el modelo. Y la boca de la taza sale tapada, porque TripoSR guarda la forma con poco detalle. Más adelante se podría usar TRELLIS.2, que también es MIT pero pide una tarjeta NVIDIA. Ahora sí, la demo.</aside>
 </section>
 
 </div>
