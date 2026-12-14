@@ -43,7 +43,7 @@ El entorno MUST instalarse con uv desde `pyproject.toml` + `uv.lock` en Python 3
 
 ### Requisito: Licencias permisivas (RNF-06)
 
-Todo componente (código, dependencias directas y pesos) MUST tener licencia Apache-2.0, MIT, BSD-3-Clause o MIT-CMU (D6) y MUST listarse con su licencia en `docs/`. TripoSR (código y pesos) es MIT. Las licencias de `rembg` y su modelo, `xatlas`, `moderngl` y la librería de decimación están **sin verificar**; si alguna queda fuera del criterio, MUST reemplazarse o consultarse al usuario antes de implementarla.
+Todo componente (código, dependencias directas y pesos) MUST tener licencia Apache-2.0, MIT, BSD-3-Clause o MIT-CMU (D6) y MUST listarse con su licencia en `docs/`. TripoSR (código y pesos) es MIT. Las licencias de `rembg` y su modelo, `xatlas`, `moderngl` y la librería de decimación estaban **sin verificar** al escribir la spec; si alguna queda fuera del criterio, MUST reemplazarse o consultarse al usuario antes de implementarla. El criterio se aplica a la licencia principal de cada componente, no al código de terceros que trae empaquetado (decisión del Director, 2026-12-12; ver `docs/licencias.md` §5).
 
 #### Escenario: Inventario de licencias
 - **Dado** el inventario de dependencias directas y modelos

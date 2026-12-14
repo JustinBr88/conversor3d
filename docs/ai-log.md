@@ -1405,6 +1405,30 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - La fila en `00-indice.md` y la marca de la 0.6. La 10.6 queda sin marcar: los aplicados no llegan a la mayoría y no se escaló antes del 9-dic.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-12 · Orquestador (licencias E1 y E2, y licencia MIT)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5.
+- **Pedido**: registrar las tres decisiones de licencias que el Director aprobó en la sesión del Orquestador ("Sí, las recomendadas").
+- **Producido**:
+  - `LICENSE` (MIT, a nombre del Director) y su declaración en `pyproject.toml` y en el README;
+  - `docs/licencias.md`, la spec `calidad` y `tasks.md`: E1 y E2 resueltas con la opción 1;
+  - `verify-report.md`: "Inventario de licencias" pasa de parcial a cumple, y quedan 41 cumplen, 4 parciales, 3 pendientes y 10 recortados.
+- **Verificación**: pruebas de documentos en el equipo; la instalación con el `pyproject.toml` nuevo la comprueba el CI.
+- **Corrección humana**: ninguna por ahora.
+
+## 2026-12-12 · Desarrollador (skill combinar-ai-log, tema 9)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5, en la sesión del Orquestador.
+- **Pedido**: sumar una skill propia del proyecto para cubrir el tema 9 de los laboratorios. Lo aprobó el Director el 12-dic, a propuesta del Orquestador.
+- **Producido**:
+  - `.claude/skills/combinar-ai-log/`: la skill y su script, que une este log cuando dos ramas agregan entradas en paralelo;
+  - `tests/test_skill_ai_log.py`: doce pruebas, una con un conflicto real en un repositorio git temporal;
+  - `docs/entregables/05-temas-laboratorio.md`: el tema 9 pasa de parcial a aplicado, y quedan 4 aplicados, 5 parciales y 7 no aplicados.
+- **Verificación**: las pruebas se escribieron antes que el script y fallaron por su ausencia; con el script, pasan.
+- **Revisión** (Revisor, agente de contexto limpio, Claude Sonnet 5.5): pidió corregir. La comprobación final comparaba el resultado consigo mismo, así que el script duplicaba una entrada que estuviera en las dos ramas y perdía una que un lado hubiera borrado, siempre con salida 0. Se agregaron las cuatro pruebas que lo muestran y ahora se niega en los dos casos.
+- **Aprendido**: el primer script miraba un solo lado del merge. Con varias entradas nuevas en `main` no encontraba una inserción única y había que invocarlo con los lados invertidos. Este prueba los dos y, si ninguno sirve, se niega a escribir.
+- **Corrección humana**: ninguna por ahora.
+
 ## 2026-12-12 · Documentador (tareas 10.7 y 10.8, diapositivas y guion de la demo)
 
 - **Herramienta y modelo**: Claude Code (app de escritorio), Claude Sonnet 5.5, en una sesión lanzada por el Orquestador.

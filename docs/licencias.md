@@ -9,20 +9,20 @@
 - 2026-12-05 (1.2): páginas oficiales, sin descargar ni instalar nada: la API JSON de PyPI de cada versión (`license_expression`, `license` y clasificadores), el archivo de licencia en GitHub y la ficha del modelo en Hugging Face.
 - 2026-12-12 (9.5): versiones comparadas con el `uv.lock` de `8dce5ae`. Las licencias se contrastaron con la METADATA de los paquetes instalados con ese lock en Windows (sin red). Para los que solo se instalan en Linux, con la API JSON de PyPI.
 
-**Estado**: *Cumple* (dentro del criterio), *Escalado E1/E2* (fuera del criterio o dudoso: **decisión pendiente** del Director, ver §5) o *Sin verificar*.
+**Estado**: *Cumple* (dentro del criterio), *Aceptado E1/E2* (dudoso, y aceptado por el Director el 2026-12-12, ver §5) o *Sin verificar*.
 
 ## 1. Dependencias directas (`pyproject.toml`)
 
 | Paquete | Versión (lock) | Licencia | Fuente | Estado |
 |---|---|---|---|---|
-| torch | 2.15.0 | BSD-3-Clause, la del proyecto (`LICENSE` del repo). PyPI declara para la versión: `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` | [PyPI](https://pypi.org/project/torch/2.15.0/) · [repo](https://github.com/pytorch/pytorch/blob/main/LICENSE) | Escalado E1: **decisión pendiente** |
+| torch | 2.15.0 | BSD-3-Clause, la del proyecto (`LICENSE` del repo). PyPI declara para la versión: `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` | [PyPI](https://pypi.org/project/torch/2.15.0/) · [repo](https://github.com/pytorch/pytorch/blob/main/LICENSE) | Aceptado E1 |
 | transformers | 4.57.6 | Apache-2.0 | [PyPI](https://pypi.org/project/transformers/4.57.6/) · [repo](https://github.com/huggingface/transformers/blob/main/LICENSE) | Cumple |
 | omegaconf | 2.3.1 | BSD-3-Clause. PyPI solo dice "BSD License"; el `LICENSE` del repo es BSD-3-Clause | [PyPI](https://pypi.org/project/omegaconf/2.3.1/) · [repo](https://github.com/hydra-ecosystem/omegaconf/blob/main/LICENSE) | Cumple |
 | einops | 0.8.2 | MIT | [PyPI](https://pypi.org/project/einops/0.8.2/) · [repo](https://github.com/arogozhnikov/einops/blob/main/LICENSE) | Cumple |
-| numpy | 2.5.5 | BSD-3-Clause, la del proyecto (`LICENSE.txt` del repo). PyPI declara para la versión: `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` | [PyPI](https://pypi.org/project/numpy/2.5.5/) · [repo](https://github.com/numpy/numpy/blob/main/LICENSE.txt) | Escalado E1: **decisión pendiente** |
+| numpy | 2.5.5 | BSD-3-Clause, la del proyecto (`LICENSE.txt` del repo). PyPI declara para la versión: `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` | [PyPI](https://pypi.org/project/numpy/2.5.5/) · [repo](https://github.com/numpy/numpy/blob/main/LICENSE.txt) | Aceptado E1 |
 | pillow | 12.3.0 | MIT-CMU | [PyPI](https://pypi.org/project/pillow/12.3.0/) · [repo](https://github.com/python-pillow/Pillow/blob/main/LICENSE) | Cumple |
-| scipy | 1.18.1 | BSD-3-Clause, la del proyecto. El texto de licencia publicado en PyPI suma lo que traen las ruedas binarias: OpenBLAS (BSD-3-Clause), LAPACK (BSD-3-Clause-Open-MPI), runtime de GCC (`GPL-3.0-or-later WITH GCC-exception-3.1`) y libquadmath (LGPL-2.1-or-later) | [PyPI](https://pypi.org/project/scipy/1.18.1/) · [repo](https://github.com/scipy/scipy/blob/main/LICENSE.txt) | Escalado E1: **decisión pendiente** |
-| scikit-image | 0.26.0 | BSD-3-Clause, la del proyecto. Su `LICENSE.txt` declara archivos con BSD-2-Clause (`skimage/filters/thresholding.py`, `skimage/graph/_mcp.pyx`, `skimage/graph/heap.pyx`) y otros con MIT | [PyPI](https://pypi.org/project/scikit-image/0.26.0/) · [repo](https://github.com/scikit-image/scikit-image/blob/main/LICENSE.txt) | Escalado E1: **decisión pendiente** |
+| scipy | 1.18.1 | BSD-3-Clause, la del proyecto. El texto de licencia publicado en PyPI suma lo que traen las ruedas binarias: OpenBLAS (BSD-3-Clause), LAPACK (BSD-3-Clause-Open-MPI), runtime de GCC (`GPL-3.0-or-later WITH GCC-exception-3.1`) y libquadmath (LGPL-2.1-or-later) | [PyPI](https://pypi.org/project/scipy/1.18.1/) · [repo](https://github.com/scipy/scipy/blob/main/LICENSE.txt) | Aceptado E1 |
+| scikit-image | 0.26.0 | BSD-3-Clause, la del proyecto. Su `LICENSE.txt` declara archivos con BSD-2-Clause (`skimage/filters/thresholding.py`, `skimage/graph/_mcp.pyx`, `skimage/graph/heap.pyx`) y otros con MIT | [PyPI](https://pypi.org/project/scikit-image/0.26.0/) · [repo](https://github.com/scikit-image/scikit-image/blob/main/LICENSE.txt) | Aceptado E1 |
 | fast-simplification | 0.2.0 | MIT. Envuelve la biblioteca C++ Fast-Quadric-Mesh-Simplification, también MIT | [PyPI](https://pypi.org/project/fast-simplification/0.2.0/) · [repo](https://github.com/pyvista/fast-simplification/blob/main/LICENSE) · [C++](https://github.com/sp4cerat/Fast-Quadric-Mesh-Simplification/blob/master/LICENSE.md) | Cumple |
 | xatlas | 0.0.11 | MIT, tanto los bindings de Python como la biblioteca C++ xatlas | [PyPI](https://pypi.org/project/xatlas/0.0.11/) · [repo](https://github.com/mworchel/xatlas-python/blob/main/LICENSE) · [C++](https://github.com/jpcy/xatlas/blob/master/LICENSE) | Cumple |
 | trimesh | 5.2.2 | MIT | [PyPI](https://pypi.org/project/trimesh/5.2.2/) · [repo](https://github.com/mikedh/trimesh/blob/main/LICENSE.md) | Cumple |
@@ -75,7 +75,7 @@ El lock trae 20 paquetes que Windows no instala; en Linux llegan con torch (bibl
 | Modelo | Archivos que usa el proyecto | Licencia | Fuente | Fecha | Estado |
 |---|---|---|---|---|---|
 | Pesos de TripoSR | `model.ckpt` (1 677 246 742 bytes) y `config.yaml` (987 bytes) | MIT: la ficha de Hugging Face declara `license: mit` | [stabilityai/TripoSR](https://huggingface.co/stabilityai/TripoSR), revisión `5b52193` | 2026-12-05 | Cumple |
-| u2net (modelo de rembg) | `u2net.onnx` (175 997 641 bytes, md5 `60024c5c889badc19c04ad937298a77b` según `rembg/sessions/u2net.py` en v2.0.89) | Apache-2.0, la licencia del repo de origen U-2-Net. Ni el README de U-2-Net ni el release `v0.0.0` de rembg, de donde se descarga, declaran una licencia propia para los pesos | [descarga](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx) · [origen](https://github.com/xuebinqin/U-2-Net/blob/master/LICENSE) | 2026-12-05 | Escalado E2: **decisión pendiente** (que la licencia cubra los pesos: sin verificar) |
+| u2net (modelo de rembg) | `u2net.onnx` (175 997 641 bytes, md5 `60024c5c889badc19c04ad937298a77b` según `rembg/sessions/u2net.py` en v2.0.89) | Apache-2.0, la licencia del repo de origen U-2-Net. Ni el README de U-2-Net ni el release `v0.0.0` de rembg, de donde se descarga, declaran una licencia propia para los pesos | [descarga](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx) · [origen](https://github.com/xuebinqin/U-2-Net/blob/master/LICENSE) | 2026-12-05 | Aceptado E2 (que la licencia cubra los pesos: sin verificar) |
 | dino-vitb16 (solo la configuración) | `config.json` (454 bytes) | Apache-2.0: la ficha de Hugging Face declara `license: apache-2.0`, y el repo DINO también | [facebook/dino-vitb16](https://huggingface.co/facebook/dino-vitb16), revisión `f205d5d` · [repo DINO](https://github.com/facebookresearch/dino/blob/main/LICENSE) | 2026-12-05 | Cumple |
 
 TripoSR no usa los pesos de DINO: el `tsr` vendorizado arma `ViTModel` desde ese `config.json` local, y los pesos del encoder vienen en `model.ckpt`.
@@ -101,9 +101,9 @@ Las ruedas `manylinux_2_28` piden glibc 2.28 o mayor. La de Colab no se comprob�
 
 ## 5. Contraste con RNF-06: escalado al Director
 
-**Decisión pendiente** en E1 y E2 (al 2026-12-12).
+**Decisión del Director (2026-12-12, en la sesión del Orquestador):** la opción 1 en E1 y en E2. RNF-06 se aplica a la licencia principal de cada proyecto, y la Apache-2.0 de U-2-Net se acepta para los pesos `u2net.onnx`.
 
-Están dentro del criterio el vendor `tsr`, los pesos de TripoSR, la configuración de dino-vitb16 y 14 de las 18 dependencias directas de §1 (contando el grupo dev y hatchling). Lo que sigue no lo decide un agente: **queda escalado al Director**.
+Están dentro del criterio el vendor `tsr`, los pesos de TripoSR, la configuración de dino-vitb16 y 14 de las 18 dependencias directas de §1 (contando el grupo dev y hatchling). Lo que sigue se escaló al Director, porque no lo decide un agente.
 
 ### E1. Componentes de terceros dentro de torch, numpy, scipy y scikit-image
 
@@ -115,7 +115,7 @@ Están dentro del criterio el vendor `tsr`, los pesos de TripoSR, la configuraci
 - **Por qué se escala.** Leído al pie de la letra, "todo componente MUST tener licencia Apache-2.0, MIT, BSD-3-Clause o MIT-CMU" deja afuera esas partes. torch y numpy se aceptaron el 2026-11-30 por su licencia principal, sin mirar lo que traen empaquetado.
 - **Reemplazo según design §12.** Solo hay uno, para scikit-image: PyMCubes, con licencia sin verificar. Para torch, numpy y scipy no hay reemplazo: TripoSR necesita torch y todo el stack numérico depende de numpy.
 - **Opciones para el Director:**
-  1. **(recomendada)** Aplicar RNF-06 a la licencia que declara cada proyecto (su licencia principal) y dejar listadas aquí, como información, las licencias de lo que trae empaquetado. Es la lectura con la que ya se aceptaron torch y numpy, y no cambia ni el código ni el lock.
+  1. **(elegida)** Aplicar RNF-06 a la licencia que declara cada proyecto (su licencia principal) y dejar listadas aquí, como información, las licencias de lo que trae empaquetado. Es la lectura con la que ya se aceptaron torch y numpy, y no cambia ni el código ni el lock.
   2. Ampliar la lista de D6 con esas licencias.
   3. Reemplazar las dependencias. Para torch, numpy y scipy no es viable.
 
@@ -125,12 +125,12 @@ Están dentro del criterio el vendor `tsr`, los pesos de TripoSR, la configuraci
 - **Por qué se escala.** RNF-06 incluye los pesos, y la spec pide consultar al usuario si una licencia de "rembg y su modelo" queda en duda.
 - **Reemplazo según design §12.** No hay ninguno.
 - **Opciones para el Director:**
-  1. **(recomendada)** Aceptar la Apache-2.0 del repo de origen como licencia de los pesos, porque es la única que publican los autores.
+  1. **(elegida)** Aceptar la Apache-2.0 del repo de origen como licencia de los pesos, porque es la única que publican los autores.
   2. Usar otro modelo de rembg cuya licencia cubra los pesos de forma explícita. Cuál: sin verificar.
 
 ## 6. Sin verificar
 
-- Que la Apache-2.0 de U-2-Net cubra los pesos `u2net.onnx` (E2).
+- Que la Apache-2.0 de U-2-Net cubra los pesos `u2net.onnx`: ningún documento lo dice de forma explícita. El Director la aceptó (E2).
 - Las licencias de los 13 paquetes de NVIDIA y CUDA que no la declaran en PyPI (§1, "Solo en Linux"). Haría falta abrir las ruedas.
 - Qué ruedas de scipy y numpy traen exactamente qué binarios de terceros, por ejemplo si las de numpy también traen el runtime de GCC.
 - La licencia de PyMCubes, el reemplazo de scikit-image que propone design §12.
