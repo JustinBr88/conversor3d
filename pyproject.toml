@@ -1,6 +1,6 @@
 [project]
 name = "conversor3d"
-version = "0.2.0"
+version = "1.0.0"
 description = "Convierte el objeto principal de una foto en un modelo 3D utilizable (TripoSR + post-proceso propio)"
 readme = "README.md"
 # El wheel incluye tsr (MIT, de otros autores): los dos avisos viajan en .dist-info/licenses/.

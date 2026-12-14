@@ -9,7 +9,7 @@ La guía del curso pide los entregables con nombres propios. Este proyecto los c
 | [business-rules](#business-rules) | Reglas de comportamiento del conversor | Disponible |
 | [api](#api) | Pipeline, línea de comandos, web y MCP | Disponible (diseño); el MCP quedó fuera del plan |
 | [acceptance criteria](#acceptance-criteria) | Escenarios que debe cumplir el sistema | Escenarios disponibles; falta verificarlos (tarea 9.7) |
-| [ai-log](#ai-log) | Registro del trabajo con agentes de IA | En curso (se cierra con la tarea 10.5) |
+| [ai-log](#ai-log) | Registro del trabajo con agentes de IA | Cerrado en la v1.0.0 |
 | [extras](#extras) | Exploración, modelo de datos, plan, mediciones y más | En curso |
 
 ## outcome
@@ -98,7 +98,7 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 
 - [AI Development Log](../ai-log.md): por sesión, la fecha, el rol, la herramienta y el modelo, lo que se pidió, lo que se produjo y lo que corrigió el humano.
 - [Roles de los agentes](../../CLAUDE.md#roles) y [commits humano o agente](../../CLAUDE.md#commits-humano-vs-agente), con el comando para listarlos.
-- [Resumen en borrador](../ai-log.md#resumen-borrador-se-cierra-el-10-dic): sesiones por rol, commits, PR, correcciones del Director y lecciones.
+- [Resumen](../ai-log.md#resumen): sesiones por rol, commits, PR, correcciones del Director y lecciones.
 - **Pendiente**, [tarea 10.5](https://github.com/JustinBr88/conversor3d/issues/49): cerrar el resumen el 10 de diciembre.
 
 ## extras

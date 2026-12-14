@@ -1,5 +1,7 @@
 # Diapositivas de la presentación
 
+> **Para presentar se usa [`conversor3d-presentacion.pptx`](conversor3d-presentacion.pptx)** ([PDF](conversor3d-presentacion.pdf)), que el Director pidió el 14-dic. Es el mismo contenido en PowerPoint, con las notas del orador y las cifras de la `v1.0.0`. El HTML y las cifras de este archivo son los del 12-dic.
+
 > Versión del **2026-12-12** de la [tarea 10.7](https://github.com/JustinBr88/conversor3d/issues/51), con `main` en `e4c7363` (los escenarios, ya con las licencias decididas en `6020dc9`). Este archivo es el **contenido** y las notas del orador. Las diapositivas están en [`diapositivas.html`](diapositivas.html), y su exportación, en [`diapositivas.pdf`](diapositivas.pdf). **La tarea sigue abierta**: falta el ensayo cronometrado del Director.
 
 La guía pide **4 minutos y 5 diapositivas como máximo**, y después la demo en vivo, que sigue el [guion](guion-demo.md). La presentación es el **lunes 14-dic a las 18:30**.
@@ -58,8 +60,7 @@ El diagrama tiene letra chica para el fondo del aula: conviene **señalar las zo
 **Si preguntan por los 50 commits sin trailer, o qué escribió el humano.** Ninguno está escrito a mano:
 
 - 43 son merges de PR;
-- 4 son del Orquestador, con la línea `Agente:` en un párrafo aparte, y git no la cuenta como trailer (`190d95c`, `9a94bc7`, `1eefdaf`, `5e7dc65`);
-- 1 es un merge de agente sin la línea (`72935a6`);
+- 5 son del Orquestador, con la línea `Agente:` en un párrafo aparte, y git no la cuenta como trailer (`190d95c`, `9a94bc7`, `1eefdaf`, `5e7dc65` y `72935a6`);
 - 2 son anteriores a la convención (`fd3226c`, `2b1e5c2`).
 
 Lo que puso la persona son las decisiones, las aprobaciones y la dirección, registradas en el [AI log](../ai-log.md).
