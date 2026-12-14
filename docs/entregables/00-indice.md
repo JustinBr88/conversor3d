@@ -8,8 +8,8 @@ La guía del curso pide los entregables con nombres propios. Este proyecto los c
 | [architecture](#architecture) | Arquitectura y sus decisiones | Disponible, con el diagrama final y el modelo de datos |
 | [business-rules](#business-rules) | Reglas de comportamiento del conversor | Disponible |
 | [api](#api) | Pipeline, línea de comandos, web y MCP | Disponible (diseño); el MCP quedó fuera del plan |
-| [acceptance criteria](#acceptance-criteria) | Escenarios que debe cumplir el sistema | Escenarios disponibles; falta verificarlos (tarea 9.7) |
-| [ai-log](#ai-log) | Registro del trabajo con agentes de IA | En curso (se cierra con la tarea 10.5) |
+| [acceptance criteria](#acceptance-criteria) | Escenarios que debe cumplir el sistema | Verificados: 41 de 58 cumplen |
+| [ai-log](#ai-log) | Registro del trabajo con agentes de IA | Cerrado en la v1.0.0 |
 | [extras](#extras) | Exploración, modelo de datos, plan, mediciones y más | En curso |
 
 ## outcome
@@ -92,14 +92,13 @@ Cada requisito de las specs trae escenarios «Dado, Cuando, Entonces». Son 58 e
 
 Sin el servidor MCP quedan 48 escenarios dentro del plan.
 
-**Verificación: pendiente**, [tarea 9.7](https://github.com/JustinBr88/conversor3d/issues/44). Producirá `openspec/changes/conversor-2d-3d/verify-report.md`, con cada escenario, su prueba o evidencia y el resultado.
+**Verificación:** [`verify-report.md`](../../openspec/changes/conversor-2d-3d/verify-report.md), con cada escenario, su evidencia y el resultado: 41 cumplen, 4 cumplen a medias, 3 están pendientes y 10 se recortaron.
 
 ## ai-log
 
 - [AI Development Log](../ai-log.md): por sesión, la fecha, el rol, la herramienta y el modelo, lo que se pidió, lo que se produjo y lo que corrigió el humano.
 - [Roles de los agentes](../../CLAUDE.md#roles) y [commits humano o agente](../../CLAUDE.md#commits-humano-vs-agente), con el comando para listarlos.
-- [Resumen en borrador](../ai-log.md#resumen-borrador-se-cierra-el-10-dic): sesiones por rol, commits, PR, correcciones del Director y lecciones.
-- **Pendiente**, [tarea 10.5](https://github.com/JustinBr88/conversor3d/issues/49): cerrar el resumen el 10 de diciembre.
+- [Resumen](../ai-log.md#resumen): sesiones por rol, commits, PR, correcciones del Director y lecciones.
 
 ## extras
 
@@ -108,7 +107,7 @@ Sin el servidor MCP quedan 48 escenarios dentro del plan.
 | Exploración | [exploration.md](../../openspec/changes/conversor-2d-3d/exploration.md): opciones evaluadas, datos verificados y requisitos | Disponible |
 | Modelo de datos | [design §2](../../openspec/changes/conversor-2d-3d/design.md#2-modelo-de-datos), con su [diagrama](../../openspec/changes/conversor-2d-3d/design.md#27-diagrama-del-modelo-de-datos), y el [contraste con el código](04-modelo-datos.md) | Disponible |
 | Plan de trabajo | [tasks.md](../../openspec/changes/conversor-2d-3d/tasks.md): tareas, decisiones y [lo que califica el curso](../../openspec/changes/conversor-2d-3d/tasks.md#cobertura-de-lo-que-califica-el-profesor) | Disponible |
-| Mediciones | [mediciones.md](../mediciones.md): tiempos y memoria | En curso; las formales son las tareas [9.1](https://github.com/JustinBr88/conversor3d/issues/38) y [9.2](https://github.com/JustinBr88/conversor3d/issues/39) |
+| Mediciones | [mediciones.md](../mediciones.md): tiempos y memoria | CPU, disponible ([9.1](https://github.com/JustinBr88/conversor3d/issues/38)); GPU en Colab, pendiente ([9.2](https://github.com/JustinBr88/conversor3d/issues/39)) |
 | Compatibilidad | [compatibilidad.md](../compatibilidad.md): versiones y verificaciones, una sección por tarea | En curso |
 | Licencias | [licencias.md](../licencias.md), con [los puntos escalados al Director](../licencias.md#5-contraste-con-rnf-06-escalado-al-director) | Disponible; la [tarea 9.5](https://github.com/JustinBr88/conversor3d/issues/42) actualiza las versiones |
 | Ingeniería inversa (REA) | [exploration §7](../../openspec/changes/conversor-2d-3d/exploration.md#7-rea) y [design §6.10](../../openspec/changes/conversor-2d-3d/design.md#610-plan-rea-punto-12) | Informe: [`docs/rea_triposr.md`](../rea_triposr.md), con la arquitectura observada (bloques, formas y parámetros), [tarea 3.8](https://github.com/JustinBr88/conversor3d/issues/19) |

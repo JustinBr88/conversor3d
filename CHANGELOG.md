@@ -2,25 +2,24 @@
 
 Cambios notables de conversor3d. El formato se basa en [Keep a Changelog 1.1.0](https://keepachangelog.com/es-ES/1.1.0/), con la versión más reciente primero. Los tipos de cambio van en español: Añadido (`Added`), Cambiado (`Changed`) y Eliminado (`Removed`).
 
-> **Borrador del 2026-12-09**, con corte en `main` (`c482615`) más el PR que quita el MCP. Se cierra el 10-dic con el hito H5 y la etiqueta `v1.0.0` (tareas 10.4 y 10.10 de [`tasks.md`](openspec/changes/conversor-2d-3d/tasks.md)). Las etiquetas `v0.1.0`, `v0.2.0` y `v1.0.0` se crean en la 10.10; hasta entonces, los enlaces de las versiones no resuelven.
-
-**Autoría.** "Agente: rol" sale de los trailers `Agente:` de los commits de cada PR; los números entre paréntesis son las tareas de `tasks.md`. Al corte, todos los PR fusionados llevan la etiqueta `agente` y ninguno `humano`. Cuatro commits no muestran el trailer y tampoco son trabajo humano:
+**Autoría.** "Agente: rol" sale de los trailers `Agente:` de los commits de cada PR; los números entre paréntesis son las tareas de [`tasks.md`](openspec/changes/conversor-2d-3d/tasks.md). Todos los PR fusionados llevan la etiqueta `agente` y ninguno `humano`. Además de los merges de PR, siete commits no muestran el trailer y tampoco son trabajo humano:
 
 - `2b1e5c2` y `fd3226c` son anteriores a la convención: los commiteó un agente, según el [AI log](docs/ai-log.md).
-- `5e7dc65` y `1eefdaf` dicen `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By` y git no lo lee como trailer.
+- `5e7dc65`, `1eefdaf`, `9a94bc7`, `190d95c` y `72935a6` dicen `Agente: Orquestador`, pero una línea en blanco lo separa de `Co-Authored-By` y git no lo lee como trailer.
 
-## [1.0.0] - sin publicar
+## [1.0.0] - 2026-12-14
 
-La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.mtl` y textura `.png`) desde la línea de comandos. La interfaz web todavía no se puede usar.
+La aplicación. Convierte una foto en un modelo 3D (`.glb`, `.obj`, `.mtl` y textura `.png`) desde la web local o desde la línea de comandos, en CPU y con los modelos en la propia computadora. De los 58 escenarios de las specs, 41 cumplen, 4 cumplen a medias, 3 están pendientes y 10 se recortaron ([verificación](openspec/changes/conversor-2d-3d/verify-report.md)).
 
-### Pendiente antes de publicar
+### Queda abierto
 
-- **Web:** `app.py` (7.4) y verificaciones en el navegador (7.5).
-- **Pruebas con el modelo real:** fotos de referencia (3.1), criterio de la botella en la calibración de ejes (3.6), corrida en Colab con GPU (3.7) y conversión de punta a punta con las otras dos fotos (6.3).
-- **Mediciones y QA:** CPU (9.1), GPU en Colab (9.2), compatibilidad del `.glb` y Blender (9.3), sin internet (9.4), instalación limpia y licencias finales (9.5), revisión integral (9.6) y verificación contra las specs (9.7).
-- **Documentos:** README (10.3); cierre de la arquitectura (10.2), del AI log (10.5) y de las diapositivas (10.7); temas de laboratorio (10.6) y guion de la demo (10.8).
-- **Publicación:** archivar el cambio SDD (10.9); crear las etiquetas `v0.1.0` (en `2b1e5c2`), `v0.2.0` (en `af212ef`) y `v1.0.0`, y publicar el release (10.10).
-- **Cierre de este archivo (10.4):** poner la fecha, sumar los PR fusionados después del corte y subir a `1.0.0` la versión de `pyproject.toml`, `conversor3d.__version__` y `uv.lock`, que hoy dicen `0.2.0`.
+- **Fotos de referencia** propias (3.1), el criterio de la botella en la calibración de ejes (3.6) y la conversión de punta a punta con otras dos fotos (6.3).
+- **GPU:** correr el notebook en Colab y medir (3.7 y 9.2).
+- **Compatibilidad del `.glb`:** glTF Validator y Blender (9.3).
+- **Presentación:** ensayos de las diapositivas y de la demo (10.7 y 10.8).
+- **SDD:** archivar el cambio (10.9). Se pospuso para no romper los enlaces de los entregables a `openspec/changes/conversor-2d-3d/`.
+
+Fuera de esta versión por decisión del Director: el servidor MCP (fase 8), el horneado con moderngl (4.4), el glTF Validator en pytest (5.3), la prueba aparte sin internet (9.4) y la revisión integral del código (9.6).
 
 > **Licencias:** el Director resolvió E1 y E2 de [`docs/licencias.md`](docs/licencias.md) el 2026-12-12, y el código propio salió con [licencia MIT](LICENSE).
 
@@ -72,11 +71,17 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 - Comando `conversor3d`, con valores por defecto y rangos en `--help`, progreso por etapas en stderr, salida apta para scripts y códigos 0, 1 y 2 (6.2). [#85](https://github.com/JustinBr88/conversor3d/pull/85) · Agente: Desarrollador
 - Prueba de integración sin red y primera medición de punta a punta con la foto de la taza (6.3, abierta). Límite conocido: si la foto se toma desde arriba, el modelo sale inclinado. [#89](https://github.com/JustinBr88/conversor3d/pull/89) · Agente: QA y Orquestador
 
-#### Web (parcial)
+#### Web
 
 - Eventos y regiones HTML de la interfaz, todavía sin Gradio (7.2). [#70](https://github.com/JustinBr88/conversor3d/pull/70) · Agente: Desarrollador
 - Tema de Gradio construido desde `tokens.css`, y `app.css` que solo usa sus variables (7.1). [#71](https://github.com/JustinBr88/conversor3d/pull/71) · Agente: Desarrollador
 - Conversión web por eventos, con la misma salida que la CLI (7.3). [#87](https://github.com/JustinBr88/conversor3d/pull/87) · Agente: Desarrollador
+- `app.py` con Gradio: subir la foto, ver el avance por etapas, girar el modelo en el visor y descargar los archivos (7.4). [#91](https://github.com/JustinBr88/conversor3d/pull/91) · Agente: Desarrollador
+- Verificaciones V1 a V10 en el navegador, con dos correcciones: la vista inicial después de arrastrar y el aviso de dimensión fuera de rango (7.5). [#95](https://github.com/JustinBr88/conversor3d/pull/95) · Agente: Desarrollador y QA
+
+#### Mediciones
+
+- Tiempos y memoria en CPU: 56,0 s en caliente y 66,2 s en frío, mediana de 3 (9.1). [#90](https://github.com/JustinBr88/conversor3d/pull/90) · Agente: Orquestador y QA
 
 #### CI
 
@@ -91,6 +96,14 @@ La aplicación. Al corte convierte una foto en un modelo 3D (`.glb`, `.obj`, `.m
 - AI log: sesiones anteriores al 3-dic reconstruidas, resumen en borrador y prueba de su forma (10.5). [#78](https://github.com/JustinBr88/conversor3d/pull/78) · Agente: Documentador
 - Borrador de la arquitectura final y del modelo de datos (10.2). [#81](https://github.com/JustinBr88/conversor3d/pull/81) · Agente: Documentador
 - Borrador de las diapositivas: contenido, HTML y PDF (10.7). [#84](https://github.com/JustinBr88/conversor3d/pull/84) · Agente: Documentador
+- Arquitectura final y modelo de datos (10.2). [#92](https://github.com/JustinBr88/conversor3d/pull/92) · Agente: Documentador
+- README (10.3). [#93](https://github.com/JustinBr88/conversor3d/pull/93) · Agente: Documentador
+- Licencias finales y verificación contra las specs (9.5 y 9.7). [#94](https://github.com/JustinBr88/conversor3d/pull/94) · Agente: QA
+- Los 16 temas de laboratorio frente a lo que hay en el repositorio (10.6). [#96](https://github.com/JustinBr88/conversor3d/pull/96) · Agente: Documentador
+- Skill propia `combinar-ai-log`, que une el AI log cuando dos ramas agregan entradas. [#97](https://github.com/JustinBr88/conversor3d/pull/97) · Agente: Desarrollador
+- Licencia MIT para el código propio y decisiones E1 y E2 sobre las de terceros. [#98](https://github.com/JustinBr88/conversor3d/pull/98) · Agente: Orquestador
+- Diapositivas finales y guion de la demo (10.7 y 10.8). [#99](https://github.com/JustinBr88/conversor3d/pull/99) · Agente: Documentador
+- Cierre de la v1.0.0: este archivo, el AI log, la versión y la presentación en PowerPoint (10.4 y 10.5). [#100](https://github.com/JustinBr88/conversor3d/pull/100) · Agente: Orquestador
 
 ### Cambiado
 

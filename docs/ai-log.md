@@ -8,7 +8,7 @@ Registro de cada sesión de agente que dejó un commit o un artefacto (regla del
 
 Las cinco primeras entradas (del 2026-11-30 a la tarde del 2026-12-03) se reconstruyeron el 2026-12-07, desde el historial de git y las transcripciones locales de Claude Code, que no se publican. Lo que no se pudo confirmar dice "sin verificar".
 
-Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commits, PR, correcciones y lecciones.
+Al final hay un [resumen](#resumen) por rol, commits, PR, correcciones y lecciones.
 
 ---
 
@@ -952,7 +952,7 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
 - **Pedido**: tarea 10.5, issue [#49](https://github.com/JustinBr88/conversor3d/issues/49), parte del 7-dic: reconstruir las sesiones anteriores al 3-dic, comprobar la cobertura de los PR, preparar un resumen en borrador, revisar, push y PR.
 - **Producido**:
   - las cinco entradas reconstruidas;
-  - el [resumen en borrador](#resumen-borrador-se-cierra-el-10-dic), con la tabla de cada PR y su entrada;
+  - el [resumen en borrador](#resumen), con la tabla de cada PR y su entrada;
   - `tests/test_ai_log.py`: la forma de cada entrada y los enlaces de la tabla de PR, sin red ni pesos;
   - el apartado ai-log del [índice de entregables](entregables/00-indice.md#ai-log), al día.
   - El límite de uso cortó la sesión después de las entradas; se retomó desde su commit.
@@ -1444,52 +1444,70 @@ Al final hay un [resumen](#resumen-borrador-se-cierra-el-10-dic) por rol, commit
   - `taza.jpg` y una carpeta de salida propia no están ignoradas por git: el guion escribe en `salida\`.
 - **Corrección humana**: ninguna por ahora.
 
+## 2026-12-14 · Orquestador (cierre de la v1.0.0)
+
+- **Herramienta y modelo**: Claude Code (app de escritorio), Claude Opus 5.5. Coordinó sesiones aparte con Opus 5.5 y Sonnet 5.5.
+- **Pedido**: entre el 8 y el 14 de diciembre, coordinar lo que faltaba, fusionar los PR con el CI en verde y revisión, y cerrar la v1.0.0.
+- **Producido**:
+  - los merges de los PR #77 a #99;
+  - `CHANGELOG.md`, el resumen de este archivo y la versión `1.0.0` en `pyproject.toml`, `conversor3d/__init__.py` y `uv.lock`;
+  - `docs/presentacion/conversor3d-presentacion.pptx` y su PDF, que el Director pidió el día de la entrega.
+- **Decisiones del Director**: el 10-dic corrió el congelamiento de las 12:00 a la tarde. El 12-dic redujo la verificación a lo esencial, cerró como "no planeadas" las cinco tareas recortadas, resolvió E1, E2 y la licencia MIT, y renovó hasta la v1.0.0 el permiso para fusionar. El 14-dic aprobó el cierre.
+- **Errores propios**:
+  - fusionó el #80 sin ver que el cuerpo traía una decisión pendiente; desde entonces se busca ese texto antes de cada merge;
+  - cinco commits perdieron la marca de rol por una línea en blanco entre los trailers (`5e7dc65`, `1eefdaf`, `9a94bc7`, `190d95c` y `72935a6`).
+- **Aprendido**: unir este archivo a mano en cada merge no escala. Primero hubo un script provisorio, que puso las entradas antes del resumen, y después la skill `combinar-ai-log`, con pruebas.
+- **Revisión** (Revisor, agente de contexto limpio, Claude Sonnet 5.5): las cuentas cierran; encontró líneas viejas en el índice de entregables y que faltaba el PR de cierre en el CHANGELOG. Corregido.
+- **Pendiente**: 10.9 (archivar el cambio SDD) se pospuso, porque los entregables y la presentación enlazan a esa ruta.
+- **Corrección humana**: el Director corrigió la fecha de entrega, que era el 14-dic y no el 16, y pidió la presentación en PowerPoint en lugar de HTML.
+
 <!-- Las entradas nuevas van antes de este resumen. -->
 
-## Resumen (borrador; se cierra el 10-dic)
+## Resumen
 
-Los commits y los PR son los de `main` en `f51c31a` (2026-12-07). Las sesiones son las entradas de este archivo, incluida la de esta tarea. No entra lo que se está haciendo en otras ramas.
+Los commits y los PR son los de la etiqueta `v1.0.0` (2026-12-14), con el PR de cierre incluido. Las sesiones son las entradas de este archivo.
 
 ### Sesiones por rol
 
-33 entradas. Una entrada puede nombrar varios roles en su título, así que la columna suma más.
+56 entradas. Una entrada puede nombrar varios roles en su título, así que la columna suma más.
 
 | Rol | Entradas |
 |---|---|
-| Desarrollador | 16 |
-| Orquestador | 10 |
+| Desarrollador | 26 |
+| Orquestador | 12 |
+| Documentador | 10 |
 | Explorador | 4 |
+| QA | 4 |
 | Analista | 3 |
 | Arquitecto | 3 |
-| Documentador | 3 |
+| Ingeniería inversa | 2 |
 | Planificador | 2 |
-| Ingeniería inversa | 1 |
 | Revisor | 1 |
-| QA | 0 (la verificación es la [tarea 9.7](https://github.com/JustinBr88/conversor3d/issues/44)) |
 
-El Revisor casi no figura en los títulos porque trabaja dentro de las sesiones: 17 entradas registran una revisión con la skill `code-review`.
+El Revisor casi no figura en los títulos porque trabaja dentro de las sesiones: 30 entradas nombran la skill `code-review`.
 
 ### Commits: humano o agente
 
 ```bash
-git log f51c31a --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"
+git log v1.0.0 --format="%h %s [%(trailers:key=Agente,valueonly,separator=)]"
 ```
 
 | Grupo | Commits |
 |---|---|
-| Con `Agente:` y `Co-Authored-By` | 73 |
-| Sin trailer: merges de PR | 23 |
+| Con `Agente:` y `Co-Authored-By` | 146 |
+| Sin trailer: merges de PR | 47 |
 | Sin trailer: `2b1e5c2` y `fd3226c` | 2 |
-| **Total** | **98** |
+| Con la marca mal puesta: `5e7dc65`, `1eefdaf`, `9a94bc7`, `190d95c` y `72935a6` | 5 |
+| **Total** | **200** |
 
-- Por rol: Desarrollador 51, Orquestador 10, Documentador 5, Explorador 3, Arquitecto 2, Analista 1 y Planificador 1.
-- Por modelo: Claude Opus 5.5 en 50 y Claude Sonnet 5.5 en 23.
-- **Los 25 sin trailer no son trabajo hecho a mano.** El comando los da como humanos, pero los ejecutó un agente: los dos primeros commits son anteriores a la convención, y los merges los corrió el Orquestador con `gh`, con la cuenta del Director.
-- Al corte, ningún commit lo hizo una persona. El primero previsto es el de las fotos de referencia ([tarea 3.1](https://github.com/JustinBr88/conversor3d/issues/12), abierta).
+- Por rol: Desarrollador 81, Orquestador 26, Documentador 23, QA 8, Explorador 3, Arquitecto 2, Analista 1, Ingeniería inversa 1 y Planificador 1.
+- Por modelo: Claude Opus 5.5 en 92 y Claude Sonnet 5.5 en 54.
+- **Los 54 sin trailer legible no son trabajo hecho a mano.** El comando los da como humanos, pero los ejecutó un agente: los dos primeros commits son anteriores a la convención, los merges los corrió el Orquestador con `gh`, con la cuenta del Director, y en los otros cinco falló el formato.
+- Ningún commit lo hizo una persona. El Director aportó las decisiones, las aprobaciones y las correcciones de la tabla de más abajo.
 
 ### PR
 
-23 PR fusionados, todos con la etiqueta `agente`; ninguno `humano`, abierto ni cerrado sin fusionar. El Director dio el visto bueno a los merges de #1 y de #55 a #65; los de #66 a #76 siguieron la excepción 0.9 (g).
+47 PR fusionados, todos con la etiqueta `agente`; ninguno `humano` ni cerrado sin fusionar. El Director dio el visto bueno a los merges de #1 y de #55 a #65. Desde el #66 rige la excepción 0.9 (g), que renovó el 12-dic hasta la v1.0.0; los PR que tocaban una decisión suya esperaron su respuesta, salvo el #80, que se fusionó por un descuido.
 
 ```bash
 gh pr list --state merged --label agente --limit 100
@@ -1520,6 +1538,30 @@ gh pr list --state merged --label agente --limit 100
 | [#74](https://github.com/JustinBr88/conversor3d/pull/74) | 10.1, índice de entregables | [Documentador](#2026-12-07--documentador-tarea-101-mapeo-de-las-specs-a-los-nombres-del-profesor) |
 | [#75](https://github.com/JustinBr88/conversor3d/pull/75) | 4.2, normalización y validación | [Desarrollador](#2026-12-07--desarrollador-tarea-42-normalización-normales-y-validación-final) |
 | [#76](https://github.com/JustinBr88/conversor3d/pull/76) | 3.5, adaptador de TripoSR | [Desarrollador](#2026-12-07--desarrollador-tarea-35-adaptador-triposr-y-primera-malla-real) |
+| [#77](https://github.com/JustinBr88/conversor3d/pull/77) | 3.6, calibración de ejes | [Desarrollador](#2026-12-07--desarrollador-tarea-36-calibración-de-ejes) |
+| [#78](https://github.com/JustinBr88/conversor3d/pull/78) | 10.5, primeras sesiones reconstruidas | [Documentador](#2026-12-07--documentador-tarea-105-reconstrucción-de-las-primeras-sesiones) |
+| [#79](https://github.com/JustinBr88/conversor3d/pull/79) | 3.8, REA de TripoSR | [Ingeniería inversa](#2026-12-07--ingeniería-inversa-tarea-38-rea-de-triposr) |
+| [#80](https://github.com/JustinBr88/conversor3d/pull/80) | 5.2, publicación atómica | [Desarrollador](#2026-12-07--desarrollador-tarea-52-publicación-atómica) |
+| [#81](https://github.com/JustinBr88/conversor3d/pull/81) | 10.2, arquitectura (borrador) | [Documentador](#2026-12-08--documentador-tarea-102-arquitectura-final-y-modelo-de-datos-borrador) |
+| [#82](https://github.com/JustinBr88/conversor3d/pull/82) | 3.7, notebook de Colab | [Desarrollador](#2026-12-08--desarrollador-tarea-37-colab-temprano) |
+| [#83](https://github.com/JustinBr88/conversor3d/pull/83) | 6.1, pipeline | [Desarrollador](#2026-12-08--desarrollador-tarea-61-pipeline) |
+| [#84](https://github.com/JustinBr88/conversor3d/pull/84) | 10.7, diapositivas (borrador) | [Documentador](#2026-12-09--documentador-tarea-107-diapositivas-borrador-del-contenido) |
+| [#85](https://github.com/JustinBr88/conversor3d/pull/85) | 6.2, CLI | [Desarrollador](#2026-12-09--desarrollador-tarea-62-cli) |
+| [#86](https://github.com/JustinBr88/conversor3d/pull/86) | 6.1, hallazgos de la revisión | [Desarrollador](#2026-12-09--desarrollador-revisión-de-la-61-hallazgos-menores) |
+| [#87](https://github.com/JustinBr88/conversor3d/pull/87) | 7.3, conversión web | [Desarrollador](#2026-12-09--desarrollador-tarea-73-conversión-web-y-paridad) |
+| [#88](https://github.com/JustinBr88/conversor3d/pull/88) | 10.4, CHANGELOG (borrador) | [Documentador](#2026-12-09--documentador-tarea-104-changelog-borrador) |
+| [#89](https://github.com/JustinBr88/conversor3d/pull/89) | 6.3, primera conversión real | [QA](#2026-12-09--qa-tarea-63-primera-conversión-real) |
+| [#90](https://github.com/JustinBr88/conversor3d/pull/90) | 9.1, mediciones en CPU | [QA](#2026-12-09--qa-tarea-91-mediciones-en-cpu) |
+| [#91](https://github.com/JustinBr88/conversor3d/pull/91) | 7.4, `app.py` | [Desarrollador](#2026-12-09--desarrollador-tarea-74-apppy-y-h4) |
+| [#92](https://github.com/JustinBr88/conversor3d/pull/92) | 10.2, arquitectura final | [Documentador](#2026-12-12--documentador-tarea-102-arquitectura-final-y-modelo-de-datos) |
+| [#93](https://github.com/JustinBr88/conversor3d/pull/93) | 10.3, README | [Documentador](#2026-12-12--documentador-tarea-103-readme) |
+| [#94](https://github.com/JustinBr88/conversor3d/pull/94) | 9.5 y 9.7, licencias y verificación | [QA](#2026-12-12--qa-tareas-95-y-97-licencias-y-verificación-contra-specs) |
+| [#95](https://github.com/JustinBr88/conversor3d/pull/95) | 7.5, verificaciones de la web | [QA y Desarrollador](#2026-12-12--qa-y-desarrollador-tarea-75-verificaciones-v1v10) |
+| [#96](https://github.com/JustinBr88/conversor3d/pull/96) | 10.6, temas de laboratorio | [Documentador](#2026-12-12--documentador-tarea-106-temas-de-laboratorio) |
+| [#97](https://github.com/JustinBr88/conversor3d/pull/97) | Skill `combinar-ai-log` | [Desarrollador](#2026-12-12--desarrollador-skill-combinar-ai-log-tema-9) |
+| [#98](https://github.com/JustinBr88/conversor3d/pull/98) | E1, E2 y licencia MIT | [Orquestador](#2026-12-12--orquestador-licencias-e1-y-e2-y-licencia-mit) |
+| [#99](https://github.com/JustinBr88/conversor3d/pull/99) | 10.7 y 10.8, presentación | [Documentador](#2026-12-12--documentador-tareas-107-y-108-diapositivas-y-guion-de-la-demo) |
+| [#100](https://github.com/JustinBr88/conversor3d/pull/100) | 10.4 y 10.5, cierre de la v1.0.0 | [Orquestador](#2026-12-14--orquestador-cierre-de-la-v100) |
 
 ### Correcciones y decisiones del Director
 
@@ -1535,9 +1577,12 @@ Las que cambiaron el rumbo; las aprobaciones de commits, PR y merges están en c
 | 5-dic | Aceptó las opciones recomendadas de la Fase 0, adelantó la fecha tope al 10-dic y pidió sesiones en paralelo |
 | 6-dic | Aprobó los recortes de la 0.9 (el MCP queda fuera, entre otros) y decidió no cambiar todavía los nombres de archivo del OBJ: lo prueba la 9.3 en Blender |
 | 7-dic | Mandó borrar las copias duplicadas de `docs/entregables/` |
+| 9-dic | Aprobó que el orden del post-proceso se aparte del diseño (6.1) y que se quite el comando del servidor MCP, y eligió HTML y PDF para las diapositivas |
+| 12-dic | Redujo la verificación a lo esencial, cerró las cinco tareas recortadas, resolvió E1 y E2, y eligió MIT para el código |
+| 14-dic | Corrigió la fecha de entrega (14 y no 16), pidió la presentación en PowerPoint y aprobó cerrar la v1.0.0 |
 
-- 22 de las 33 entradas cierran con "ninguna" o "pendiente". En muchas, el commit, el push y el PR venían autorizados en el encargo, y no se registró una corrección posterior. Una de las 22, la de la 10.1, sí tuvo una decisión del Director: figura en sus hallazgos y en la tabla de arriba.
-- Siguen abiertas: E1 y E2 de [`licencias.md`](licencias.md), los 16 temas de laboratorio (0.6) y las fotos de referencia (3.1).
+- 43 de las 56 entradas cierran con "ninguna" o "pendiente". En muchas, el commit, el push y el PR venían autorizados en el encargo, y no se registró una corrección posterior. Una de ellas, la de la 10.1, sí tuvo una decisión del Director: figura en sus hallazgos y en la tabla de arriba.
+- Siguen abiertas: las fotos de referencia (3.1), Colab con GPU (3.7 y 9.2), y Blender y glTF Validator (9.3).
 
 ### Lecciones
 
@@ -1546,4 +1591,5 @@ Las que cambiaron el rumbo; las aprobaciones de commits, PR y merges están en c
 3. **Una prueba vale si falla cuando debe.** Varias tareas sembraron defectos a mano, y en 2.4, 3.4 y 5.1 la primera versión de las pruebas dejó pasar alguno.
 4. **Paralelizar exige cuidar la unión.** El merge `union` borró cierres de entradas de este log sin avisar; ahora lo detecta `tests/test_ai_log.py`.
 5. **La marca de autoría tiene que existir antes del primer commit y cubrir los merges.** Si no, la ausencia de trailer no prueba que haya trabajado una persona.
-6. **El límite de uso es parte del plan.** Cortó sesiones el 5, el 6 y el 7-dic; se retomaron desde su rama o su worktree.
+6. **El límite de uso es parte del plan.** Cortó sesiones el 5, el 6, el 7, el 10 y el 12-dic; se retomaron desde su rama o su worktree.
+7. **Quien escribe no aprueba.** La skill `combinar-ai-log` tenía sus ocho pruebas en verde y aun así podía duplicar o perder una entrada. Lo encontró un Revisor que no había visto cómo se hizo.
